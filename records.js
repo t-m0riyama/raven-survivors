@@ -77,7 +77,7 @@ function beginJournal() {
   };
 }
 function stamp() {
-  return { h: id, m: moon, a: ally?.n ?? -1, date: Date.now() };
+  return { h: id, m: moon, a: ally?.n ?? -1, date: Date.now(), initial: soul.initial, souls: [...soul.slots] };
 }
 function checkpointFloor() {
   const best = sortie.cell.best;
@@ -176,7 +176,8 @@ function who(b) {
     moons[b.m].name,
     names[b.h],
     names[b.a] || "単独",
-  ].join(" ・ ");
+    b.souls?.length ? forms[b.initial].name + " → " + formLabel(b.souls) : "",
+  ].filter(Boolean).join(" ・ ");
 }
 function previousScores(k, m, h) {
   if (h >= 0 || (k && m >= 0)) return "";

@@ -955,6 +955,8 @@
     /*PACT*/
     /*MORGLAN*/
     /*PARTNER*/
+    /*SOULS*/
+    /*SOULART*/
     /*RECORDS*/
     function title() {
       persist();
@@ -974,7 +976,7 @@
       id = (i + 3) % 3;
       screen(
         "select",
-        `<small>☾ ${moons[moon].name}　／　CHOOSE YOUR HUNTER</small><h2>${names[id]}</h2><div><button data-nav="prev">‹</button><img style="vertical-align:middle;height:min(40vh,68vw);" src="${I[art[id]].src}"><button data-nav="next">›</button></div><small>${["剣 → 水飛沫を纏う刀", "レイピア → 雷光のレイピア", "魔炎 → 大魔炎と疫病"][id]}　／　${wake[id]}</small>${partnerButton()}<button class="gold" ${save.open[id] ? 'onclick="start()"' : "disabled"}>${save.open[id] ? "出 撃" : names[id] + "撃破で解放"}</button><small>ドラッグで移動・フリックかSpaceで回避<br>覚醒中に${ascendGoal}体撃破で真覚醒（＋6秒）<br>${runKind ? modes[runKind] : "5分後に現れるモルグランを倒せ"}</small><div>${save.open[id] ? '<button onclick="armory()">装備変更</button><button onclick="training()">育成</button>' : ""}<button data-nav="home">戻る</button></div>`,
+        `<small>☾ ${moons[moon].name}　／　CHOOSE YOUR HUNTER</small><h2>${names[id]}</h2><div><button data-nav="prev">‹</button><img style="vertical-align:middle;height:min(40vh,68vw);" src="${I[art[id]].src}"><button data-nav="next">›</button></div><small>${["剣 → 水飛沫を纏う刀", "レイピア → 雷光のレイピア", "魔炎 → 大魔炎と疫病"][id]}　／　${wake[id]}</small>${partnerButton()}${soulButton()}<button class="gold" ${save.open[id] ? 'onclick="start()"' : "disabled"}>${save.open[id] ? "出 撃" : names[id] + "撃破で解放"}</button><small>ドラッグで移動・フリックかSpaceで回避<br>覚醒中に${ascendGoal}体撃破で真覚醒（＋6秒）<br>${runKind ? modes[runKind] : "5分後に現れるモルグランを倒せ"}</small><div>${save.open[id] ? '<button onclick="armory()">装備変更</button><button onclick="training()">育成</button>' : ""}<button data-nav="home">戻る</button></div>`,
       );
     }
     const ascendGoal = 50;
@@ -1051,6 +1053,7 @@
         notice =
           0;
       if (id === 2) resetJudgment();
+      resetSouls();
       summon();
       beginJournal();
       screen("run");
@@ -1069,7 +1072,7 @@
             "<br>" +
             pactSummary(true) +
             "</small>" +
-            pauseHistory() +
+            soulSummary(true) + pauseHistory() +
             '<button onclick="screen(\'run\')">再開</button><button data-nav="home">タイトルへ戻る</button>',
         );
     }
@@ -1141,7 +1144,7 @@
       persist();
       screen(
         "end",
-        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${id === 2 ? "<br>冥王の裁き　" + judgment.casts + "回" : partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">同じ戦場に再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ戻る</button>`,
+        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${soulSummary()}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${id === 2 ? "<br>冥王の裁き　" + judgment.casts + "回" : partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">同じ戦場に再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ戻る</button>`,
       );
       if (menu.querySelector(".award")) {
         cue("tide", 0.55, 1.4, 0.3);
@@ -1228,7 +1231,7 @@
       L[i]++;
       if (i === 10) {
         const gain = hpGain();
-        if (deals.has(0)) p.fullMax += 25;
+        soul.baseHP += 25;
         p.max += gain;
         heal(gain);
       }
@@ -1455,6 +1458,7 @@
       e.damageText = fx.at(-1);
     }
     function area(a, r, n, col, infect = false) {
+      if (soul.form === 2) r *= 1.15;
       effect(a, col, r);
       for (let e of nearby(a, r)) {
         if (col === "#ff6824" || col === "#ff6f35") element(e, 2);
@@ -1463,6 +1467,7 @@
       }
     }
     function zone(a, r, bad = false, green = false) {
+      if (!bad && soul.form === 2) r *= 1.15;
       zones.push({ x: a.x, y: a.y, r, bad, green, time: bad ? 3 : 2, tick: 0 });
     }
     function chain(e, n, num, origin = p, applyElement = true) {
@@ -1489,6 +1494,7 @@
       if (source?.commanded) n *= 1.3;
       if (source?.elite) n = Math.round(n * 1.5);
       if (source?.elite === 1) source.hp = Math.min(source.max, source.hp + n);
+      if (soul.stats.armor || soul.rage) n = Math.round(n * (soul.stats.armor || 1) * (soul.rage ? 1.5 : 1));
       p.hp -= Math.max(1, n - L[11] - save.perks[4]);
       inv = 0.55;
       cue("kick", 0.72, 0.8, 0, "hurt");
@@ -1507,6 +1513,7 @@
         l = L[i],
         n = 17 + 6 * l,
         r = 108 + l * 7,
+        reach = soul.form === 2 ? 1.15 : 1,
         on = awake > 0;
       if (i === 2) {
         for (let j = 0; j < 3; j++)
@@ -1522,9 +1529,9 @@
         for (const direction of !i && ascended
           ? [a, a - 0.48, a + 0.48]
           : [a]) {
-          let end = point(p, 350, direction);
+          let end = point(p, 350 * reach, direction);
           effect(p, colors[0], 0, end);
-          for (let v of nearby(p, 350))
+          for (let v of nearby(p, 350 * reach))
             if (
               Math.cos(angle(p, v) - direction) > 0 &&
               Math.abs(Math.sin(angle(p, v) - direction) * dist(v)) < 27
@@ -1539,12 +1546,13 @@
       if (i === 6) zone(e, 60 + l * 6, false, true);
       if (i) return;
       if (
-        dist(e) > (id === 2 ? 300 : r + (on ? 60 : 0)) &&
+        dist(e) > (id === 2 ? 300 : r + (on ? 60 : 0)) * reach &&
         !((on || evolved) && id === 0)
       )
         return false;
       face = Math.cos(a) > 0 ? 1 : -1;
       swings++;
+      soulStrike(e);
       if (gifts.has(1)) {
         hit(e, n * 0.3);
         effect(p, "#bfbfff", 0, e);
@@ -1577,7 +1585,7 @@
             zone(origin, 86, false, true);
           }
       } else {
-        let radius = r + (on ? 60 : 0),
+        let radius = (r + (on ? 60 : 0)) * reach,
           width = id === 0 ? 1.55 : 0.36,
           multi = id === 0 ? 2 : swings % 3 === 0 ? 3 : 1;
         for (let j = 0; j < multi; j++)
@@ -1602,6 +1610,7 @@
     }
     function update(dt) {
       t += dt;
+      tickCorruption(dt);
       if (id === 2) drainSovereign();
       if (runKind !== 2) {
         tickPacts();
@@ -1635,7 +1644,7 @@
           : (keys.KeyS || keys.ArrowDown || 0) -
             (keys.KeyW || keys.ArrowUp || 0);
       let speed =
-        ([151, 172, 133][id] *
+        ([151, 172, 133][id] * (soul.stats.move || 1) *
           (1 + L[9] * 0.1 + save.perks[3] * 0.03 + gearStats[3] / 100) *
           dt) /
         Math.max(stick ? 22 : 1, Math.hypot(u, v));
@@ -1813,6 +1822,7 @@
           closest = e;
         }
       }
+      tickSoulAttacks(dt);
       if (id === 2) tickJudgment(dt);
       else aid(dt);
       if (awake > 0) {
@@ -1924,10 +1934,12 @@
           }
 
           logKill(e);
+          soulKill();
           if (runKind !== 4) awakenKill();
           drops.push({ x: e.x, y: e.y, n: e.b ? 25 : 1 });
           if (e.b) {
             sortie.boss++;
+            collectSoul(e);
             bossLog.push(
               (runKind === 1 ? "第" + (floorIndex + 1) + "層 " : "") +
                 bosses[e.b] +
@@ -1989,7 +2001,7 @@
         announce("復活");
       }
       if (p.hp <= 0) end(false);
-      else if (pendingChoice && !foes.some((e) => e.b)) nextFloor();
+      else if (soul.pending.length && (!pendingChoice || !foes.some(e => e.b))) offerSoul();
       else if (chest >= 0) loot(chests.splice(chest, 1)[0].tier);
       else if (xp >= 5 + lv * 2) {
         for (let j = 0; j < 8 && mode === "run" && xp >= 5 + lv * 2; j++)
@@ -2825,6 +2837,7 @@
           enemyBar(e, e.x - 25, e.y - 50, 50, 4, "#ff5983");
         }
       if (id === 2) drawJudgment();
+      drawSoulAura();
       drawOmens();
       trail();
       drawPartner();
@@ -2874,6 +2887,7 @@
       }
       g.globalAlpha = inv > 0 ? 0.6 : 1;
       drawWalker(stride);
+      drawSoulArmor(stride);
       g.globalAlpha = 1;
       g.save();
       g.translate(
@@ -3019,6 +3033,7 @@
           "#ffe49b",
         );
       }
+      drawSoulHUD();
       drawRewards();
       text(clock(t), W / 2, 28, 23, "#fff4d8");
       text("Lv." + lv + "　撃破 " + kills, W / 2, 52, 13, "#eed198");

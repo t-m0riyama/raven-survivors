@@ -354,3 +354,92 @@ main[data-view] .hub.trophies {
 .trophies > button {
   flex-shrink: 0;
 }
+
+main[data-view="select"] .soul-pick {
+  color: #ebd9ff;
+  border-color: #9172bb;
+  background: linear-gradient(110deg,#120e20,#322241,#120e20);
+  font-size: 14px;
+  margin: 4px auto;
+  padding: 9px 18px;
+}
+main[data-view] .hub.lineage {
+  width: min(580px,100%);
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  padding-bottom: 0;
+}
+.lineage h3 {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+}
+.lineage h3::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg,#a78650,transparent);
+}
+.souls {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+}
+.souls .soul-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  padding: 0 0 10px;
+  background: #100e1a;
+  border: 1px solid #625074;
+  text-align: left;
+  letter-spacing: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  white-space: normal;
+  overflow: hidden;
+}
+.soul-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background-image: var(--soul-art);
+  background-size: 300% 200%;
+  box-shadow: inset 0 -18px 20px -8px #100e1a;
+}
+.soul-art.sealed {
+  background: radial-gradient(circle,#392d4e,#100e1a 68%);
+  display: grid;
+  place-items: center;
+  font-size: 42px;
+  color: #b79bcc;
+}
+.souls .soul-card small,.souls .soul-card b {
+  margin: 5px 8px 0;
+}
+.souls .soul-card small {
+  font-size: 12px;
+  color: #ddd4e0;
+  line-height: 1.55;
+}
+.souls .soul-card small:first-of-type { color: var(--gold); }
+.soul-scroll { overflow-y: auto; }
+.lineage footer {
+  display: flex;
+  background: #090c15;
+  gap: 8px;
+  padding: 6px 0;
+}
+.lineage footer button { font-size: 15px; padding: 10px 0; }
+.absorb .soul-art {
+  width: min(160px,24dvh);
+  margin: auto;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+}
+.absorb h3 { margin: 8px auto; }
+.absorb button.card { text-align: center; }

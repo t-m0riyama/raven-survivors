@@ -1,17 +1,20 @@
 """Compare simulated boss combat times at four progression tiers."""
 from playwright.sync_api import sync_playwright
 from pathlib import Path
+import sys
 with sync_playwright() as pw:
     b=pw.chromium.launch()
     p=b.new_page(viewport=dict(width=390,height=844))
     p.goto(Path('index.html').resolve().as_uri())
-    print(p.evaluate("""()=>{
+    print(p.evaluate("""compareSouls=>{
     save.sound=false
     save.open.fill(true)
     save.partners=[1,0,-1]
     let seed
     Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
     const runs=[]
+    const loadouts = [[],[1],[2],[3],[4],[1,3],[2,4]]
+    for(const slots of (compareSouls ? loadouts : [[]]))
     for(id=0;id<3;id++)for(let tier=0;tier<4;tier++){
       const times=[]
       for(let j=0;j<3;j++){
@@ -27,6 +30,11 @@ with sync_playwright() as pw:
         }):[]
         save.loadouts[id]=tier?[1,2,3]:[0,0,0]
         start();t=300;stage=2;nextElite=300;nextSite=3;nextRite=3;inv=200
+        if(slots.length) {
+          setSoulForm(slots);p.hp=p.max
+        // Jump to the boss without applying 300 seconds of simulated drain.
+        if(id===2)judgment.drainAt=t+1
+        }
         enemy(2);const e=foes[0];Object.assign(e,point(p,170,j*2))
         for(const i of choices())L[i]=i?5:8
         evolved=true;awake=[0,8,15][j];awakeDuration=15
@@ -37,8 +45,8 @@ with sync_playwright() as pw:
         }
         times.push(+(t-300).toFixed(2))
       }
-      runs.push([id,tier,...times.sort((a,b)=>a-b)])
+      runs.push([...(compareSouls?[formFor(slots)]:[]),id,tier,...times.sort((a,b)=>a-b)])
     }
     return runs
-    }"""))
+    }""","--souls" in sys.argv))
     b.close()

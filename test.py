@@ -7,6 +7,99 @@ with sync_playwright() as pw:
     page.on("pageerror",lambda e:errors.append(e.stack))
     page.goto(Path("index.html").resolve().as_uri())
     page.set_default_timeout(2500)
+    # Load an old save with a defeated golem, then discover a fusion via touch.
+    page.evaluate("save.sound=false;village.book[11]=1;delete save.souls;persist()")
+    page.reload()
+    assert page.evaluate('soulBook.known.join()==="3"')
+    page.locator(".gold").tap()
+    page.locator(".soul-pick").tap()
+    assert page.locator("[data-equip-soul]").count()==2
+    assert "雷獄の魔神" not in page.locator(".lineage").inner_text()
+    page.locator('[data-equip-soul="3"]').tap()
+    page.locator('.gold').tap()
+    assert page.evaluate("p.max===175 && soul.initial===3")
+    page.evaluate("enemy(1);foes.find(e=>e.b).hp=0;update(.01)")
+    assert page.evaluate('mode==="absorb" && soulBook.known.includes(1)')
+    frozen=page.evaluate('[t,soul.corruption]')
+    page.wait_for_timeout(160)
+    assert page.evaluate('[t,soul.corruption]')==frozen
+    page.locator('[data-absorb="0"]').tap()
+    assert page.evaluate('soul.form===5 && p.max===163 && soulBook.known.includes(5)')
+    page.evaluate("screen('run');enemy(2);foes.find(e=>e.b===2).hp=0;update(.01)")
+    assert page.evaluate('mode==="end" && journal.history[0].initial===3 && journal.history[0].souls.join()==="3,1"')
+    assert '冥炎の覇王' in page.locator('main').inner_text()
+    page.reload()
+    assert page.evaluate('soulBook.equipped.join()==="3,0,0" && soulBook.known.includes(5)')
+    page.evaluate("selectHero(0);soulGallery()")
+    assert "雷獄の魔神" in page.locator(".lineage").inner_text()
+    page.locator('[data-equip-soul="0"]').tap()
+    assert page.evaluate("""()=>{
+      save.open.fill(true)
+      for(id=0;id<3;id++){
+        for(const slots of [[],[1],[2],[3],[4],[1,3],[4,2],[3,4]]){
+          start();spawn=99;inv=999;setSoulForm(slots)
+          enemy();Object.assign(foes[0],{x:80,y:0,hp:1000000,max:1000000})
+          dash(1,0);dodge()
+          for(let frame=0;frame<200;frame++)update(1/60)
+          draw()
+          if((id===2&&ally)||mode!=="run"||soul.form!==formFor(slots))return false
+          if(!slots.length && soul.corruption)return false
+        }
+      }
+      id=0;start()
+      function absorb(n,i=0){
+        soul.pending.push({n,x:10,y:20});offerSoul();resolveSoul(i)
+      }
+      absorb(4);absorb(3)
+      if(soul.stats.move!==1.2||p.max!==125||soul.attacks.length!==2)return false
+      absorb(2,1)
+      if(soul.form!==6||!soulBook.known.includes(6))return false
+      for(let i=0;i<3;i++)absorb(4)
+      if(soul.upgrades[4]!==3||soulChoices(4).length)return false
+      tickCorruption(10)
+      if(soul.corruption!==20||p.hp!==105)return false
+      dash(1,0);dodge();dodge()
+      if(soul.corruption!==10)return false
+      tickCorruption(45)
+      if(soul.rage!==8||attackFactor()<2.23||speedFactor()!==1.3)return false
+      ascended=true;tickCorruption(.5);draw()
+      if(!soul.release)return false
+      tickCorruption(7.5)
+      if(soul.rage||soul.corruption||soul.release)return false
+      start();if(soul.form||soul.cutin||soul.upgrades[4])return false
+      absorb(3);hurt(20)
+      if(p.hp!==109)return false
+      start();absorb(4);p.hp=20
+      for(let k=0;k<20;k++)soulKill()
+      if(p.hp!==23.75||speedFactor()!==1.25)return false
+      spawn=99;enemy();cd.fill(99)
+      Object.assign(foes[0],{x:120,y:0,hp:5000,max:5000})
+      dash(1,0);update(.19)
+      if(!soul.bats.length||foes[0].hp>=5000)return false
+      start();absorb(1);dash(1,0)
+      if(Math.abs(dashReady-1.8)>.001)return false
+      const base=soulPower(1,12)
+      awake=1;if(soulPower(1,12)!==base*1.5)return false
+      ascended=true;if(soulPower(1,12)!==base*2)return false
+      id=2;start();absorb(2);t=45;tickPacts();offerPacts();signPact(1)
+      judgment.drainAt=46;t=46;tickCorruption(1);drainSovereign();tickPacts()
+      if(p.hp!==p.max-3||ally)return false
+      id=0;runKind=3;start();p.hp=20;absorb(4)
+      for(let k=0;k<20;k++)soulKill()
+      if(p.hp!==20)return false
+      runKind=5;start();absorb(3);absorb(1);tickCorruption(10)
+      if(p.hp!==1||p.max!==1)return false
+      runKind=4;start();absorb(2);p.hp=2;tickCorruption(100)
+      if(p.hp!==1||!soul.rage||awake)return false
+      runKind=0;start();absorb(3);t=45;tickPacts();offerPacts();signPact(0)
+      if(p.max!==87)return false
+      grant(10);if(p.max!==105)return false
+      absorb(1);if(p.max!==97||p.hp>p.max)return false
+      end(false);return true
+    }""")
+    assert not errors,errors
+    page.evaluate("localStorage.removeItem('ravenSurvivors')")
+    page.reload()
     page.evaluate("save.open.fill(true);save.partners=[2,2,0];save.sound=false;persist()")
     page.reload()
     assert page.evaluate("save.partners.every(n=>n===-1)")
@@ -183,6 +276,7 @@ with sync_playwright() as pw:
         if(mode==='up'){document.querySelector('.card').click()}
 
         if(mode==='merchant')document.querySelector('[data-cost="0"]').click()
+        if(mode==='absorb')resolveSoul(-1)
         if(mode==='pact')signPact(deals.size?-1:[3,2,-1][i])
         if(mode!=='run')continue
         stick={x:0,y:0,u:30*Math.sin(j/48),v:30*Math.cos(j/48)}
@@ -208,7 +302,7 @@ with sync_playwright() as pw:
           return !ascended&&awakeKills===0&&awake===15
         }""",i)
     page.set_viewport_size(dict(width=1280,height=720))
-    page.evaluate('start();enemy(1);foes[0].hp=0;update(.01);enemy(2);foes.at(-1).hp=0;update(.01)')
+    page.evaluate('start();enemy(1);foes[0].hp=0;update(.01);resolveSoul(-1);enemy(2);foes.at(-1).hp=0;update(.01)')
     assert page.evaluate("mode==='end' && save.wins>=1")
     page.reload()
     assert page.evaluate('save.open.every(Boolean)')
@@ -458,10 +552,11 @@ with sync_playwright() as pw:
         t=nextBoss+.1;screen("run");xp=0;update(.01);draw()
         if(foes.length!==1||foes[0].b!==boss)return false
         foes[0].hp=0;update(.01)
+        if(boss!==2)resolveSoul(-1)
       }
       if(mode!=="end"||!save.challenges[2].wins)return false
       runKind=1;start();roundStep=5;t=75;update(.01)
-      foes.find(e=>e.b).hp=0;update(.01)
+      foes.find(e=>e.b).hp=0;update(.01);resolveSoul(-1)
       if(floorIndex!==1||mode!=="blessing")return false;menu.querySelector(".card").click()
       runKind=3;start();p.hp=10;heal(60);if(p.hp!==10)return false
       runKind=4;start();heat=100;update(.01);if(awake)return false
@@ -589,6 +684,8 @@ with sync_playwright() as pw:
         const targets=foes.filter(e=>e.b)
         if(targets.length!==(j%10===8?2:1))return false
         targets.forEach(e=>e.hp=0);update(.01);draw()
+        if(mode!=="absorb"||soul.pending.length!==targets.length)return false
+        for(const e of targets)resolveSoul(-1)
         if(mode!=="blessing"||floorIndex!==j+1||menu.querySelectorAll("[data-gift]").length!==3)return false
         menu.querySelector("[data-gift]").click()
       }
@@ -613,9 +710,11 @@ with sync_playwright() as pw:
     for w,h in [(320,640),(390,844),(430,932),(1280,800),(844,390)]:
         page.set_viewport_size(dict(width=w,height=h))
         page.evaluate("resize();save.open.fill(true);title()")
-        for action in ["title()", "moonMenu()", "routes()", "shop()", "town()", "trophyPage()", "journalPage()", "selectHero(1)", "choosePartner()", "training()", "armory()", "start();pauseGame()", "end(false)"]:
+        for action in ["title()", "moonMenu()", "routes()", "shop()", "town()", "trophyPage()", "journalPage()", "selectHero(1)", "soulGallery()", "selectHero(1);choosePartner()", "training()", "armory()", "start();pauseGame()", "end(false)"]:
             page.evaluate(action)
             assert page.evaluate("menu.scrollWidth<=menu.clientWidth+1"), (w,action)
+            if action=="soulGallery()":
+                assert page.locator('.soul-scroll').evaluate('el=>el.clientHeight>0 && el.scrollWidth<=el.clientWidth')
             if action=="trophyPage()":
                 assert page.locator('.trophy-list').evaluate('el=>el.clientHeight>0 && el.scrollWidth<=el.clientWidth')
             assert sound.inner_text()=="音OFF"
