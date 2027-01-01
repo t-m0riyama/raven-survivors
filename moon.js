@@ -59,7 +59,7 @@ function moonMenu() {
     <small>敵HP ×${m.hp}　攻撃 ×${m.power}　移動 ×${m.speed}<br>${m.pattern}<br>${availableMoon(n) ? moonStats(n) : "血月クリアで解放"}</small></button>`,
       )
       .join("")}
-    <button data-nav="home">タイトルへ</button></section>`,
+    <button data-nav="home">タイトルへ戻る</button></section>`,
   );
   menu.scrollTop = 0;
 }

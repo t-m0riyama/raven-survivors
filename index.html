@@ -112,17 +112,12 @@
       margin: 8px;
       color: #ffe0a5;
     }
-    #sound,
-    #pause {
+    .options {
       position: fixed;
       top: max(8px, env(safe-area-inset-top));
       right: 6px;
-      padding: 6px;
-      min-width: 44px;
-      background: #100e13cb;
-    }
-    #sound {
-      right: 58px;
+      display: flex;
+      gap: 5px;
     }
     .card {
       width: min(360px, 92vw);
@@ -403,25 +398,6 @@
       letter-spacing: 0;
       min-height: 44px;
     }
-    @media (max-height: 620px) {
-      main:has(h1) div.spacer {
-        height: 21vh !important;
-      }
-    }
-
-    .topnav {
-      position: absolute;
-      top: 5px;
-      left: 4px;
-    }
-    .topnav button {
-      padding: 5px;
-      margin: 2px;
-      font-size: clamp(12px, 3.6vw, 16px);
-    }
-    main:has(.topnav) ~ #sound {
-      right: 5px;
-    }
     .ledger {
       background: #0e101bee;
       padding: 46px 10px 18px;
@@ -517,9 +493,6 @@
       padding: 4px 8px 16px;
       font: 14px/1.55 sans-serif;
       color: #ffe6ae;
-    }
-    main:has(.armory) ~ #sound {
-      right: 5px;
     }
     .armory header {
       text-align: left;
@@ -635,11 +608,313 @@
       cursor: pointer;
       padding: 10px;
     }
+    :root {
+  --gold: #eed198;
+  --ivory: #fff4d8;
+  --glass: #081119bb;
+  --edge: #ad946977;
+  --panel: #0c1419ef;
+  --active: #553b20;
+  --mincho: Georgia, "Yu Mincho", "Hiragino Mincho ProN", serif;
+  --top: max(8px, env(safe-area-inset-top));
+}
+body,
+.armory {
+  font-family: var(--mincho);
+  color: var(--gold);
+}
+button,
+.ledger select,
+.armory select {
+  color: var(--gold);
+  border: 1px solid var(--edge);
+  background: var(--glass);
+  font-family: var(--mincho);
+  letter-spacing: 1px;
+  min-height: 44px;
+  min-width: 44px;
+  text-shadow: 0 2px 5px #000;
+}
+.options {
+  top: var(--top);
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 4;
+}
+.options button {
+  font: 13px var(--mincho);
+  margin: 0;
+  padding: 8px;
+}
+#sound {
+  width: 68px;
+}
+#sound[aria-pressed="false"] {
+  color: #e2d9c9;
+  background: #0c1419ef;
+}
+main[data-view]:not(:empty) {
+  padding: max(60px, calc(var(--top) + 50px))
+    max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  justify-content: safe center;
+  background: #03060799;
+}
+main[data-view] > * {
+  flex-shrink: 0;
+}
+main[data-view="title"]:not(:empty) {
+  padding-top: calc(var(--top) + 100px);
+  justify-content: space-between;
+  background: linear-gradient(
+    #02060999,
+    transparent 32%,
+    transparent 60%,
+    #04070bf5
+  );
+}
+.topnav {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  top: var(--top);
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 5px;
+}
+.topnav button {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: clamp(12px, 3.5vw, 14px);
+  background: #10151ffa;
+  border-color: #bb965d;
+  color: #f8dfaa;
+}
+.crest {
+  margin-top: clamp(2px, calc(17dvh - 110px), 8vh);
+}
+.crest small,
+.launch small {
+  font-family: var(--mincho);
+  color: var(--gold);
+  text-shadow: 0 2px 5px black;
+}
+.crest h1 {
+  font-size: min(17vw, 10dvh);
+  color: var(--ivory);
+}
+.crest h1 span {
+  color: var(--gold);
+}
+.launch {
+  display: grid;
+  justify-items: center;
+  margin: 8px auto 2vh;
+  gap: 4px;
+}
+.launch button:not(.gold) {
+  font-size: 14px;
+  padding: 8px 14px;
+  background: #071019cf;
+  color: #f2deb3;
+}
+button.gold {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #102129ef 25% 75%,
+    transparent
+  );
+  border-inline: none;
+  border-block: 1px solid #c4aa76;
+  box-shadow: none;
+  outline: 0;
+  color: var(--ivory);
+  padding: 14px 6px;
+  max-width: 96%;
+  letter-spacing: 0.14em;
+}
+.launch .gold {
+  width: min(300px, 78vw);
+  letter-spacing: 0.45em;
+  padding: 16px 0 16px 0.45em;
+  font-size: 21px;
+}
+main[data-view]
+  :is(.dialog-panel, .hub, .moons, .party, .shrine, .shop, .armory) {
+  background: var(--panel);
+  color: var(--gold);
+  border: 1px solid #bca270;
+  width: min(430px, 100%);
+  margin: auto;
+  padding: clamp(10px, 3.8vw, 22px);
+  box-shadow:
+    0 12px 35px #0009,
+    inset 0 0 28px #03060788;
+  overflow-wrap: anywhere;
+}
+main[data-view]
+  :is(.dialog-panel, .shop, .armory, .hub, .party, .moons, .shrine),
+.dialog-panel *,
+.shop * {
+  touch-action: pan-y;
+}
+main[data-view] h2 {
+  color: var(--ivory);
+  letter-spacing: 3px;
+  font-size: clamp(19px, 5vw, 25px);
+  margin: 8px 0 16px;
+}
+main[data-view] .card {
+  background: linear-gradient(115deg, #172932, #081119);
+  color: var(--ivory);
+  max-width: 100%;
+  border-left-width: 4px;
+  box-shadow: inset 0 0 15px #eed1980a;
+  margin: 5px auto;
+}
+.dialog-panel button {
+  width: 100%;
+  margin: 5px 0;
+}
+.dialog-panel small,
+.shop small,
+.card small {
+  color: #eee7d5;
+  line-height: 1.65;
+}
+main[data-view] [data-nav="home"] {
+  border-color: transparent;
+  background: none;
+  font-size: 15px;
+  box-shadow: none;
+}
+main[data-view="select"] :is([data-nav="prev"], [data-nav="next"]) {
+  font-size: 24px;
+  padding: 6px;
+  margin: 2px;
+}
+main[data-view="select"] img {
+  max-width: calc(100vw - 140px);
+  object-fit: contain;
+}
+main[data-view="select"] div:last-child button {
+  font-size: 14px;
+  padding: 8px 9px;
+  margin: 2px;
+}
+.armory article,
+.armory .sheet,
+.armory .bag {
+  background: #071019cc;
+}
+.armory button[aria-pressed="true"],
+.armory .bag button[aria-pressed="true"] {
+  background: var(--active);
+  border-color: var(--gold);
+}
+.armory .row button,
+.armory .filters > * {
+  min-width: 0;
+}
+.armory header {
+  padding-right: 0;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+button:enabled:is(:active, :focus-visible),
+main .card:enabled:focus-visible {
+  background: var(--active);
+  color: var(--ivory);
+  outline: 1px solid var(--gold);
+}
+@media (hover: hover) {
+  button:enabled:hover,
+  main[data-view] .card:enabled:hover,
+  main[data-view] [data-nav="home"]:hover {
+    background: var(--active);
+    box-shadow: 0 0 14px #eed19833;
+    color: var(--ivory);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      background-color 0.16s,
+      box-shadow 0.16s,
+      border-color 0.16s;
+  }
+  .dialog-panel,
+  .crest {
+    animation: reveal 0.25s ease-out both;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  main[data-view="title"]:not(:empty) {
+    padding-top: calc(var(--top) + 48px);
+    align-items: flex-end;
+  }
+  .crest,
+  .launch {
+    width: 40vw;
+    text-align: center;
+    margin: 0;
+  }
+  .crest h1 {
+    font-size: 7vw;
+  }
+  .launch .gold {
+    width: 95%;
+    padding-block: 9px;
+    font-size: 17px;
+  }
+  .launch small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 359px) {
+  .options {
+    right: 4px;
+    gap: 2px;
+  }
+  .options #sound {
+    width: 58px;
+    padding: 4px;
+    font-size: 12px;
+  }
+  .topnav {
+    left: 5px;
+    gap: 4px;
+  }
+  .topnav button {
+    padding-inline: 6px;
+  }
+  main[data-view="select"] div:last-child button {
+    padding-inline: 5px;
+  }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .crest h1 {
+    font-size: min(14vw, 7dvh);
+  }
+  .crest small {
+    display: none;
+  }
+  .launch {
+    margin-bottom: 0;
+  }
+  .launch button.gold {
+    padding-block: 10px;
+  }
+}
+
   </style>
   <canvas></canvas>
   <main></main>
-  <button id="sound">音</button
-  ><button id="pause">Ⅱ</button>
+  <div class="options">
+    <button id="pause" hidden aria-label="一時停止">Ⅱ</button>
+    <button id="sound" aria-pressed="true" aria-label="ゲーム音">音ON</button>
+  </div>
   <script>
     const $ = (s) => document.querySelector(s),
       c = $("canvas"),
@@ -853,22 +1128,31 @@
       if (mode === "run" && save.sound) music.play().catch(() => {});
       else music.pause();
     }
+    function syncSoundButton() {
+      const button = $("#sound");
+      button.textContent = save.sound ? "音ON" : "音OFF";
+      button.setAttribute("aria-pressed", String(save.sound));
+    }
     function screen(m, html = "") {
       mode = m;
       if (!save.sound || ["pause", "title", "select"].includes(m)) silence();
       if (m === "end") silence();
       syncMusic();
-      menu.innerHTML = html;
+      menu.dataset.view = m;
+      menu.innerHTML = ["end", "pause", "merchant", "blessing"].includes(m)
+        ? `<section class="dialog-panel">${html}</section>`
+        : html;
+      menu.scrollTop = 0;
       stick = null;
       keys = {};
       $("#pause").hidden = m != "run";
-      $("#sound").textContent = save.sound ? "音♪" : "消音";
+      syncSoundButton();
     }
     $("#sound").onclick = () => {
       save.sound = !save.sound;
       syncMusic();
       persist();
-      $("#sound").textContent = save.sound ? "音♪" : "消音";
+      syncSoundButton();
       if (save.sound) {
         unlockSound();
         cue("steel", 0.25, 1.32);
@@ -918,14 +1202,14 @@
     function shop() {
       screen(
         "shop",
-        `<section class="shop"><h2>強化の間</h2><small>全員共通　◆ 金貨 ${save.gold} 枚</small>${perks
+        `<section class="shop"><h2>能力強化</h2><small>全員共通　◆ 金貨 ${save.gold} 枚</small>${perks
           .map((name, i) => {
             const full = save.perks[i] >= caps[i];
             return `<button onclick="buy(${i})" ${full || save.gold < price(i) ? "disabled" : ""}>${name}　${save.perks[i]}/${caps[i]}<b>${full ? "MAX" : "◆ " + price(i)}</b></button>`;
           })
           .join(
             "",
-          )}<button onclick="refund()">全額返却してリセット</button><button data-nav="home">タイトルへ</button></section>`,
+          )}<button onclick="refund()">全額返却してリセット</button><button data-nav="home">タイトルへ戻る</button></section>`,
       );
     }
     function buy(i) {
@@ -1864,7 +2148,7 @@ function town(i = -1) {
  <button onclick="openWorkshop()">⚒ 鍛冶屋を利用</button><h3>施設を復興</h3>
  ${["鍛冶屋を復興・強化費 −5", "教会・HP ＋5", "宿屋・援護威力 ＋10%"].map((v, j) => `<button onclick="town(${j})" ${a[j] >= 3 || village.wood < 5 * (1 + a[j]) ? "disabled" : ""}>${v}　Lv.${a[j]}<small>${a[j] >= 3 ? "完成" : "復興費 " + 5 * (1 + a[j])}</small></button>`).join("")}
  <details><summary>魔物図鑑</summary>${["骸骨剣士", "蝙蝠", "重装兵", "魔術師", ...kinds.slice(1), ...bosses.slice(1)].map((v, j) => `<p>${village.seen[j] ? v + " ×" + (village.book[j] || 0) + "<br>" + ["扇状斬撃の背後へ", "突進に対して横へ", "衝撃波の外へ", "魔法陣を離れろ", "蘇生前に倒せ", "爆発から離れろ", "背後を狙え", "奇襲に備えろ", "周囲の兵を強化", ...parts.slice(1).map((x) => x + "を予告中に破壊")][j] : "？？？"}</p>`).join("")}</details>
- <button onclick="journalPage(0,-1,-1,'town')">戦績・実績</button><details><summary>実績</summary>${[
+ <button onclick="journalPage(0,-1,-1,'town')">♜ 戦績・実績</button><details><summary>実績</summary>${[
    ["千人斬り", total >= 1000],
    ["百連撃", save.record >= 100],
    ["王殺し", save.open[2]],
@@ -1937,7 +2221,7 @@ function moonMenu() {
     <small>敵HP ×${m.hp}　攻撃 ×${m.power}　移動 ×${m.speed}<br>${m.pattern}<br>${availableMoon(n) ? moonStats(n) : "血月クリアで解放"}</small></button>`,
       )
       .join("")}
-    <button data-nav="home">タイトルへ</button></section>`,
+    <button data-nav="home">タイトルへ戻る</button></section>`,
   );
   menu.scrollTop = 0;
 }
@@ -2956,7 +3240,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
   screen(
     "hub",
     `<section class="hub ledger">
- <h2>戦績・実績</h2><small>全戦場のバッジ　${count} / 24</small><progress value="${count}" max="24"></progress>
+ <h2>♜ 戦績・実績</h2><small>全戦場のバッジ　${count} / 24</small><progress value="${count}" max="24"></progress>
  <div class="pages"><button aria-label="前の戦場" onclick="${go((k + 5) % 6)}">‹</button><b>${modes[k]}</b><button aria-label="次の戦場" onclick="${go((k + 1) % 6)}">›</button></div>
  ${select(
    "難易度",
@@ -2981,14 +3265,20 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
       id = 0;
       screen(
         "title",
-        `<div class="topnav"><button data-level onclick="routes()">戦場選択</button><button data-level onclick="town()">拠点</button><button data-level onclick="journalPage()">戦績・実績</button></div><small>◆　月 蝕 の 残 響　◆</small><h1>RAVEN<span>SURVIVORS</span></h1><div class="spacer" style="height:33vh"></div><button class="gold" onclick="runKind=0;selectHero(0)">戦 闘 開 始</button><div><button data-level style="color:${moons[moon].ink}" onclick="moonMenu()">☾ 難易度　${moons[moon].name} ›</button><button data-level onclick="shop()">強化の間　◆ ${save.gold}</button></div><small>${moonStats(moon)}</small>`,
+        `<nav class="topnav" aria-label="メニュー">
+          <button onclick="journalPage()">♜ 戦績・実績</button><button onclick="town()">拠点</button>
+          <button onclick="routes()">戦場選択</button><button aria-label="難易度　${moons[moon].name}" onclick="moonMenu()">${moons[moon].name}　⇄</button>
+        </nav>
+        <div class="crest"><small>◆　月 蝕 の 残 響　◆</small><h1>RAVEN<span>SURVIVORS</span></h1></div>
+        <div class="launch"><button class="gold" onclick="runKind=0;selectHero(0)">戦闘開始</button>
+        <button onclick="shop()">能力強化　｜　◆ ${save.gold}</button><small>${moonStats(moon)}</small></div>`,
       );
     }
     function selectHero(i) {
       id = (i + 3) % 3;
       screen(
         "select",
-        `<small>☾ ${moons[moon].name}　／　CHOOSE YOUR HUNTER</small><h2>${names[id]}</h2><div><button data-nav="prev">‹</button><img style="vertical-align:middle;height:min(40vh,68vw);" src="${I[art[id]].src}"><button data-nav="next">›</button></div><small>${["剣 → 水飛沫を纏う刀", "レイピア → 雷光のレイピア", "魔炎 → 大魔炎と疫病"][id]}　／　${wake[id]}</small>${partnerButton()}<button class="gold" ${save.open[id] ? 'onclick="start()"' : "disabled"}>${save.open[id] ? "出 撃" : names[id] + "撃破で解放"}</button><small>ドラッグで移動・フリックかSpaceで回避<br>覚醒中に${ascendGoal}体撃破で真覚醒（＋6秒）<br>${runKind ? modes[runKind] : "5分後に現れるモルグランを倒せ"}</small><div>${save.open[id] ? '<button onclick="armory()">装備を変更</button><button onclick="training()">育成</button>' : ""}<button data-nav="home">戻る</button></div>`,
+        `<small>☾ ${moons[moon].name}　／　CHOOSE YOUR HUNTER</small><h2>${names[id]}</h2><div><button data-nav="prev">‹</button><img style="vertical-align:middle;height:min(40vh,68vw);" src="${I[art[id]].src}"><button data-nav="next">›</button></div><small>${["剣 → 水飛沫を纏う刀", "レイピア → 雷光のレイピア", "魔炎 → 大魔炎と疫病"][id]}　／　${wake[id]}</small>${partnerButton()}<button class="gold" ${save.open[id] ? 'onclick="start()"' : "disabled"}>${save.open[id] ? "出 撃" : names[id] + "撃破で解放"}</button><small>ドラッグで移動・フリックかSpaceで回避<br>覚醒中に${ascendGoal}体撃破で真覚醒（＋6秒）<br>${runKind ? modes[runKind] : "5分後に現れるモルグランを倒せ"}</small><div>${save.open[id] ? '<button onclick="armory()">装備変更</button><button onclick="training()">育成</button>' : ""}<button data-nav="home">戻る</button></div>`,
       );
     }
     const ascendGoal = 50;
@@ -3083,7 +3373,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
             pactSummary(true) +
             "</small>" +
             pauseHistory() +
-            '<button onclick="screen(\'run\')">再開</button><button data-nav="home">タイトルへ</button>',
+            '<button onclick="screen(\'run\')">再開</button><button data-nav="home">タイトルへ戻る</button>',
         );
     }
     $("#pause").onclick = pauseGame;
@@ -3154,7 +3444,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
       persist();
       screen(
         "end",
-        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ</button>`,
+        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">同じ戦場に再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ戻る</button>`,
       );
       if (menu.querySelector(".award")) {
         cue("tide", 0.55, 1.4, 0.3);
@@ -4064,7 +4354,8 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
       g.restore();
     }
     function bar(x, y, w, h, q, col) {
-      box(x, y, w, h, "#151420");
+      box(x - 1, y - 1, w + 2, h + 2, "#ad9469");
+      box(x, y, w, h, "#09131b");
       box(x, y, w * Math.min(1, Math.max(0, q)), h, col);
     }
     let sparks = [],
@@ -5028,8 +5319,8 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
         );
       }
       drawRewards();
-      text(clock(t), W / 2, 28, 23);
-      text("Lv." + lv + "　撃破 " + kills, W / 2, 52, 13);
+      text(clock(t), W / 2, 28, 23, "#fff4d8");
+      text("Lv." + lv + "　撃破 " + kills, W / 2, 52, 13, "#eed198");
       bar(0, 68, W, 5, xp / (5 + lv * 2), "#52cce8");
       minimap();
       text(climate[sky], W - 41, H - 44, 12, "#ffe6c3");
@@ -5105,7 +5396,8 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
                   "%"),
             W / 2,
             y,
-            12,
+            14,
+            "#fff4d8",
           );
           enemyBar(e, W * 0.2, y + 4, W * 0.6, 6, "crimson");
           y += 30;

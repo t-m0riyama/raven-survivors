@@ -221,7 +221,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
   screen(
     "hub",
     `<section class="hub ledger">
- <h2>戦績・実績</h2><small>全戦場のバッジ　${count} / 24</small><progress value="${count}" max="24"></progress>
+ <h2>♜ 戦績・実績</h2><small>全戦場のバッジ　${count} / 24</small><progress value="${count}" max="24"></progress>
  <div class="pages"><button aria-label="前の戦場" onclick="${go((k + 5) % 6)}">‹</button><b>${modes[k]}</b><button aria-label="次の戦場" onclick="${go((k + 1) % 6)}">›</button></div>
  ${select(
    "難易度",
