@@ -124,7 +124,7 @@ with sync_playwright() as pw:
     page.reload()
     assert page.evaluate("save.best===77 && save.open[1] && save.gold===0")
     page.evaluate("save.gold=1200;persist();title()")
-    page.get_by_text("強化の間").tap()
+    page.get_by_text("能力強化").tap()
     page.locator(".shop button").first.tap()
     page.locator(".shop button").nth(8).tap()
     page.reload()
@@ -192,7 +192,7 @@ with sync_playwright() as pw:
       return p.max>125&&p.hp>10&&gearStats[0]>0&&unique.size===3
     }""")
     page.evaluate("selectHero(1)")
-    page.get_by_text("装備を変更").tap()
+    page.get_by_text("装備変更").tap()
     assert page.locator('.bag button').count()==0
     page.locator('[data-slot="1"]').tap()
     page.locator('.bag button').first.tap()
@@ -200,7 +200,7 @@ with sync_playwright() as pw:
     act("equip")
     assert page.evaluate('save.loadouts[1][1]===2')
     page.evaluate("selectHero(0)")
-    page.get_by_text('装備を変更').tap()
+    page.get_by_text('装備変更').tap()
     page.locator('.bag button').first.tap()
     act("equip")
     page.locator('.bag button').first.tap()
@@ -315,7 +315,7 @@ with sync_playwright() as pw:
     page.evaluate("localStorage.ravenSurvivors=JSON.stringify({best:456,wins:3,sound:false})")
     page.reload()
     assert page.evaluate('moon===0&&save.scores[0].wins===3&&save.scores[0].best===456')
-    page.get_by_text("難易度",exact=False).first.tap()
+    page.get_by_role("button",name="難易度",exact=False).first.tap()
     page.wait_for_timeout(550)
     page.screenshot(path="/tmp/rs-moons.png")
     assert page.locator('[data-moon="2"]').is_disabled()
@@ -383,7 +383,7 @@ with sync_playwright() as pw:
     page.evaluate('localStorage.ravenSurvivors=JSON.stringify({wins:2,best:99,sound:false})')
     page.reload()
     page.set_viewport_size(dict(width=320,height=640))
-    page.get_by_text('戦績・実績',exact=True).tap()
+    page.get_by_text('♜ 戦績・実績',exact=True).tap()
     assert '旧記録' in page.locator('main').inner_text()
     assert page.evaluate('''()=>{
       save.open.fill(true)
@@ -408,7 +408,7 @@ with sync_playwright() as pw:
     }''')
     page.reload()
     assert page.evaluate('journal.history.length===20&&combineRecords(1,-1,-1).best.floor.v===11')
-    page.get_by_text('戦績・実績',exact=True).tap()
+    page.get_by_text('♜ 戦績・実績',exact=True).tap()
     page.get_by_label('次の戦場').tap()
     page.get_by_label('難易度',exact=True).select_option('1')
     page.get_by_label('主人公',exact=True).select_option('2')
@@ -497,4 +497,22 @@ with sync_playwright() as pw:
     }''')
     page.reload()
     assert page.evaluate('journal.shortFloors.score.best===4242&&combineRecords(1,-1,-1).runs===0&&save.challenges[1].best===0')
+    page.evaluate("save.sound=true;persist();title()")
+    sound=page.locator("#sound")
+    assert sound.inner_text()=="音ON" and sound.get_attribute("aria-pressed")=="true"
+    width=sound.bounding_box()["width"]
+    sound.tap()
+    page.reload()
+    assert sound.inner_text()=="音OFF" and sound.get_attribute("aria-pressed")=="false"
+    assert sound.bounding_box()["width"]==width
+    for w,h in [(320,640),(390,844),(430,932),(1280,800),(844,390)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        page.evaluate("resize();save.open.fill(true);title()")
+        for action in ["title()", "moonMenu()", "routes()", "shop()", "town()", "journalPage()", "selectHero(1)", "choosePartner()", "training()", "armory()", "start();pauseGame()", "end(false)"]:
+            page.evaluate(action)
+            assert page.evaluate("menu.scrollWidth<=menu.clientWidth+1"), (w,action)
+            assert sound.inner_text()=="音OFF"
+        page.evaluate("title()")
+        assert page.evaluate('document.querySelector(".topnav").getBoundingClientRect().right<=document.querySelector("#sound").getBoundingClientRect().left')
+    assert not errors,errors
     b.close()
