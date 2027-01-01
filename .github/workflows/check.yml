@@ -1,0 +1,53 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # GitHub Pages serves index.html as committed, so a stale build ships silently.
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python build.py
+      - name: index.html matches the sources
+        run: |
+          if ! git diff --quiet -- index.html; then
+            git diff --stat -- index.html
+            echo "::error file=index.html::index.html is stale. Run python3 build.py and commit the result."
+            exit 1
+          fi
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [test.py, test_ui.py]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # The layout checks measure Japanese text, which needs a CJK font.
+      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+      - run: pip install playwright==1.66.1
+      - run: playwright install --with-deps chromium
+      # Test the page built from this commit's sources, even if index.html is stale.
+      - run: python build.py
+      - run: python ${{ matrix.script }}
