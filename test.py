@@ -1,0 +1,361 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+with sync_playwright() as pw:
+    b=pw.chromium.launch()
+    page=b.new_page(viewport=dict(width=390,height=844),has_touch=True)
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(e.stack))
+    page.goto(Path("index.html").resolve().as_uri())
+    page.set_default_timeout(2500)
+    page.screenshot(path='/tmp/raven-home.png')
+    page.locator('.gold').tap()
+    for button,name in [('next','アイン・ウォルフ'),('next','モルグラン'),('next','レイブン'),('prev','モルグラン'),('next','レイブン')]:
+        page.locator(f'[data-nav={button}]').tap()
+        assert page.locator('h2').inner_text()==name
+    page.locator('.gold').tap()
+    page.wait_for_function('music.currentTime>0 && !music.paused')
+    page.wait_for_function('Object.keys(samples).length===5')
+    assert page.evaluate('''()=>{silence();weaponSound();return voices.size===2}''')
+    page.locator('#sound').tap()
+    assert page.evaluate('voices.size===0')
+    assert page.evaluate('music.paused')
+    page.locator('#sound').tap()
+    page.evaluate('p.hp=0;update(.01)')
+    page.locator('[data-nav=select]').tap()
+    assert page.locator('h2').inner_text()=='レイブン'
+    page.locator('.gold').tap()
+    page.evaluate('end(false)')
+    page.locator('[data-nav=home]').tap()
+    assert page.locator('h1').is_visible()
+    page.locator('.gold').tap()
+    page.locator('.gold').tap()
+    session=page.context.new_cdp_session(page)
+    for event,x in [('touchStart',100),('touchMove',150)]:
+        session.send('Input.dispatchTouchEvent',dict(type=event,touchPoints=[dict(x=x,y=500)]))
+    page.wait_for_timeout(200)
+    session.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+
+    assert page.evaluate('p.x>0')
+    page.evaluate('for(let i=0;i<16;i++)enemy();heat=100;update(.01);draw()')
+    page.wait_for_timeout(280)
+    page.screenshot(path='/tmp/raven-run.png')
+    page.locator('#pause').tap()
+    page.get_by_text('再開').tap()
+    assert page.evaluate("""()=>{
+        start();save.sound=false
+        const e={x:40,y:0,dir:Math.PI,target:{x:0,y:0}}
+        mobAttack({...e,k:0},40,Math.PI)
+        if(p.hp!==p.max-9)return false
+        const bat={...e,k:1}
+        mobAttack(bat,40,0)
+        inv=0;mobAttack({...e,k:2},40,0)
+        if(!bat.dash||p.hp!==p.max-24)return false
+        mobAttack({...e,k:3,volley:true},40,0)
+        mobAttack({...e,k:3},40,0)
+        enemy();const hp=foes[0].max
+        t=300;stage=2;update(.01)
+        return bolts.length===3&&zones[0].caster&&foes[0].max>hp*2.7&&mobDamage(9)>9
+    }""")
+    for i in range(3):
+        assert page.evaluate('''i=>{id=i;start();heat=100;update(.01);draw();
+        if(awake!==15)return false;
+        awake=.001;update(.01);draw();return msg===ult[i]&&awake===0}''',i)
+        assert page.evaluate('''i=>{id=i;start();save.sound=false;
+        for(let j=0;j<60;j++){upgrade();for(const c of menu.children){
+          if(c.matches('.card')&&[1,2,3,4,5,6].some(n=>!weapons[i].includes(n)&&c.innerText.includes(items[n])))return false
+        }}return true}''',i)
+        result=page.evaluate('''i=>{id=i;start();save.sound=false;
+        for(let j=0;j<24000&&mode!='end';j++){
+        if(mode==='up'){document.querySelector('.card').click()}
+        if(mode==='loot'||mode==='evolution')resumeReward()
+        if(mode==='merchant')document.querySelector('[data-cost="0"]').click()
+        if(mode==='pact')signPact(deals.size?-1:[3,2,-1][i])
+        if(mode!=='run')continue
+        stick={x:0,y:0,u:30*Math.sin(j/48),v:30*Math.cos(j/48)};update(1/60);if(j%120===0)draw()
+        }return [mode,t,kills,save.open,save.wins]}''',i)
+        print(result)
+        assert result[0]=='end',result
+    for i in range(3):
+        assert page.evaluate("""i=>{
+          id=i;start();evolved=true;heat=100;update(.01);
+          for(let j=0;j<49;j++)awakenKill()
+          if(ascended||awakeKills!==49)return false
+          awakenKill();awakenKill();draw()
+          if(!ascended||awake!==21||ascents!==1||!banner.grand)return false
+          enemy();Object.assign(foes.at(-1),{x:50,y:0,hp:20000})
+          update(.01);draw()
+          if(id===2&&zones.length!==4)return false
+          awake=.001;update(.01);draw()
+          if(ascended||awake||msg!==grandArts[id]||!banner.grand||!banner.finish)return false
+          heat=100;update(.01)
+          return !ascended&&awakeKills===0&&awake===15
+        }""",i)
+    page.set_viewport_size(dict(width=1280,height=720))
+    page.evaluate('start();enemy(1);foes[0].hp=0;update(.01);enemy(2);foes.at(-1).hp=0;update(.01)')
+    assert page.evaluate("mode==='end' && save.wins>=1")
+    page.reload()
+    assert page.evaluate('save.open.every(Boolean)')
+    assert not errors,errors
+    page.evaluate("localStorage.ravenSurvivors=JSON.stringify({open:[true,true,false],best:77,sound:false})")
+    page.reload()
+    assert page.evaluate("save.best===77 && save.open[1] && save.gold===0")
+    page.evaluate("save.gold=1200;persist();title()")
+    page.get_by_text("強化の間").tap()
+    page.locator(".shop button").first.tap()
+    page.locator(".shop button").nth(8).tap()
+    page.reload()
+    assert page.evaluate("save.gold===150 && save.perks[0]===1 && save.perks[8]===1")
+    assert page.evaluate("""()=>{
+      start();p.hp=0;update(.01)
+      if(!revived||p.hp!==p.max/2)return false
+      p.hp=0;update(.01);return mode==='end'
+    }""")
+    page.evaluate("shop()")
+    page.get_by_text("全額返却",exact=False).tap()
+    assert page.evaluate("save.gold===1200 && !save.perks.some(Boolean)")
+    for i in range(3):
+        page.evaluate("i=>{id=i;start();L[0]=5;L[required[i]]=2;lv=2;upgrade()}",i)
+        page.locator('.card').first.tap()
+        assert page.evaluate("evolved && mode==='evolution'")
+        page.locator('.gold').tap()
+    assert page.evaluate("""()=>{
+      start()
+      for(let k=1;k<=5;k++){
+        elite(k);let a=foes.at(-1);a.hp=0;update(.01)
+        if(k===3){if(!a.returned||a.hp<=0)return false;a.hp=0;update(.01)}
+      }
+      if(chests.map(x=>x.tier).join()!=='0,0,1,2,3'||foes.filter(x=>x.small).length!==3)return false
+      start()
+      for(let i=0;i<200;i++)tally({})
+      if(rank!==5||peak!==200||earned!==20)return false
+      t+=3.1;update(.01)
+      if(combo||rank)return false
+      for(let i=0;i<4;i++){
+        start();loot(i)
+        if(L.reduce((a,b)=>a+b)-1!==[1,2,3,5][i]||earned!==[10,25,50,100][i])return false
+      }
+      start();L.fill(5);L[0]=8;loot(3)
+      return earned===150 && opened===1
+    }""")
+    page.locator('.gold').tap()
+    assert page.evaluate("mode==='evolution'")
+    page.locator('.gold').tap()
+    assert page.evaluate("mode==='run' && earned===150")
+    assert not errors,errors
+    page.set_viewport_size(dict(width=390,height=844))
+    assert page.evaluate("""()=>{
+      id=0;start();save.bag=[];save.serial=1
+      const random=Math.random
+      try{
+        for(let i=0;i<3;i++){
+          let r=[.99,(i+.1)/3]
+          Math.random=()=>r.shift()??.15
+          loot(3,i===2)
+        }
+      }finally{Math.random=random}
+      end(true)
+      return save.bag.length===3&&save.bag.every(a=>a.grade===4&&a.stats.filter(Boolean).length===5)
+    }""")
+    page.get_by_text("装備確認",exact=False).tap()
+    page.screenshot(path='/tmp/rs-item.png')
+    def act(action):
+        page.locator(f'[data-act="{action}"]').tap()
+    act("equip")
+    for n in [0,1]:
+        page.locator(f'[data-slot="{n}"]').tap()
+        page.locator('.bag button').first.tap()
+        act('equip')
+    page.reload()
+    assert page.evaluate("""()=>{
+      id=0;start();p.hp=10;heat=100;update(.01)
+      return p.max>125&&p.hp>10&&gearStats[0]>0&&unique.size===3
+    }""")
+    page.evaluate("selectHero(1)")
+    page.get_by_text("装備を変更").tap()
+    assert page.locator('.bag button').count()==0
+    page.locator('[data-slot="1"]').tap()
+    page.locator('.bag button').first.tap()
+    assert page.locator('[data-act="sale"]').is_disabled()
+    act("equip")
+    assert page.evaluate('save.loadouts[1][1]===2')
+    page.evaluate("selectHero(0)")
+    page.get_by_text('装備を変更').tap()
+    page.locator('.bag button').first.tap()
+    act("equip")
+    page.locator('.bag button').first.tap()
+    act("lock")
+    assert page.locator('[data-act="sale"]').is_disabled()
+    act("lock")
+    gold=page.evaluate("save.gold")
+    act("sale")
+    act("confirm")
+    page.reload()
+    assert page.evaluate("save.gold") == gold+150
+    assert page.evaluate("save.bag.length===2")
+    assert not errors,errors
+    assert page.evaluate("""()=>{
+      for(id=0;id<3;id++){
+        start();spawn=10;enemy()
+        const foe=foes[0]
+        Object.assign(foe,{x:40,y:0,hp:5000,max:5000})
+        cd[0]=5;update(.01);const before=foe.hp
+        unique.add(id)
+        swings=[10,5,6][id]-1
+        relicStrike(foe,100)
+        if(foe.hp!==before)return false
+        swings++;relicStrike(foe,100)
+        if(foe.hp>=before||(id===2&&!foe.poison))return false
+      }
+      id=0;title();return true
+    }""")
+    page.evaluate("save.loadouts[0]=[0,0,0];start();t=44.99;update(.02);Object.assign(p,{x:altar.x,y:altar.y});update(.01)")
+    assert page.evaluate("mode==='pact' && altar!==null")
+    page.screenshot(path='/tmp/rs-altar.png')
+    before=page.evaluate("t")
+    page.wait_for_timeout(120)
+    assert page.evaluate("t")==before
+    page.locator('[data-pact="0"]').tap()
+    assert page.evaluate("""()=>{
+      if(p.max!==62||p.hp!==62||altar)return false
+      grant(10);if(p.max!==75)return false
+      const dummy={x:0,y:0,hp:100};hit(dummy,10)
+      if(dummy.hp!==82)return false
+      t=125;tickPacts();offerPacts()
+      return !document.querySelector('[data-pact="0"]')
+    }""")
+    page.locator('[data-pact="3"]').tap()
+    assert page.evaluate("""()=>{
+      const initial=earned;earn(10);if(earned-initial!==30)return false
+      t=215;tickPacts();if(altar)return false
+      start();earn(10);t=45;tickPacts();offerPacts();signPact(3);earn(10)
+      if(earned!==40)return false
+      start();t=45;tickPacts();offerPacts();signPact(1)
+      t+=1;tickPacts();if(p.hp!==124)return false
+      p.hp=1;t+=1;tickPacts();if(p.hp!==1)return false
+      t=125;tickPacts();offerPacts();signPact(2)
+      save.perks[8]=1;p.hp=0;update(.01)
+      if(!secondLife||revived||p.hp!==p.max/2)return false
+      p.hp=0;update(.01);if(!revived)return false
+      p.hp=0;update(.01);if(mode!=='end')return false
+      start();t=45;tickPacts();offerPacts();signPact(-1)
+      if(altar||deals.size||secondLife||mode!=='run')return false
+      t=125;tickPacts();t=170;tickPacts();return !altar
+    }""")
+    assert not errors,errors
+    assert page.evaluate("""()=>{
+      function sample(i){
+        start();t=45;tickPacts();offerPacts();signPact(i)
+        L[2]=1;drops.push({x:0,y:0,n:5});update(.01)
+        return [cd[2],spawn,xp]
+      }
+      const [delay,wave,exp]=sample(-1)
+      return sample(1)[0]===delay/2 && Math.abs(sample(3)[1]*1.5-wave)<.0001 && sample(2)[2]===exp*.7
+    }""")
+    page.evaluate("save.open=[true,true,true];selectHero(0)")
+    page.locator('.pair').tap()
+    assert page.locator('[data-ally="0"]').count()==0
+    page.wait_for_timeout(500)
+    page.screenshot(path="/tmp/rsp-pair.png")
+    page.locator('[data-ally="1"]').tap()
+    page.reload()
+    page.locator('.gold').tap()
+    assert "ウォルフ" in page.locator('.pair').inner_text()
+    page.locator('.gold').tap()
+    assert page.evaluate('ally.n===1')
+    for leader in range(3):
+        for partner in range(3):
+            if leader==partner:continue
+            assert page.evaluate("""([i,j])=>{
+              id=i;save.partners[i]=j
+              for(const grand of [false,true]){
+                start();spawn=99;cd.fill(99);enemy()
+                const foe=foes[0]
+                Object.assign(foe,{x:88,y:0,hp:100000,max:100000,timer:20})
+                for(let k=0;k<5;k++){
+                  const hp=foe.hp;ally.wait=0;update(.01)
+                  if(ally.charge!==k+1||foe.hp>=hp)return false
+                  if(k===3){awake=.001;update(.01);if(ally.count||banner.partner!==undefined)return false}
+                }
+                awake=.001;ascended=grand;update(.01);draw()
+                if(ally.count!==1||ally.charge!==0||banner.partner!==j||banner.label!==links[i+j]||banner.grand!==grand)return false
+              }
+              return true
+            }""",[leader,partner])
+    page.evaluate("cut=.6;mode='preview';draw()")
+    page.screenshot(path="/tmp/rsp-link.png")
+    page.evaluate('selectHero(0)')
+    page.locator('.pair').tap()
+    page.locator('[data-ally="-1"]').tap()
+    page.locator('.gold').tap()
+    assert page.evaluate('ally===null')
+    assert page.evaluate("save.open[1]=false;save.partners[0]=1;start();ally===null")
+    assert not errors,errors
+    page.evaluate("localStorage.ravenSurvivors=JSON.stringify({best:456,wins:3,sound:false})")
+    page.reload()
+    assert page.evaluate('moon===0&&save.scores[0].wins===3&&save.scores[0].best===456')
+    page.get_by_text("難易度",exact=False).first.tap()
+    page.wait_for_timeout(550)
+    page.screenshot(path="/tmp/rs-moons.png")
+    assert page.locator('[data-moon="2"]').is_disabled()
+    page.locator('[data-moon="1"]').tap()
+    page.locator('.gold').tap()
+    page.locator('.gold').tap()
+    assert page.evaluate("""()=>{
+      earn(10);if(earned!==15)return false
+      hurt(20);if(p.hp!==98)return false
+      enemy(2);const boss=foes.at(-1)
+      if(boss.max!==5280)return false
+      boss.timer=0;update(.01);draw()
+      if(omens.length!==2)return false
+      boss.hp=0;update(.01)
+      return mode==='end'&&save.scores[1].wins===1&&save.scores[0].wins===3
+    }""")
+    page.get_by_text("難易度変更").tap()
+    page.locator('[data-moon="2"]').tap()
+    page.reload()
+    assert page.evaluate("""()=>{
+      if(moon!==2||!availableMoon(2))return false
+      start();earn(10);if(earned!==20)return false
+      t=60;tickMoon();draw()
+      if(omens.length!==3)return false
+      p.x=200;t=61.21;tickMoon()
+      if(p.hp!==p.max)return false
+      t=62.1;tickMoon();if(p.hp===p.max)return false
+      start();enemy(1);foes[0].timer=0;update(.01)
+      if(!foes[0].repeat||omens.length)return false
+      const random=Math.random
+      try{
+        const values=[0,.4,.99]
+        Math.random=()=>values.shift()??.2
+        return findItem(3).grade===4
+      }finally{Math.random=random}
+    }""")
+    assert not errors,errors
+    page.evaluate('title()')
+    page.get_by_text('戦場選択',exact=True).tap()
+    page.locator('.hub button').nth(2).tap()
+    page.get_by_text('育成',exact=True).tap()
+    assert page.evaluate('''()=>{
+      save.training[id].xp=300;training(0);training(-1,0)
+      village.wood=5;town(0);start()
+      if(runKind!==2||smithPrice()!==45)return false
+      for(const boss of [3,1,4,2]){
+        t=nextBoss+.1;screen("run");xp=0;update(.01);draw()
+        if(foes.length!==1||foes[0].b!==boss)return false
+        foes[0].hp=0;update(.01)
+      }
+      if(mode!=="end"||!save.challenges[2].wins)return false
+      runKind=1;start();stage=1;t=300;update(.01)
+      foes.find(e=>e.b===2).hp=0;update(.01)
+      if(floorIndex!==1||mode==="end")return false
+      runKind=3;start();p.hp=10;heal(60);if(p.hp!==10)return false
+      runKind=4;start();heat=100;update(.01);if(awake)return false
+      runKind=5;start();if(p.max!==1||choices().includes(10))return false
+      runKind=0;start();save.gold=50;p.hp=1;site={k:1,x:0,y:0};update(.01)
+      document.querySelector('[data-cost="25"]').click()
+      return mode==="run"&&p.hp===61&&save.gold===25
+    }''')
+    page.reload()
+    assert page.evaluate('village.build[0]===1&&save.training.some(a=>a.rune===0)')
+    assert not errors,errors
+    b.close()

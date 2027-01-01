@@ -1,0 +1,87 @@
+const kinds = ["", "死霊術師", "火薬鬼", "盾兵", "暗殺者", "司令官"];
+let nextWave, corpses, leaders;
+function resetWave() {
+  nextWave = 24;
+  corpses = [];
+  leaders = [];
+}
+function recruit(k, x, y) {
+  enemy();
+  const e = foes.at(-1);
+  Object.assign(e, {
+    role: k,
+    x,
+    y,
+    k: [0, 3, 0, 2, 1, 2][k],
+    s: [0, 52, 85, 41, 94, 45][k],
+    spell: t + 2,
+  });
+  e.hp = e.max =
+    (k === 5 ? 180 : k === 1 ? 95 : 52) *
+    (1 + difficulty()) *
+    moons[moon].hp *
+    scaling();
+  return e;
+}
+function waveTick() {
+  leaders = foes.filter((e) => e.role === 5 && e.hp > 0);
+  if (t < nextWave || !spawning()) return;
+  const wave = Math.floor(t / 24);
+  nextWave = (wave + 1) * 24;
+  const dir = rand();
+  for (let j = 0; j < 10 && foes.length < 165; j++) {
+    const q = point(p, 235, wave % 2 ? dir + j * 0.628 : dir + (j - 5) * 0.18);
+    recruit(1 + ((wave + j) % 5), q.x, q.y);
+  }
+  announce(wave % 2 ? "包囲陣　司令官を討て" : "突撃陣　死霊術師を狙え");
+}
+function tactics(e, d) {
+  if (e.role === 3 && (!e.turn || e.turn < t)) {
+    e.guard = angle(e, p);
+    e.turn = t + 1.5;
+  }
+  if (e.role === 1 && e.spell < t && corpses.length && foes.length < 165) {
+    const body = corpses.pop();
+    e.spell = t + 4;
+    enemy();
+    Object.assign(foes.at(-1), { ...body, raised: true, master: e });
+    effect(e, "#bd78ff", 0, body);
+  }
+  if (e.master && e.master.hp <= 0) e.hp = 0;
+  if (e.role === 2 && d < 75 && !e.fuse) {
+    e.fuse = t + 0.88;
+    e.warn = 0;
+  }
+  if (e.fuse && t >= e.fuse) {
+    e.hp = 0;
+    effect(e, "#ff762e", 96);
+    burst(e, "#ff7221", 20);
+    if (d < 96) hurt(mobDamage(14), e);
+    for (const q of foes) if (q !== e && dist(q, e) < 96) hit(q, 80);
+  }
+  if (e.role === 4 && e.spell < t && d < 240 && !e.warn) {
+    e.spell = t + 6;
+    Object.assign(e, point(p, 95, Math.atan2(p.vy, p.vx) + Math.PI));
+    e.warn = 0.8;
+    e.dir = angle(e, p);
+    e.target = { x: p.x, y: p.y };
+  }
+  if (!e.b) e.commanded = leaders.some((f) => f !== e && dist(f, e) < 135);
+}
+function drawRole(e) {
+  const { x, y, role } = e;
+  if (role === 5) ring(x, y, 135, "#ffb84658", false);
+  if (e.fuse) ring(x, y, 96, "#ff531457");
+  if (role === 3) {
+    const q = point(e, 19, e.guard);
+    text("⬟", q.x, q.y + 5, 19, "#d5dfef");
+  }
+  if (role)
+    text(
+      kinds[role],
+      x,
+      y - 36,
+      11,
+      ["", "#d7a3ff", "#ff9378", "#b4dfff", "#ffb6ef", "#ffe682"][role],
+    );
+}
