@@ -7,6 +7,108 @@ with sync_playwright() as pw:
     page.on("pageerror",lambda e:errors.append(e.stack))
     page.goto(Path("index.html").resolve().as_uri())
     page.set_default_timeout(2500)
+    # Campaign lock and migration from a save with only the original six modes.
+    page.evaluate("save.sound=false;routes()")
+    assert page.get_by_role('button',name='⚔ 冥界大戦').is_disabled()
+    page.evaluate("journalPage(WAR)")
+    assert page.locator(".ledger .gold").is_disabled()
+    page.evaluate("save.challenges.length=6;save.challenges[2].best=34;save.wins=1;save.open.fill(true);persist()")
+    page.reload()
+    assert page.evaluate("save.challenges[2].best===34 && save.challenges[WAR].wins===0")
+    page.get_by_text("戦場選択",exact=True).tap()
+    page.get_by_role("button",name="⚔ 冥界大戦").tap()
+    page.locator(".gold").tap()
+    assert page.evaluate("war.units.length===2 && troopCount()===12 && !site && !altar")
+    page.locator('[data-formation="1"]').tap()
+    page.keyboard.press('3')
+    assert page.evaluate("war.formation===1")
+    page.evaluate("war.ready=0")
+    page.keyboard.press('3')
+    assert page.evaluate("war.formation===2")
+    page.locator('#pause').tap()
+    assert not page.locator('#command').is_visible()
+    page.get_by_text('再開',exact=True).tap()
+    for w,h in [(320,640),(390,844),(844,390),(1280,800)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        page.evaluate("resize();draw()")
+        assert page.locator("#command").evaluate("""el=>{
+          const r=el.getBoundingClientRect()
+          return r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight && r.top>innerHeight/2
+        }""")
+    page.set_viewport_size(dict(width=390,height=844))
+    assert page.evaluate("""()=>{
+      for(id=0;id<3;id++){
+        start()
+        if(ally&&id===2)return false
+        war.morale=100;issueOrder()
+        if(war.orders!==1||war.until!==8||war.morale)return false
+        for(const q of war.units)wound(q,99999)
+        if(troopCount()||war.deaths!==12)return false
+        reviveTroops(3)
+        if(troopCount()!==3)return false
+        for(let i=0;i<30;i++)addTroops(null,6)
+        if(troopCount()!==120||war.units.length!==20)return false
+        for(const s of [[1],[2],[3],[4],[1,3],[2,4]]){
+          setSoulForm(s)
+          update(.02);draw()
+        }
+        start()
+        if(troopCount()!==12||war.orders||war.formation||war.perks.size)return false
+      }
+      id=0;start();war.wave=war.spawn=999
+      const q=war.units[0]
+      if(!interceptBolt(q)||q.hp!==6*soldierHP(0))return false
+      enemy()
+      troopHit(foes[0],999999);update(.01)
+      if(war.kills!==1||kills!==1||war.stock!==1)return false
+      p.hp=0;extraLife=true;update(.01)
+      if(p.hp<=0||mode!=="run")return false
+      p.hp=0;update(.01)
+      return mode==="end" && !war.taken && !journal.badges["6/0"]
+    }""")
+    # Fast-forward the marches, but exercise real siege, reward and record transitions.
+    for moon_id in range(3):
+        assert page.evaluate("""m=>{
+          moon=m;id=m;runKind=WAR;start()
+          for(let k=0;k<18;k++)addTroops(null,6)
+          for(let i=0;i<3;i++){
+            war.wave=war.spawn=Infinity;xp=0;inv=99
+            const f=war.fort
+            if(f.i!==i)return false
+            p.y=f.y-500;dash(0,-1);update(.01)
+            if(p.y<f.y||war.units.some(q=>q.y<f.y))return false
+            if(i===2){
+              const life=f.gate.hp
+              siegeHit(f.gate,1e8,true)
+              if(f.gate.hp!==life)return false
+              for(const tower of f.towers)siegeHit(tower,1e8,true)
+              if(shielded(f))return false
+            }
+            const old=kills
+            siegeHit(f.gate,1e8,true);update(.01)
+            const boss=foes.find(e=>e.b)
+            if(kills!==old || !boss || boss.b!==[3,4,2][i])return false
+            boss.hp=0;update(.01)
+            if(war.taken!==i+1||kills!==old+1)return false
+            if(i===2)break
+            if(mode!=="absorb"||opened!==i)return false
+            resolveSoul(m===0?-1:0)
+            if(mode!=="reinforce")return false
+            menu.querySelectorAll("[data-force]")[m].click()
+            if(opened!==i+1||mode!=="run"||!war.perks.has(i*3+m))return false
+          }
+          return mode==="end"&&opened===3&&journal.history[0].forts===3&&
+            save.challenges[WAR].wins===m+1&&!commonTrophies()[3].won
+        }""",moon_id)
+    page.reload()
+    assert page.evaluate('combineRecords(WAR,-1,-1).best.strength.v===120 && [0,1,2,3].every(i=>journal.badges["6/"+i])')
+    page.evaluate("journalPage(0)")
+    page.get_by_label("前の戦場").tap()
+    assert "冥界大戦" in page.locator(".pages").inner_text()
+    assert page.evaluate("runKind=0;start();war===null && document.querySelector('#command').hidden")
+    assert not errors,errors
+    page.evaluate("localStorage.removeItem('ravenSurvivors')")
+    page.reload()
     # Load an old save with a defeated golem, then discover a fusion via touch.
     page.evaluate("save.sound=false;village.book[11]=1;delete save.souls;persist()")
     page.reload()
@@ -195,8 +297,8 @@ with sync_playwright() as pw:
     for town in (False,True):
         if town:
             page.get_by_text('拠点',exact=True).tap()
-        page.get_by_text('🏆 トロフィー 0/28',exact=True).tap()
-        assert page.locator('.trophies article').count()==28
+        page.get_by_text('🏆 トロフィー 0/32',exact=True).tap()
+        assert page.locator('.trophies article').count()==32
         assert page.locator('.trophies .won').count()==0
         assert '未クリア' in page.locator('.trophies').inner_text()
         page.get_by_role('button',name='戻る',exact=True).tap()
@@ -599,7 +701,7 @@ with sync_playwright() as pw:
     page.get_by_text('♜ 戦績',exact=True).tap()
     page.evaluate('save.training[0].xp=1000;save.open[2]=true;title()')
     gold=page.evaluate('save.gold')
-    page.get_by_text('🏆 トロフィー 28/28',exact=True).tap()
+    page.get_by_text('🏆 トロフィー 28/32',exact=True).tap()
     assert page.locator('.trophies .won').count()==28
     assert page.locator('.trophies details').count()==24
     assert '最高 第11層' in page.locator('.trophies').inner_text()

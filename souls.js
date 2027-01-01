@@ -241,7 +241,8 @@ function resolveSoul(i) {
   soul.pending.shift();
   if (soul.pending.length) return offerSoul();
   screen("run");
-  if (pendingChoice) nextFloor();
+  if(war?.fort.captured)offerReinforcements();
+  else if (pendingChoice) nextFloor();
 }
 menu.addEventListener("click", (event) => {
   const button = event.target.closest("[data-equip-soul],[data-absorb]");
@@ -350,7 +351,7 @@ function soulDashEnd() {
   if (soul.form === 3) {
     effect(p, forms[3].ink, 128);
     for (const e of nearby(p, 128))
-      if (!e.b) Object.assign(e, point(e, 55, angle(p, e)));
+      if (!e.b && !e.building) Object.assign(e, point(e, 55, angle(p, e)));
   }
   if (soul.form === 5) soulWave(5, 135, 35);
   if (soul.attacks.includes(4)) {

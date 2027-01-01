@@ -31,7 +31,7 @@ function bossCast(e) {
     }
     if (!e.broken) Object.assign(e, point(p, 135, rand()));
     const count = e.broken ? 1 : e.rage ? 5 : 3;
-    for (let j = 0; runKind !== 2 && j < count && foes.length < 165; j++) {
+    for (let j = 0; runKind !== 2 && j < count && foes.length < (war?120:165); j++) {
       const q = point(e, 46, (j * 6.28) / count);
       recruit(4, q.x, q.y);
     }

@@ -29,7 +29,7 @@ function waveTick() {
   const wave = Math.floor(t / 24);
   nextWave = (wave + 1) * 24;
   const dir = rand();
-  for (let j = 0; j < 10 + Math.min(8, floorIndex) && foes.length < 165; j++) {
+  for (let j = 0; j < 10 + Math.min(8, floorIndex) && foes.length < (war?119:165); j++) {
     const q = point(p, 235, wave % 2 ? dir + j * 0.628 : dir + (j - 5) * 0.18);
     recruit(1 + ((wave + j) % 5), q.x, q.y);
   }
@@ -40,7 +40,7 @@ function tactics(e, d) {
     e.guard = angle(e, p);
     e.turn = t + 1.5;
   }
-  if (e.role === 1 && e.spell < t && corpses.length && foes.length < 165) {
+  if (e.role === 1 && e.spell < t && corpses.length && foes.length < (war?119:165)) {
     const body = corpses.pop();
     e.spell = t + 4;
     enemy();
@@ -78,7 +78,7 @@ function drawRole(e) {
   }
   if (role)
     text(
-      kinds[role],
+      e.rider ? "黒騎兵" : kinds[role],
       x,
       y - 36,
       11,

@@ -40,8 +40,19 @@ const badgeRules = [
   [survive(120), cleared, blood, dark],
   [survive(120), cleared, blood, dark],
   [survive(60), survive(180), cleared, dark],
+  [
+    ["第一砦を制圧", r => r.forts >= 1, "forts"],
+    ["兵力100人に到達", r => r.strength >= 100, "strength"],
+    ["冥界大戦をクリア", r => r.win],
+    ["冥月で冥界大戦をクリア", dark[1]],
+  ],
 ];
+const warMetrics = {
+  strength:"最大兵力",armyKills:"軍団撃破",forts:"最多制圧数",commands:"号令発動",
+  survivors:"最多生存兵力",
+};
 const metrics = {
+  ...warMetrics,
   floor: "最高到達層",
   fast: "最速クリア",
   kills: "最多撃破",
@@ -106,6 +117,7 @@ function finishJournal(win) {
     time = Math.round(t * 1000);
   const r = {
     ...meta,
+    ...(war ? warStats() : {}),
     k: runKind,
     win,
     time,
@@ -180,7 +192,7 @@ function who(b) {
   ].filter(Boolean).join(" ・ ");
 }
 function previousScores(k, m, h) {
-  if (h >= 0 || (k && m >= 0)) return "";
+  if (k===WAR || h >= 0 || (k && m >= 0)) return "";
   const rows = k ? [journal.legacy[k]] : journal.legacy[0];
   const old = journal.shortFloors;
   const oldFloor = Math.max(0, ...old.cells.map((c) => c.best.floor?.v || 0));
@@ -203,6 +215,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
     `<label>${title} <select aria-label="${title}" onchange="${action}">${["すべて", ...values].map((v, i) => `<option value="${i - 1}" ${n === i - 1 ? "selected" : ""}>${v}</option>`).join("")}</select></label>`;
   const rows = Object.entries(metrics)
     .map(([key, label]) => {
+      if (k!==WAR && key in warMetrics) return "";
       if ((key === "floor" && k !== 1) || (key === "fast" && k === 1))
         return "";
       const best = a.best[key];
@@ -222,7 +235,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
     "hub",
     `<section class="hub ledger">
  <h2>♜ 戦績</h2>
- <div class="pages"><button aria-label="前の戦場" onclick="${go((k + 5) % 6)}">‹</button><b>${modes[k]}</b><button aria-label="次の戦場" onclick="${go((k + 1) % 6)}">›</button></div>
+ <div class="pages"><button aria-label="前の戦場" onclick="${go((k + modes.length - 1) % modes.length)}">‹</button><b>${modes[k]}</b><button aria-label="次の戦場" onclick="${go((k + 1) % modes.length)}">›</button></div>
  ${select(
    "難易度",
    moons.map((x) => x.name),
@@ -232,9 +245,9 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
  ${select("主人公", names, h, `journalPage(${k},${m},+this.value,'${origin}')`)}
  <p>挑戦 ${a.runs}回${k === 1 ? "" : `　${a.wins}勝　勝率 ${a.runs ? ((100 * a.wins) / a.runs).toFixed(1) + "%" : "—"}`}</p>
  <small>次の目標　${nextGoal(k)}</small>
- <button class="gold" ${(m >= 0 && !availableMoon(m)) || (h >= 0 && !save.open[h]) ? "disabled" : ""} onclick="runKind=${k};moon=${m < 0 ? moon : m};selectHero(${h < 0 ? 0 : h})">この戦場に挑戦</button>
+ <button class="gold" ${(k===WAR&&!warUnlocked()) || (m >= 0 && !availableMoon(m)) || (h >= 0 && !save.open[h]) ? "disabled" : ""} onclick="runKind=${k};moon=${m < 0 ? moon : m};selectHero(${h < 0 ? 0 : h})">${k===WAR&&!warUnlocked()?"通常戦を1回クリアで解放":"この戦場に挑戦"}</button>
  <details open><summary>自己ベスト ・ 項目を押して詳細</summary>${rows}${previousScores(k, m, h)}</details>
- <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === 1 ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
+ <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === 1 ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${k===WAR?warReport(r):""}${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
  <button ${origin === "town" ? 'onclick="town()"' : 'data-nav="home"'}>戻る</button></section>`,
   );
   menu.scrollTop = 0;
@@ -247,6 +260,7 @@ const badgeNames = [
   ["傷を抱えて", "不屈の魂", "血月の忍耐", "冥月の忍耐"],
   ["静かな闘志", "眠れる力", "血月の静寂", "冥月の静寂"],
   ["紙一重", "死線の舞", "無傷の勝利", "冥月の奇跡"],
+  ["初陣の将","百人隊長","冥界の征服者","不敗の覇王"],
 ];
 const badgeName = (k, i) => medals[i] + "・" + badgeNames[k][i];
 
@@ -259,7 +273,7 @@ function commonTrophies() {
       record: "最高 " + save.record + "コンボ" },
     { name: "王殺し", goal: "モルグランを倒す", won: save.open[2] },
     { name: "試練突破", goal: "呪いを1種類クリア",
-      won: save.challenges.slice(3).some((x) => x.wins) },
+      won: save.challenges.slice(3,6).some((x) => x.wins) },
   ];
 }
 
@@ -284,6 +298,8 @@ function trophyRecord(metric, best) {
     case "fast": return v ? "最速 " + v / 1000 + "秒" : "未クリア";
     case "time": return "最長 " + valueText(metric, v);
     case "floor": return v ? "最高 第" + v + "層" : "未到達";
+    case "forts": return "最高 " + v + "拠点";
+    case "strength": return "最高 " + v + "人";
     case "boss":
     case "kills": return "最高 " + valueText(metric, v) + "体";
     default: return "";

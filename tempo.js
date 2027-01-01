@@ -90,7 +90,7 @@ function drawRewards() {
         ? "+" + (recentLoot.length - 2) + "　"
         : "") + label,
       W / 2,
-      H - 110 + i * 21,
+      H - (war ? Math.max(70,commandHeight)+99 : 110) + i * 21,
       rare ? 15 : 13,
       rare ? "#ffd252" : "#adffea",
     );
