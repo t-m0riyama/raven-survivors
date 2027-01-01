@@ -8,6 +8,18 @@ save.journal ??= {
   history: [],
 };
 const journal = save.journal;
+if (!journal.shortFloors) {
+  const cells = Object.values(journal.cells).filter((c) => c.k === 1);
+  journal.shortFloors = {
+    cells,
+    history: journal.history.filter((r) => r.k === 1),
+    score: save.challenges[1],
+  };
+  journal.history = journal.history.filter((r) => r.k !== 1);
+  for (const [key, c] of Object.entries(journal.cells))
+    if (c.k === 1) delete journal.cells[key];
+  save.challenges[1] = { wins: 0, best: 0 };
+}
 const medals = ["銅", "銀", "金", "伝説"],
   prizes = [50, 100, 250, 500];
 const cleared = ["初クリア", (r) => r.win],
@@ -169,13 +181,20 @@ function who(b) {
 function previousScores(k, m, h) {
   if (h >= 0 || (k && m >= 0)) return "";
   const rows = k ? [journal.legacy[k]] : journal.legacy[0];
-  return rows
-    .map((v, i) =>
-      (!k && m >= 0 && m !== i) || !(v.wins || v.best || v.time || v.record)
-        ? ""
-        : `<small>旧記録（${k ? "難易度不明" : moons[i].name}・主人公不明）<br>${k === 1 ? "" : v.wins + "勝　"}最多撃破 ${v.best}${k ? "" : "　生存 " + clock(v.time) + "　コンボ " + v.record}</small>`,
-    )
-    .join("");
+  const old = journal.shortFloors;
+  const oldFloor = Math.max(0, ...old.cells.map((c) => c.best.floor?.v || 0));
+  return (
+    (k === 1 && (oldFloor || old.score.best)
+      ? `<small>旧5分制　最高到達層 ${oldFloor || "—"}　最多撃破 ${old.score.best}</small>`
+      : "") +
+    rows
+      .map((v, i) =>
+        (!k && m >= 0 && m !== i) || !(v.wins || v.best || v.time || v.record)
+          ? ""
+          : `<small>旧記録（${k ? "難易度不明" : moons[i].name}・主人公不明）<br>${k === 1 ? "" : v.wins + "勝　"}最多撃破 ${v.best}${k ? "" : "　生存 " + clock(v.time) + "　コンボ " + v.record}</small>`,
+      )
+      .join("")
+  );
 }
 function journalPage(k = 0, m = -1, h = -1, origin = "title") {
   const a = combineRecords(k, m, h);
@@ -217,7 +236,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
  <details open><summary>自己ベスト ・ 項目を押して詳細</summary>${rows}${previousScores(k, m, h)}</details>
  <details open><summary>バッジ ・ 全主人公共通</summary>${badgeRules[k].map(([label], i) => `<p>${journal.badges[k + "/" + i] ? "◆" : "◇"} ${medals[i]}　${label}　＋${prizes[i]}</p>`).join("")}</details>
  <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === 1 ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
- <button onclick="${origin === "town" ? "town()" : "title()"}">戻る</button></section>`,
+ <button ${origin === "town" ? 'onclick="town()"' : 'data-nav="home"'}>戻る</button></section>`,
   );
   menu.scrollTop = 0;
 }

@@ -7,6 +7,27 @@ with sync_playwright() as pw:
     page.on("pageerror",lambda e:errors.append(e.stack))
     page.goto(Path("index.html").resolve().as_uri())
     page.set_default_timeout(2500)
+    assert page.evaluate("""()=>{
+      if(moon!==0)return false
+      start()
+      t=60;tickMoon()
+      if(omens.length)return false
+      markStrike(1,75,19,true)
+      tickMoon()
+      if(omens[0].x!==undefined)return false
+      t=61;tickMoon();draw()
+      if(omens[0].x!==p.x||omens[0].y!==p.y||p.hp!==p.max)return false
+      t=62.21;tickMoon()
+      return p.hp<p.max&&omens.length===0
+    }""")
+    page.reload()
+    for town in (False,True):
+        if town:
+            page.get_by_text('拠点',exact=True).tap()
+        page.get_by_role("button",name="戦績・実績").tap()
+        page.get_by_role('button',name='戻る',exact=True).tap()
+        assert page.evaluate('mode')==('hub' if town else 'title')
+    page.reload()
     page.screenshot(path='/tmp/raven-home.png')
     page.locator('.gold').tap()
     for button,name in [('next','アイン・ウォルフ'),('next','モルグラン'),('next','レイブン'),('prev','モルグラン'),('next','レイブン')]:
@@ -65,13 +86,16 @@ with sync_playwright() as pw:
           if(c.matches('.card')&&[1,2,3,4,5,6].some(n=>!weapons[i].includes(n)&&c.innerText.includes(items[n])))return false
         }}return true}''',i)
         result=page.evaluate('''i=>{id=i;start();save.sound=false;
-        for(let j=0;j<24000&&mode!='end';j++){
+        for(let j=0;j<48000&&mode!='end';j++){
         if(mode==='up'){document.querySelector('.card').click()}
-        if(mode==='loot'||mode==='evolution')resumeReward()
+
         if(mode==='merchant')document.querySelector('[data-cost="0"]').click()
         if(mode==='pact')signPact(deals.size?-1:[3,2,-1][i])
         if(mode!=='run')continue
-        stick={x:0,y:0,u:30*Math.sin(j/48),v:30*Math.cos(j/48)};update(1/60);if(j%120===0)draw()
+        stick={x:0,y:0,u:30*Math.sin(j/48),v:30*Math.cos(j/48)}
+        const target=foes.find(e=>e.b)
+        if(target){const a=angle(p,target)+(dist(target)>110?0:1.7);stick.u=30*Math.cos(a);stick.v=30*Math.sin(a)}
+        update(1/60);if(j%120===0)draw()
         }return [mode,t,kills,save.open,save.wins]}''',i)
         print(result)
         assert result[0]=='end',result
@@ -116,8 +140,7 @@ with sync_playwright() as pw:
     for i in range(3):
         page.evaluate("i=>{id=i;start();L[0]=5;L[required[i]]=2;lv=2;upgrade()}",i)
         page.locator('.card').first.tap()
-        assert page.evaluate("evolved && mode==='evolution'")
-        page.locator('.gold').tap()
+        assert page.evaluate("evolved && mode==='run'")
     assert page.evaluate("""()=>{
       start()
       for(let k=1;k<=5;k++){
@@ -137,9 +160,7 @@ with sync_playwright() as pw:
       start();L.fill(5);L[0]=8;loot(3)
       return earned===150 && opened===1
     }""")
-    page.locator('.gold').tap()
-    assert page.evaluate("mode==='evolution'")
-    page.locator('.gold').tap()
+    assert page.evaluate("evolved")
     assert page.evaluate("mode==='run' && earned===150")
     assert not errors,errors
     page.set_viewport_size(dict(width=390,height=844))
@@ -273,8 +294,8 @@ with sync_playwright() as pw:
                 const foe=foes[0]
                 Object.assign(foe,{x:88,y:0,hp:100000,max:100000,timer:20})
                 for(let k=0;k<5;k++){
-                  const hp=foe.hp;ally.wait=0;update(.01)
-                  if(ally.charge!==k+1||foe.hp>=hp)return false
+                  const hp=foe.hp/foe.max;ally.wait=0;update(.01)
+                  if(ally.charge!==k+1||foe.hp/foe.max>=hp)return false
                   if(k===3){awake=.001;update(.01);if(ally.count||banner.partner!==undefined)return false}
                 }
                 awake=.001;ascended=grand;update(.01);draw()
@@ -305,7 +326,7 @@ with sync_playwright() as pw:
       earn(10);if(earned!==15)return false
       hurt(20);if(p.hp!==98)return false
       enemy(2);const boss=foes.at(-1)
-      if(boss.max!==5280)return false
+      if(boss.max!==54000*1.65)return false
       boss.timer=0;update(.01);draw()
       if(omens.length!==2)return false
       boss.hp=0;update(.01)
@@ -346,9 +367,9 @@ with sync_playwright() as pw:
         foes[0].hp=0;update(.01)
       }
       if(mode!=="end"||!save.challenges[2].wins)return false
-      runKind=1;start();stage=1;t=300;update(.01)
-      foes.find(e=>e.b===2).hp=0;update(.01)
-      if(floorIndex!==1||mode==="end")return false
+      runKind=1;start();roundStep=5;t=75;update(.01)
+      foes.find(e=>e.b).hp=0;update(.01)
+      if(floorIndex!==1||mode!=="blessing")return false;menu.querySelector(".card").click()
       runKind=3;start();p.hp=10;heal(60);if(p.hp!==10)return false
       runKind=4;start();heat=100;update(.01);if(awake)return false
       runKind=5;start();if(p.max!==1||choices().includes(10))return false
@@ -445,4 +466,35 @@ with sync_playwright() as pw:
     act('back')
     assert page.locator('h2').inner_text()=='月影の村'
     assert not errors,errors
+    assert page.evaluate('''()=>{
+      id=0;runKind=0;moon=0;start();L.fill(5);L[0]=8
+      p.hp=p.max-60;xp=100;const drag=stick={u:1,v:0}
+      upgrade();if(mode!=="run"||p.hp!==p.max-20||stick!==drag)return false
+      upgrade();const gold=earned;upgrade();if(earned!==gold+10)return false
+      L[7]=4;upgrade();if(L[7]!==5||mode!=="run")return false
+      L[7]=L[8]=4;upgrade();if(menu.querySelectorAll(".card").length!==2)return false
+      start();upgrade();if(menu.querySelectorAll(".card").length!==3)return false
+      start();L[0]=6;L[7]=2;stick=drag;loot(1);loot(3)
+      if(stick!==drag||!evolved||mode!=="run"||opened!==2)return false
+      runKind=3;start();L.fill(5);L[0]=8;p.hp=3;upgrade()
+      if(earned!==5||p.hp!==3)return false
+      runKind=1;start();inv=99999
+      for(let j=0;j<20;j++){
+        t=roundAt+75;advanceStages()
+        const targets=foes.filter(e=>e.b)
+        if(targets.length!==(j%10===8?2:1))return false
+        targets.forEach(e=>e.hp=0);update(.01);draw()
+        if(mode!=="blessing"||floorIndex!==j+1||menu.querySelectorAll("[data-gift]").length!==3)return false
+        menu.querySelector("[data-gift]").click()
+      }
+      return true
+    }''')
+    assert not errors,errors
+    page.evaluate('''()=>{
+      delete journal.shortFloors
+      save.challenges[1].best=4242
+      persist()
+    }''')
+    page.reload()
+    assert page.evaluate('journal.shortFloors.score.best===4242&&combineRecords(1,-1,-1).runs===0&&save.challenges[1].best===0')
     b.close()
