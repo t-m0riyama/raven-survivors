@@ -11,7 +11,7 @@ function dash(x, y) {
   if (mode !== "run" || t < dashReady) return;
   dashAngle = x || y ? Math.atan2(y, x) : face > 0 ? 0 : Math.PI;
   dashUntil = t + 0.18;
-  dashReady = t + 2.4;
+  dashReady = t + (gifts.has(10) ? 1.44 : 2.4);
   perfect = false;
   cue("tide", 0.42, 1.35);
 }
@@ -20,8 +20,10 @@ function dodge() {
   if (!perfect) {
     perfect = true;
     sortie.evade++;
+    if (gifts.has(9))
+      for (const e of foes) if (!e.b && !e.elite) e.stun = t + 2;
     slowUntil = t + 0.19;
-    dashReady = t + 0.75;
+    dashReady = t + (gifts.has(10) ? 0.45 : 0.75);
     effect(p, "#fce8ab", 60, null, "見切り");
     cue("steel", 0.4, 1.8);
     for (const e of foes) if (dist(e) < 125) hit(e, 60);

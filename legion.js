@@ -18,7 +18,7 @@ function recruit(k, x, y) {
   });
   e.hp = e.max =
     (k === 5 ? 180 : k === 1 ? 95 : 52) *
-    (1 + difficulty()) *
+    growth(difficulty()) *
     moons[moon].hp *
     scaling();
   return e;
@@ -29,7 +29,7 @@ function waveTick() {
   const wave = Math.floor(t / 24);
   nextWave = (wave + 1) * 24;
   const dir = rand();
-  for (let j = 0; j < 10 && foes.length < 165; j++) {
+  for (let j = 0; j < 10 + Math.min(8, floorIndex) && foes.length < 165; j++) {
     const q = point(p, 235, wave % 2 ? dir + j * 0.628 : dir + (j - 5) * 0.18);
     recruit(1 + ((wave + j) % 5), q.x, q.y);
   }

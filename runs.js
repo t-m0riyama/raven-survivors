@@ -20,15 +20,20 @@ function noHeal() {
   return runKind === 3;
 }
 function heal(n) {
-  if (!noHeal()) p.hp = Math.min(p.max, p.hp + n);
+  if (!noHeal()) {
+    const before = p.hp;
+    p.hp = Math.min(p.max, p.hp + n);
+    healed += p.hp - before;
+  }
 }
 function scaling() {
-  return 1 + floorIndex * 0.35;
+  return 1.3 ** floorIndex;
 }
 function spawning() {
-  return runKind === 1 || (runKind !== 2 && t < 300);
+  return runKind === 1 ? !stage : runKind !== 2 && t < 300;
 }
 function advanceStages() {
+  if (runKind === 1) return corridor();
   if (runKind === 2) {
     if (stage < 4 && t >= nextBoss && !foes.some((e) => e.b)) {
       enemy([3, 1, 4, 2][stage++]);

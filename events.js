@@ -54,6 +54,7 @@ menu.addEventListener("click", (ev) => {
   save.gold -= cost;
   persist();
   if (cost === 60) {
+    screen("run");
     loot(1);
     return;
   }
