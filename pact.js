@@ -93,7 +93,7 @@ function signPact(i) {
     cue("steel", 0.32, 0.75, 0.1, "oath");
     announce(bargains[i][0] + "　成立");
   }
-  screen("run");
+  rejoin();
 }
 menu.addEventListener("click", (event) => {
   const btn = event.target.closest("[data-pact]");

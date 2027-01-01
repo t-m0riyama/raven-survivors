@@ -242,7 +242,7 @@ function offerReinforcements() {
     "reinforce",
     `<section class="hub muster"><small>${banners[id]}　／　${troopCount()}人</small>
   <h2>⚑ ${fortNames[f.i]} 制圧</h2><p>増援を選択</p>
-  ${reinforcements[f.i].map((s, i) => `<button class="card" data-force="${i}">${s.split("｜")[0]}<small>${s.split("｜")[1]}</small></button>`).join("")}
+  <div class="cards">${reinforcements[f.i].map((s, i) => `<button class="card" data-force="${i}">${s.split("｜")[0]}<small>${s.split("｜")[1]}</small></button>`).join("")}</div>
   <small>制圧報酬　金貨 ${[50, 100][f.i]} ＋ 上位宝箱<br>兵力上限120人。満員でも能力強化は有効。</small></section>`,
   );
 }
@@ -267,7 +267,7 @@ menu.addEventListener("click", (ev) => {
   loot(2, false, [50, 100][i]);
   war.fort = war.forts[war.taken];
   war.wave = t + 5;
-  screen("run");
+  rejoin();
   announce("次の目標　" + fortNames[war.taken]);
 });
 function warStats() {

@@ -74,8 +74,8 @@ function drawJudgment() {
 }
 function drawSovereignHUD() {
   box(6, 76, 130, 18, "#090c18ca");
-  text("冥王の代償 −1/秒", 71, 89, 11, "#ffa397");
+  hudText("冥王の代償 −1/秒", 71, 89, 12, "#ffa397", 124);
   box(6, 225, 108, 32, "#090c18c9");
-  text("冥王の裁き", 60, 241, 12, "#e1b2ff");
+  hudText("冥王の裁き", 60, 241, 12, "#e1b2ff", 102);
   bar(12, 248, 96, 4, judgment.charge, "#cd82ff");
 }

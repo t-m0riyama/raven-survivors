@@ -245,7 +245,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
  ${select("主人公", names, h, `journalPage(${k},${m},+this.value,'${origin}')`)}
  <p>挑戦 ${a.runs}回${k === 1 ? "" : `　${a.wins}勝　勝率 ${a.runs ? ((100 * a.wins) / a.runs).toFixed(1) + "%" : "—"}`}</p>
  <small>次の目標　${nextGoal(k)}</small>
- <button class="gold" ${(k===WAR&&!warUnlocked()) || (m >= 0 && !availableMoon(m)) || (h >= 0 && !save.open[h]) ? "disabled" : ""} onclick="runKind=${k};moon=${m < 0 ? moon : m};selectHero(${h < 0 ? 0 : h})">${k===WAR&&!warUnlocked()?"通常戦を1回クリアで解放":"この戦場に挑戦"}</button>
+ <button class="gold" ${(k===WAR&&!warUnlocked()) || (m >= 0 && !availableMoon(m)) || (h >= 0 && !save.open[h]) ? "disabled" : ""} onclick="runKind=${k};moon=${m < 0 ? moon : m};origin='title';selectHero(${h < 0 ? "lastHero()" : h})">${k===WAR&&!warUnlocked()?"通常戦を1回クリアで解放":"この戦場に挑戦"}</button>
  <details open><summary>自己ベスト ・ 項目を押して詳細</summary>${rows}${previousScores(k, m, h)}</details>
  <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === 1 ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${k===WAR?warReport(r):""}${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
  <button ${origin === "town" ? 'onclick="town()"' : 'data-nav="home"'}>戻る</button></section>`,

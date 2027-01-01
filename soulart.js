@@ -177,11 +177,9 @@ function drawSoulArmor(stride) {
   }
   g.restore();
 }
-function drawSoulHUD() {
-  if (!soul.form) return;
-  const { rage, release, form, stats, cutin } = soul;
-  const ink = rage ? "#ff8498" : stats.ink;
-  if (rage) {
+// Fills the battlefield, so it is drawn before the HUD scale is applied.
+function drawRageEdge() {
+  if (soul.form && soul.rage) {
     const edge = g.createRadialGradient(
       W / 2,
       H / 2,
@@ -194,19 +192,26 @@ function drawSoulHUD() {
     edge.addColorStop(1, "#550072b0");
     box(0, 0, W, H, edge);
   }
+}
+function drawSoulHUD() {
+  if (!soul.form) return;
+  const { rage, release, form, stats, cutin } = soul;
+  const ink = rage ? "#ff8498" : stats.ink;
   const status = rage
     ? (release ? "月蝕解放" : "暴走") + Math.ceil(rage) + "秒"
     : "侵食 " + Math.floor(soul.corruption) + "%";
   box(6, 262, 108, 47, "#0a0819d9");
-  text(stats.name, 60, 278, 12, ink);
-  text(status, 60, 294, 11, "#fff4cc");
+  hudText(stats.name, 60, 277, 12, ink, 102);
+  hudText(status, 60, 294, 12, "#fff4cc", 102);
   bar(12, 300, 96, 4, rage ? rage / 8 : soul.corruption / 100, ink);
   if (!cutin || !I.souls.naturalWidth) return;
   const atlas = I.souls,
     w = atlas.naturalWidth / 3;
   g.save();
   g.globalAlpha = reduced ? 1 : Math.min(1, cutin * 3);
-  g.translate(W / 2, H * 0.72);
+  // On a wide screen the centre belongs to the hero; use the right side.
+  if (hud.wide) g.translate(hud.w - 150, war ? 237 : 272);
+  else g.translate(hud.w / 2, Math.min(hud.h * 0.72, rewardTop() - 56));
   box(-143, -36, 286, 72, "#0b0617ee");
   box(-143, -36, 286, 1, ink);
   box(-143, 35, 286, 1, ink);
@@ -221,7 +226,7 @@ function drawSoulHUD() {
     70,
     70,
   );
-  text(release ? "月蝕解放" : "魂 融 合", 35, -7, 13, "#ffdc94");
-  text(stats.name, 35, 19, 21, stats.ink);
+  hudText(release ? "月蝕解放" : "魂 融 合", 35, -7, 13, "#ffdc94", 200);
+  hudText(stats.name, 35, 19, 21, stats.ink, 200);
   g.restore();
 }

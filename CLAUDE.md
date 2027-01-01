@@ -1,0 +1,87 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+RAVEN SURVIVORS は、依存ライブラリなしの Canvas 2D ブラウザゲーム(日本語 UI)。全コードと素材を `index.html` 1枚に埋め込んで配布する。
+
+## コマンド
+
+すべてリポジトリ直下で実行する(スクリプトはカレントディレクトリの `index.html` を読む)。lint、パッケージ管理、CI の設定はない。
+
+```sh
+python3 build.py                                            # index.html を再生成(標準ライブラリのみ)
+uv run --no-project --with playwright python test.py        # ゲーム本体のテスト(約25秒)
+uv run --no-project --with playwright python test_ui.py     # 画面配置・操作・設定のテスト(項目ごとに並列、約10秒)
+uv run --no-project --with playwright python balance.py     # 対ボス討伐時間の比較。--souls で変身形態別
+uv run --no-project --with playwright python war_balance.py # 冥界大戦の自動進軍。--veteran / --protected / --log / --stress
+python3 benchmark.py index.html                             # 起動済み iOS シミュレータで FPS 測定。--ult / --grand / --pair
+```
+
+- Playwright が使う Chromium がなければ `uv run --no-project --with playwright playwright install chromium` で入れる。
+- **テスト対象は `game.html` ではなく生成後の `index.html`。** 編集したら必ず build してから test する。
+- `.gitignore` がないので、venv や一時ファイルはリポジトリの外に置く。
+
+### 一部だけ確認する
+
+`test_ui.py` は項目を指定できる(例: `test_ui.py 844x390 safety menus settings`)。`test.py` は1本の直列スクリプトで、個別テストを選んで実行する仕組みはない。両者は独立しているので同時に実行できる。特定の挙動だけ見たいときは、グローバル関数を直接呼ぶ短いスクリプトをリポジトリ外に作り、リポジトリ直下から実行する。
+
+```python
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+    b = pw.chromium.launch()
+    page = b.new_page(viewport=dict(width=390, height=844), has_touch=True)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(e.stack))
+    page.goto(Path("index.html").resolve().as_uri())
+    print(page.evaluate("""()=>{
+      save.sound=false; id=0; runKind=0; start(); inv=99   // inv は無敵の残り秒数
+      for(let i=0;i<600 && mode==="run";i++) update(1/60)  // 10秒ぶん進める
+      draw()
+      return [mode, t, kills]
+    }"""))
+    assert not errors, errors
+    b.close()
+```
+
+## 生成物と配信
+
+- `index.html` は約3.6MBの生成物だが、コミット対象。直接編集しない。素材が base64 で入っているので、検索や読み取りの対象からも外す。
+- GitHub Pages が main のルートをそのまま配信する。ソースを変えたら、再生成した `index.html` も同じコミットに含めないと公開版に反映されない。
+
+## モジュールの結合
+
+`build.py` が `game.html` 内の `/*UI*/` や `/*COMBAT*/` などのプレースホルダを、`ui.css` と各 `.js` の中身に置き換える。import / export はなく、全ファイルが1つの `<script>` のスコープを共有する。
+
+- トップレベルの名前が他ファイルと重複すると、構文エラーでゲーム全体が動かなくなる。
+- 評価順は `build.py` の列挙順ではなく、**`game.html` のプレースホルダの並び順**で決まる。たとえば `records.js` はトップレベルで `save.challenges`(`runs.js`)と `save.scores`(`moon.js`)を読むため、最後にある。
+- `dist`、`point`、`angle`、`hit` 用の `grid` など、プレースホルダより後ろの `const` / `let` は、モジュールのトップレベルでは使えない(関数の中なら使える)。
+- モジュールを追加するときは、`game.html` のプレースホルダと `build.py` の両方に登録する。出撃ごとの状態は `resetXxx()` にまとめ、`start()` から呼ぶ。
+- `assets/*.webp` と `*.mp3` は自動で埋め込まれ、拡張子を除いたファイル名がキーになる(`I.souls`、`cue("steel")`)。`battle.mp3` だけは BGM として別に扱う。
+
+## 実行時の構造
+
+- `game.html` の `frame()` が `mode === "run"` の間だけ `update(dt)` を最大1/60秒刻みで呼び、`draw()` は毎フレーム呼ぶ。`update()` と `draw()` が中心で、各モジュールはそこから呼ばれるフックを持つ。
+- 画面遷移は `screen(mode, html)` に集約されている。`run` 以外のモードにすれば戦闘は止まる。
+- `mode` は増やさない。`draw()` は未知の mode を戦闘中とみなし、出撃前は `p` がないため例外になって描画ループごと止まる。タイトル側の画面は `hub`、戦闘中の画面は `pause` を流用する。
+- 座標系は2つある。戦場は `S` / `W` / `H`(敵の出現距離に影響するので変えない)と `text()`、HUD は `U` / `hud` と `hudText()`。HUD の描画は `drawHUD()` から呼ぶ。
+- 選択画面から戦闘へ戻すときは `screen("run")` ではなく `rejoin()`、一時停止からは `resume()` を使う(被弾の猶予が付く)。
+- 主なグローバル変数: `p`(主人公の状態)、`t`(経過秒)、`foes`(敵)、`L`(強化レベル。0 が固有武器)、`id`(主人公 0〜2)、`moon`(難易度 0〜2)、`runKind`(戦場 0〜6、`WAR = 6`)、`war`(冥界大戦以外では `null`)。
+- `runKind` と `war` による分岐は `game.html` と多くのモジュールに散っている。戦場のルールを変えるときは、全体を検索して漏れを防ぐ。
+- ボス番号は 1 ウォルフ、2 モルグラン、3 ガルド、4 ヴェスパー。魂の基本形態の番号も同じだが、主人公の `id`(1 ウォルフ、2 モルグラン)とは別の体系。
+- 攻撃の対象は、`update()` ごとに作り直す空間インデックス `grid` から `nearby()` で探す。冥界大戦の建物は `grid` にだけ入れ、`foes` には入れない(撃破数、経験値、魂を発生させないため)。
+
+## セーブデータの互換性
+
+- 進行状況は1つの `save` オブジェクトとして `localStorage.ravenSurvivors` に保存する。項目を追加するときは、そのモジュールのトップレベルで `save.x ??= 初期値` とし、旧セーブを補完する。
+- 戦場、難易度、主人公、形態、装備種別などの番号は保存データに残る。並べ替えや再利用はせず、末尾に追加する。
+
+## 変更時に壊れやすい箇所
+
+- `test.py` は画面の日本語文言、CSS クラス、グローバル関数名に直接依存する。320〜1280px 幅の複数サイズで、メニューが横にはみ出さないことも検査する。
+- `benchmark.py` は `game.html` 末尾付近の `    title();\n    let last` を文字列の完全一致で探し、そこから後ろを測定コードに差し替える。この2行は空白も含めて変えない。
+
+## ドキュメント
+
+- `README.md` はプレイヤー向けの遊び方。開発の話は書かない。
+- `GAME_NOTES.md` は仕様、バランス数値、更新記録(「第N弾」ごと)、開発手順。機能の仕様や数値を調べるとき、変えるときはここを参照、更新する。

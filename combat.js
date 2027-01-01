@@ -2,9 +2,10 @@ let dashUntil = 0,
   dashReady = 0,
   dashAngle = 0,
   perfect = false,
-  slowUntil = 0;
+  slowUntil = 0,
+  graceUntil = 0;
 function resetCombat() {
-  dashUntil = dashReady = slowUntil = 0;
+  dashUntil = dashReady = slowUntil = graceUntil = 0;
   perfect = false;
 }
 function dash(x, y) {
