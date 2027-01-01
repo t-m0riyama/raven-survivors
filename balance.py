@@ -7,10 +7,15 @@ with sync_playwright() as pw:
     p.goto(Path('index.html').resolve().as_uri())
     print(p.evaluate("""()=>{
     save.sound=false
+    save.open.fill(true)
+    save.partners=[1,0,-1]
+    let seed
+    Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
     const runs=[]
     for(id=0;id<3;id++)for(let tier=0;tier<4;tier++){
       const times=[]
       for(let j=0;j<3;j++){
+        seed=42+j
         save.perks=caps.map(n=>Math.floor(n*tier/3))
         save.training[id].levels=[0,1,2].map(()=>Math.floor(2*tier/3))
         const grade=[0,1,3,4][tier],max=tier===3

@@ -7,6 +7,84 @@ with sync_playwright() as pw:
     page.on("pageerror",lambda e:errors.append(e.stack))
     page.goto(Path("index.html").resolve().as_uri())
     page.set_default_timeout(2500)
+    page.evaluate("save.open.fill(true);save.partners=[2,2,0];save.sound=false;persist()")
+    page.reload()
+    assert page.evaluate("save.partners.every(n=>n===-1)")
+    for leader in [0,1]:
+        page.evaluate('i=>selectHero(i)',leader)
+        page.locator('.pair').tap()
+        assert page.locator('[data-ally="2"]').count()==0
+        assert page.locator(f'[data-ally="{1-leader}"]').count()==1
+        assert page.evaluate('i=>{save.partners[i]=2;start();return ally===null}',leader)
+    page.evaluate('selectHero(2);choosePartner()')
+    assert page.locator('.pair').count()==0
+    assert '孤高の冥王' in page.locator('main').inner_text()
+    assert page.evaluate("""()=>{
+      save.partners[2]=1
+      for(runKind=0;runKind<6;runKind++){
+        start();spawn=99;inv=10
+        if(ally||judgment.casts)return false
+        t=.98;update(.01)
+        if(p.hp!==p.max)return false
+        update(.02)
+        if(p.hp!==Math.max(1,p.max-1))return false
+        heal(1)
+        if(p.hp!==p.max-(runKind===3?1:0))return false
+        judgment.charge=1;enemy()
+        Object.assign(foes.at(-1),{x:80,y:0,hp:9999})
+        update(.01)
+        if(judgment.casts!==1)return false
+      }
+      runKind=0;start();spawn=99;deals.add(1);drainAt=1
+      t=.99;update(.02)
+      if(p.hp!==p.max-2)return false
+      p.hp=1;t=2;update(.01)
+      if(p.hp!==1||mode!=="run")return false
+      extraLife=true;hurt(10);update(.01)
+      if(extraLife||p.hp<=1)return false
+      p.hp=1;inv=0;hurt(10);update(.01)
+      return mode==="end"&&menu.innerText.includes("冥王の裁き")
+    }""")
+    for form in range(3):
+        assert page.evaluate("""i=>{
+          start();spawn=99;cd.fill(99);grid=new Map()
+          awake=i?10:0;ascended=i===2
+          const interval=[2.4,1.5,.9][i]
+          tickJudgment(interval-.02)
+          if(judgment.casts||judgment.charge>=1)return false
+          tickJudgment(.02)
+          if(judgment.casts)return false
+          enemy();const foe=foes[0]
+          Object.assign(foe,{x:80,y:0,hp:99999,max:99999})
+          grid.set(cell(80,0),[foe])
+          tickJudgment(.01);draw()
+          const shots=judgment.flames
+          if(shots.length!==3+i*2||shots[0].radius!==75+i*20)return false
+          if(shots[0].power!==[45,50,65][i]+5||Math.abs(shots[1].at-.42)>1e-6)return false
+          t=.31;tickJudgment(0)
+          if(!foe.poison||foe.hp>=99999||judgment.flames.length!==shots.length-1)return false
+          foe.hp=0;t=1.1;tickJudgment(0)
+          return !judgment.flames.length&&!ally&&judgment.casts===1
+        }""",form)
+    assert page.evaluate("""()=>{
+      start();grid=new Map()
+      const targets=[{x:22},{x:33,elite:1},{x:63,b:2},{x:351,b:1}]
+      for(const e of targets){
+        e.y=0;e.hp=100
+        const key=cell(e.x,0)
+        if(!grid.has(key))grid.set(key,[])
+        grid.get(key).push(e)
+      }
+      awake=10;tickJudgment(1.5)
+      return judgment.flames.map(f=>f.x).join()==="63,33,22,63,33"
+    }""")
+    page.evaluate('pauseGame()')
+    hp=page.evaluate('p.hp')
+    page.wait_for_timeout(1100)
+    assert page.evaluate('p.hp')==hp
+    assert not errors,errors
+    page.evaluate("localStorage.removeItem('ravenSurvivors')")
+    page.reload()
     assert page.evaluate("""()=>{
       if(moon!==0)return false
       start()
@@ -24,7 +102,22 @@ with sync_playwright() as pw:
     for town in (False,True):
         if town:
             page.get_by_text('拠点',exact=True).tap()
-        page.get_by_role("button",name="戦績・実績").tap()
+        page.get_by_text('🏆 トロフィー 0/28',exact=True).tap()
+        assert page.locator('.trophies article').count()==28
+        assert page.locator('.trophies .won').count()==0
+        assert '未クリア' in page.locator('.trophies').inner_text()
+        page.get_by_role('button',name='戻る',exact=True).tap()
+        assert page.evaluate('mode')==('hub' if town else 'title')
+        if town:
+            page.locator('[data-nav=home]').tap()
+    page.evaluate('save.training[0].xp=752;save.record=100;trophyPage()')
+    assert page.locator('.trophies .won').count()==1
+    assert '累計 752体' in page.locator('.trophies').inner_text()
+    page.reload()
+    for town in (False,True):
+        if town:
+            page.get_by_text('拠点',exact=True).tap()
+        page.get_by_role("button",name="戦績").tap()
         page.get_by_role('button',name='戻る',exact=True).tap()
         assert page.evaluate('mode')==('hub' if town else 'title')
     page.reload()
@@ -284,8 +377,8 @@ with sync_playwright() as pw:
     assert "ウォルフ" in page.locator('.pair').inner_text()
     page.locator('.gold').tap()
     assert page.evaluate('ally.n===1')
-    for leader in range(3):
-        for partner in range(3):
+    for leader in range(2):
+        for partner in range(2):
             if leader==partner:continue
             assert page.evaluate("""([i,j])=>{
               id=i;save.partners[i]=j
@@ -383,7 +476,7 @@ with sync_playwright() as pw:
     page.evaluate('localStorage.ravenSurvivors=JSON.stringify({wins:2,best:99,sound:false})')
     page.reload()
     page.set_viewport_size(dict(width=320,height=640))
-    page.get_by_text('♜ 戦績・実績',exact=True).tap()
+    page.get_by_text('♜ 戦績',exact=True).tap()
     assert '旧記録' in page.locator('main').inner_text()
     assert page.evaluate('''()=>{
       save.open.fill(true)
@@ -408,7 +501,19 @@ with sync_playwright() as pw:
     }''')
     page.reload()
     assert page.evaluate('journal.history.length===20&&combineRecords(1,-1,-1).best.floor.v===11')
-    page.get_by_text('♜ 戦績・実績',exact=True).tap()
+    page.get_by_text('♜ 戦績',exact=True).tap()
+    page.evaluate('save.training[0].xp=1000;save.open[2]=true;title()')
+    gold=page.evaluate('save.gold')
+    page.get_by_text('🏆 トロフィー 28/28',exact=True).tap()
+    assert page.locator('.trophies .won').count()==28
+    assert page.locator('.trophies details').count()==24
+    assert '最高 第11層' in page.locator('.trophies').inner_text()
+    assert '最速 45秒' in page.locator('.trophies').inner_text()
+    page.locator('.trophies summary').last.tap()
+    assert page.locator('.trophies details').last.evaluate('el=>el.open')
+    assert page.evaluate('save.gold')==gold
+    page.get_by_role('button',name='戻る',exact=True).tap()
+    page.get_by_text('♜ 戦績',exact=True).tap()
     page.get_by_label('次の戦場').tap()
     page.get_by_label('難易度',exact=True).select_option('1')
     page.get_by_label('主人公',exact=True).select_option('2')
@@ -508,9 +613,11 @@ with sync_playwright() as pw:
     for w,h in [(320,640),(390,844),(430,932),(1280,800),(844,390)]:
         page.set_viewport_size(dict(width=w,height=h))
         page.evaluate("resize();save.open.fill(true);title()")
-        for action in ["title()", "moonMenu()", "routes()", "shop()", "town()", "journalPage()", "selectHero(1)", "choosePartner()", "training()", "armory()", "start();pauseGame()", "end(false)"]:
+        for action in ["title()", "moonMenu()", "routes()", "shop()", "town()", "trophyPage()", "journalPage()", "selectHero(1)", "choosePartner()", "training()", "armory()", "start();pauseGame()", "end(false)"]:
             page.evaluate(action)
             assert page.evaluate("menu.scrollWidth<=menu.clientWidth+1"), (w,action)
+            if action=="trophyPage()":
+                assert page.locator('.trophy-list').evaluate('el=>el.clientHeight>0 && el.scrollWidth<=el.clientWidth')
             assert sound.inner_text()=="音OFF"
         page.evaluate("title()")
         assert page.evaluate('document.querySelector(".topnav").getBoundingClientRect().right<=document.querySelector("#sound").getBoundingClientRect().left')

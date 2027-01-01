@@ -288,6 +288,7 @@ function nextFloor() {
   bolts = [];
   zones = [];
   omens = [];
+  if (id === 2) judgment.flames = [];
   feathers = [];
   inv = 1.5;
   for (const d of drops) d.pull = true;
