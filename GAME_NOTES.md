@@ -10,6 +10,8 @@
 
 - game.html と assets を編集し、`python3 build.py` で配布用 index.html を再生成します。
 - Python Playwright と Chromium が入った環境で `python3 test.py` を実行します。タッチ移動、覚醒、進行、撃破時の解放と保存を検証します。画面配置・操作・設定は `python3 test_ui.py` で検証します(画面サイズなどの項目ごとに並列実行。`python3 test_ui.py 844x390 safety` のように項目を絞れます)。自動進行中は円を描いて移動し、強化は先頭を選ぶため勝敗は変わります。
+- `python3 lint.py` で、結合後のスクリプトに未定義の名前などがないか検査します(Node.js が必要)。
+- PR と main への push では、GitHub Actions が `index.html` の再生成漏れ、lint、`test.py`、`test_ui.py` を検査し、結果を `check` にまとめます。変更が `*.md` だけなら検査を省きます。
 - キャラクター、背景、契約悪魔の素材は [RAVEN FIGHT](https://github.com/t-m0riyama/raven-fight) の charactor-images と assets/webp に由来します。
 
 ## ミニマップと性能表示
