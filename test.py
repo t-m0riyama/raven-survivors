@@ -358,4 +358,40 @@ with sync_playwright() as pw:
     page.reload()
     assert page.evaluate('village.build[0]===1&&save.training.some(a=>a.rune===0)')
     assert not errors,errors
+    page.evaluate('localStorage.ravenSurvivors=JSON.stringify({wins:2,best:99,sound:false})')
+    page.reload()
+    page.set_viewport_size(dict(width=320,height=640))
+    page.get_by_text('戦績・実績',exact=True).tap()
+    assert '旧記録' in page.locator('main').inner_text()
+    assert page.evaluate('''()=>{
+      save.open.fill(true)
+      for(let k=0;k<6;k++){
+        runKind=k
+        for(let m=0;m<3;m++)for(let h=0;h<3;h++){
+          moon=m;id=h;start()
+          t=k===2?45:310;kills=1000+m*3+h;peak=100
+          sortie.boss=4;sortie.evade=2
+          if(k===1){floorIndex=9;checkpointFloor()}
+          end(k!==1);end(k!==1)
+          const a=combineRecords(k,m,h)
+          if(a.runs!==1||a.best.kills.v!==kills||a.totals.evade!==2)return false
+        }
+        if(combineRecords(k,-1,-1).runs!==9||combineRecords(k,1,-1).runs!==3||combineRecords(k,-1,1).runs!==3)return false
+      }
+      if(Object.keys(journal.badges).length!==24||journal.history.length!==20)return false
+      const old=save.gold;start();t=320;end(false)
+      if(old!==save.gold||!menu.innerText.includes("NEW RECORD"))return false
+      runKind=1;start();floorIndex=10;checkpointFloor();title()
+      return combineRecords(1,-1,-1).runs===9
+    }''')
+    page.reload()
+    assert page.evaluate('journal.history.length===20&&combineRecords(1,-1,-1).best.floor.v===11')
+    page.get_by_text('戦績・実績',exact=True).tap()
+    page.get_by_label('次の戦場').tap()
+    page.get_by_label('難易度',exact=True).select_option('1')
+    page.get_by_label('主人公',exact=True).select_option('2')
+    assert page.evaluate('menu.scrollWidth<=menu.clientWidth')
+    page.get_by_text('この戦場に挑戦').tap()
+    assert page.evaluate('runKind===1&&moon===1&&id===2')
+    assert not errors,errors
     b.close()

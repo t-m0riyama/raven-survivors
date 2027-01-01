@@ -39,7 +39,7 @@
     .hub {
       margin: auto 0;
       padding: 44px 0;
-      width: min(360px, 94vw);
+      width: min(360px, 100%);
     }
     .hub button {
       width: 96%;
@@ -408,6 +408,106 @@
         height: 21vh !important;
       }
     }
+
+    .topnav {
+      position: absolute;
+      top: 5px;
+      left: 4px;
+    }
+    .topnav button {
+      padding: 5px;
+      margin: 2px;
+      font-size: clamp(12px, 3.6vw, 16px);
+    }
+    main:has(.topnav) ~ #sound {
+      right: 5px;
+    }
+    .ledger {
+      background: #0e101bee;
+      padding: 46px 10px 18px;
+      border: 1px solid #987444;
+      border-radius: 12px;
+    }
+    .ledger progress {
+      display: block;
+      margin: 10px auto;
+      accent-color: #efc267;
+      width: 84%;
+    }
+    .ledger select {
+      background: #181928;
+      color: #ffe6af;
+      padding: 8px 2px;
+      font-size: 16px;
+      height: 44px;
+      border: 1px solid #876540;
+    }
+    .ledger label {
+      font-size: 13px;
+      display: block;
+      margin: 5px;
+    }
+    .ledger select {
+      width: 65%;
+      max-width: 65%;
+    }
+    .ledger .pages {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffe5a2;
+    }
+    .ledger .pages button {
+      width: 48px;
+      margin: 4px;
+      padding: 0;
+      font-size: 25px;
+    }
+    .ledger details {
+      border-top: 1px solid #78603b77;
+      margin: 6px 0;
+    }
+    .ledger details details summary,
+    .ledger p {
+      color: #eee4d2;
+      padding: 8px;
+      margin: 2px;
+      font-size: 14px;
+    }
+    .ledger button:disabled {
+      opacity: 0.45;
+    }
+    .award,
+    .records {
+      color: #ffd571;
+      padding: 8px;
+      max-width: 94vw;
+      flex-shrink: 0;
+      touch-action: pan-y;
+    }
+    .records summary {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .award {
+      background: linear-gradient(90deg, transparent, #694316ad, transparent);
+      border-block: 1px solid #d7a44e;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .award {
+        animation: medalGlow 0.8s ease-out;
+      }
+    }
+    @keyframes medalGlow {
+      from {
+        transform: scale(0.85);
+        text-shadow: 0 0 22px #fff;
+      }
+      to {
+        transform: scale(1);
+        text-shadow: 0 0 3px gold;
+      }
+    }
   </style>
   <canvas></canvas>
   <main></main>
@@ -749,6 +849,7 @@ function dodge() {
   if (t >= dashUntil) return false;
   if (!perfect) {
     perfect = true;
+    sortie.evade++;
     slowUntil = t + 0.19;
     dashReady = t + 0.75;
     effect(p, "#fce8ab", 60, null, "見切り");
@@ -1228,7 +1329,7 @@ save.challenges ??= modes.map(() => ({ wins: 0, best: 0 }));
 function routes() {
   screen(
     "hub",
-    `<section class="hub"><h2>戦場を選択</h2>${modes.map((v, i) => `<button onclick="runKind=${i};selectHero(0)">${v}<small>${i ? save.challenges[i].wins + "勝 ・ 最多撃破 " + save.challenges[i].best : "5分後に王が出現"}</small></button>`).join("")}<button data-nav="home">戻る</button></section>`,
+    `<section class="hub"><h2>戦場を選択</h2>${modes.map((v, i) => `<button onclick="runKind=${i};selectHero(0)">${v}<small>${i === 1 ? "最高到達層 " + (combineRecords(1, -1, -1).best.floor?.v ?? "—") : i === 2 && combineRecords(2, -1, -1).best.fast ? "最速 " + valueText("fast", combineRecords(2, -1, -1).best.fast.v) : i ? save.challenges[i].wins + "勝 ・ 最多撃破 " + save.challenges[i].best : "5分後に王が出現"}</small></button>`).join("")}<button data-nav="home">戻る</button></section>`,
   );
 }
 function noHeal() {
@@ -1306,7 +1407,7 @@ function town(i = -1) {
     `<section class="hub"><h2>月影の村</h2><small>資材 ${village.wood}　精鋭・ボス・50体撃破で獲得</small>
  ${["鍛冶屋・強化費 −5", "教会・HP ＋5", "宿屋・援護威力 ＋10%"].map((v, j) => `<button onclick="town(${j})" ${a[j] >= 3 || village.wood < 5 * (1 + a[j]) ? "disabled" : ""}>${v}　Lv.${a[j]}<small>${a[j] >= 3 ? "完成" : "復興費 " + 5 * (1 + a[j])}</small></button>`).join("")}
  <details><summary>魔物図鑑</summary>${["骸骨剣士", "蝙蝠", "重装兵", "魔術師", ...kinds.slice(1), ...bosses.slice(1)].map((v, j) => `<p>${village.seen[j] ? v + " ×" + (village.book[j] || 0) + "<br>" + ["扇状斬撃の背後へ", "突進に対して横へ", "衝撃波の外へ", "魔法陣を離れろ", "蘇生前に倒せ", "爆発から離れろ", "背後を狙え", "奇襲に備えろ", "周囲の兵を強化", ...parts.slice(1).map((x) => x + "を予告中に破壊")][j] : "？？？"}</p>`).join("")}</details>
- <details><summary>実績</summary>${[
+ <button onclick="journalPage(0,-1,-1,'town')">戦績・実績</button><details><summary>実績</summary>${[
    ["千人斬り", total >= 1000],
    ["百連撃", save.record >= 100],
    ["王殺し", save.open[2]],
@@ -1948,12 +2049,236 @@ function drawLink() {
   g.restore();
 }
 
+    // Old scores lack a hero or difficulty. Freeze them before the first new run.
+save.journal ??= {
+  legacy: JSON.parse(
+    JSON.stringify([save.scores, ...save.challenges.slice(1)]),
+  ),
+  cells: {},
+  badges: {},
+  history: [],
+};
+const journal = save.journal;
+const medals = ["銅", "銀", "金", "伝説"],
+  prizes = [50, 100, 250, 500];
+const cleared = ["初クリア", (r) => r.win],
+  blood = ["血月クリア", (r) => r.win && r.m === 1],
+  dark = ["冥月クリア", (r) => r.win && r.m === 2];
+const survive = (s) => [s / 60 + "分生存", (r) => r.time >= s * 1000];
+const badgeRules = [
+  [cleared, ["1戦で1,000体撃破", (r) => r.kills >= 1000], blood, dark],
+  [2, 3, 5, 10].map((n) => ["第" + n + "層到達", (r) => r.floor >= n]),
+  [
+    ["ボス2体撃破", (r) => r.boss >= 2],
+    ["全撃破", (r) => r.win],
+    ...[90, 45].map((n) => [
+      n + "秒以内に全撃破",
+      (r) => r.win && r.time <= n * 1000,
+    ]),
+  ],
+  [survive(120), cleared, blood, dark],
+  [survive(120), cleared, blood, dark],
+  [survive(60), survive(180), cleared, dark],
+];
+const metrics = {
+  floor: "最高到達層",
+  fast: "最速クリア",
+  kills: "最多撃破",
+  combo: "最大コンボ",
+  time: "最長生存",
+  damage: "最大単発ダメージ",
+  boss: "ボス撃破",
+  evade: "見切り",
+  wake: "覚醒",
+  trueWake: "真覚醒",
+  link: "連携奥義",
+};
+const counters = ["boss", "evade", "wake", "trueWake", "link"];
+let sortie;
+function beginJournal() {
+  const key = [runKind, moon, id].join("/");
+  const cell = (journal.cells[key] ??= {
+    k: runKind,
+    m: moon,
+    h: id,
+    runs: 0,
+    wins: 0,
+    best: {},
+    totals: {},
+  });
+  sortie = {
+    cell,
+    old: { ...cell.best },
+    boss: 0,
+    damage: 0,
+    wake: 0,
+    evade: 0,
+  };
+}
+function stamp() {
+  return { h: id, m: moon, a: ally?.n ?? -1, date: Date.now() };
+}
+function checkpointFloor() {
+  const best = sortie.cell.best;
+  if ((best.floor?.v || 0) < floorIndex + 1) {
+    best.floor = { ...stamp(), v: floorIndex + 1 };
+    persist();
+  }
+}
+function better(key, v, old) {
+  return v > 0 && (!old || (key === "fast" ? v < old.v : v > old.v));
+}
+function valueText(key, v) {
+  if (key === "fast" || key === "time")
+    return clock(v / 1000) + "." + String(v % 1000).padStart(3, "0");
+  return v.toLocaleString("ja-JP");
+}
+function nextGoal(k) {
+  return (
+    badgeRules[k].find((_, i) => !journal.badges[k + "/" + i])?.[0] ||
+    "全バッジ達成"
+  );
+}
+function finishJournal(win) {
+  const { cell, old, boss, damage, wake, evade } = sortie;
+  const meta = stamp(),
+    time = Math.round(t * 1000);
+  const r = {
+    ...meta,
+    k: runKind,
+    win,
+    time,
+    kills,
+    combo: peak,
+    damage,
+    boss,
+    wake,
+    evade,
+    trueWake: ascents,
+    link: ally?.count || 0,
+    floor: runKind === 1 ? floorIndex + 1 : 0,
+    fast: win ? time : 0,
+  };
+  cell.runs++;
+  if (win) cell.wins++;
+  for (const key of counters)
+    cell.totals[key] = (cell.totals[key] || 0) + r[key];
+  const changes = [];
+  for (const key in metrics) {
+    if (!better(key, r[key], old[key])) continue;
+    if (better(key, r[key], cell.best[key]))
+      cell.best[key] = { ...meta, v: r[key] };
+    const delta = old[key]
+      ? " (" +
+        (key === "fast" ? "−" : "+") +
+        valueText(key, Math.abs(r[key] - old[key].v)) +
+        ")"
+      : "";
+    changes.push(metrics[key] + " " + valueText(key, r[key]) + delta);
+  }
+  r.gear = [0, 1, 2].map((slot) => equipped(id, slot) || null);
+  journal.history.unshift(JSON.parse(JSON.stringify(r)));
+  journal.history.length = Math.min(20, journal.history.length);
+  const news = [];
+  badgeRules[r.k].forEach(([label, test], i) => {
+    const key = r.k + "/" + i;
+    if (!journal.badges[key] && test(r)) {
+      journal.badges[key] = meta;
+      save.gold += prizes[i];
+      news.push("✦ " + medals[i] + "・" + label + "　◆ +" + prizes[i]);
+    }
+  });
+  return (
+    (news.length ? '<div class="award">' + news.join("<br>") + "</div>" : "") +
+    (changes.length
+      ? `<details class="records"><summary>NEW RECORD　${changes.length}件 ｜ ${changes[0]}</summary><small>同じ戦場・難易度・主人公での記録<br>${changes.join("<br>")}</small></details>`
+      : "") +
+    `<small>次の目標　${nextGoal(r.k)}</small>`
+  );
+}
+function combineRecords(k, m, h) {
+  const out = { runs: 0, wins: 0, best: {}, totals: {} };
+  for (const c of Object.values(journal.cells)) {
+    if (c.k !== k || (m >= 0 && c.m !== m) || (h >= 0 && c.h !== h)) continue;
+    out.runs += c.runs;
+    out.wins += c.wins;
+    for (const key of counters)
+      out.totals[key] = (out.totals[key] || 0) + (c.totals[key] || 0);
+    for (const [key, b] of Object.entries(c.best))
+      if (better(key, b.v, out.best[key])) out.best[key] = b;
+  }
+  return out;
+}
+function who(b) {
+  return [
+    new Date(b.date).toLocaleString("ja-JP"),
+    moons[b.m].name,
+    names[b.h],
+    names[b.a] || "単独",
+  ].join(" ・ ");
+}
+function previousScores(k, m, h) {
+  if (h >= 0 || (k && m >= 0)) return "";
+  const rows = k ? [journal.legacy[k]] : journal.legacy[0];
+  return rows
+    .map((v, i) =>
+      (!k && m >= 0 && m !== i) || !(v.wins || v.best || v.time || v.record)
+        ? ""
+        : `<small>旧記録（${k ? "難易度不明" : moons[i].name}・主人公不明）<br>${k === 1 ? "" : v.wins + "勝　"}最多撃破 ${v.best}${k ? "" : "　生存 " + clock(v.time) + "　コンボ " + v.record}</small>`,
+    )
+    .join("");
+}
+function journalPage(k = 0, m = -1, h = -1, origin = "title") {
+  const a = combineRecords(k, m, h);
+  const select = (title, values, n, action) =>
+    `<label>${title} <select aria-label="${title}" onchange="${action}">${["すべて", ...values].map((v, i) => `<option value="${i - 1}" ${n === i - 1 ? "selected" : ""}>${v}</option>`).join("")}</select></label>`;
+  const rows = Object.entries(metrics)
+    .map(([key, label]) => {
+      if ((key === "floor" && k !== 1) || (key === "fast" && k === 1))
+        return "";
+      const best = a.best[key];
+      const total = counters.includes(key)
+        ? "　累計 " + (a.totals[key] || 0)
+        : "";
+      return best
+        ? `<details><summary>${label}　${valueText(key, best.v)}${total}</summary><small>${who(best)}</small></details>`
+        : `<p>${label}　—${total}</p>`;
+    })
+    .join("");
+  const count = Object.keys(journal.badges).length;
+  const go = (v) => `journalPage(${v},${m},${h},'${origin}')`;
+  const history = journal.history.filter(
+    (r) => r.k === k && (m < 0 || r.m === m) && (h < 0 || r.h === h),
+  );
+  screen(
+    "hub",
+    `<section class="hub ledger">
+ <h2>戦績・実績</h2><small>全戦場のバッジ　${count} / 24</small><progress value="${count}" max="24"></progress>
+ <div class="pages"><button aria-label="前の戦場" onclick="${go((k + 5) % 6)}">‹</button><b>${modes[k]}</b><button aria-label="次の戦場" onclick="${go((k + 1) % 6)}">›</button></div>
+ ${select(
+   "難易度",
+   moons.map((x) => x.name),
+   m,
+   `journalPage(${k},+this.value,${h},'${origin}')`,
+ )}
+ ${select("主人公", names, h, `journalPage(${k},${m},+this.value,'${origin}')`)}
+ <p>挑戦 ${a.runs}回${k === 1 ? "" : `　${a.wins}勝　勝率 ${a.runs ? ((100 * a.wins) / a.runs).toFixed(1) + "%" : "—"}`}</p>
+ <small>次の目標　${nextGoal(k)}</small>
+ <button class="gold" ${(m >= 0 && !availableMoon(m)) || (h >= 0 && !save.open[h]) ? "disabled" : ""} onclick="runKind=${k};moon=${m < 0 ? moon : m};selectHero(${h < 0 ? 0 : h})">この戦場に挑戦</button>
+ <details open><summary>自己ベスト ・ 項目を押して詳細</summary>${rows}${previousScores(k, m, h)}</details>
+ <details open><summary>バッジ ・ 全主人公共通</summary>${badgeRules[k].map(([label], i) => `<p>${journal.badges[k + "/" + i] ? "◆" : "◇"} ${medals[i]}　${label}　＋${prizes[i]}</p>`).join("")}</details>
+ <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === 1 ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
+ <button onclick="${origin === "town" ? "town()" : "title()"}">戻る</button></section>`,
+  );
+  menu.scrollTop = 0;
+}
+
     function title() {
       persist();
       id = 0;
       screen(
         "title",
-        `<div style="position:absolute;top:5px;left:4px"><button data-level onclick="routes()">戦場選択</button><button data-level onclick="town()">拠点</button></div><small>◆　月 蝕 の 残 響　◆</small><h1>RAVEN<span>SURVIVORS</span></h1><div class="spacer" style="height:33vh"></div><button class="gold" onclick="runKind=0;selectHero(0)">戦 闘 開 始</button><div><button data-level style="color:${moons[moon].ink}" onclick="moonMenu()">☾ 難易度　${moons[moon].name} ›</button><button data-level onclick="shop()">強化の間　◆ ${save.gold}</button></div><small>${moonStats(moon)}</small>`,
+        `<div class="topnav"><button data-level onclick="routes()">戦場選択</button><button data-level onclick="town()">拠点</button><button data-level onclick="journalPage()">戦績・実績</button></div><small>◆　月 蝕 の 残 響　◆</small><h1>RAVEN<span>SURVIVORS</span></h1><div class="spacer" style="height:33vh"></div><button class="gold" onclick="runKind=0;selectHero(0)">戦 闘 開 始</button><div><button data-level style="color:${moons[moon].ink}" onclick="moonMenu()">☾ 難易度　${moons[moon].name} ›</button><button data-level onclick="shop()">強化の間　◆ ${save.gold}</button></div><small>${moonStats(moon)}</small>`,
       );
     }
     function selectHero(i) {
@@ -2036,6 +2361,7 @@ function drawLink() {
         notice =
           0;
       summon();
+      beginJournal();
       screen("run");
     }
     function pauseGame() {
@@ -2118,11 +2444,16 @@ function drawLink() {
       save.best = Math.max(kills, save.best);
       save.time = Math.max(save.time, t);
       if (win && !runKind) save.wins++;
+      const resultNotes = finishJournal(win);
       persist();
       screen(
         "end",
-        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ</button>`,
+        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ</button>`,
       );
+      if (menu.querySelector(".award")) {
+        cue("tide", 0.55, 1.4, 0.3);
+        cue("steel", 0.38, 1.7, 0.48);
+      }
       cue(win ? "steel" : "kick", 0.58, win ? 0.92 : 0.59);
       cue("thunder", 0.37, 0.65, 0.12);
     }
@@ -2397,6 +2728,7 @@ function drawLink() {
       if (unique.has(4) && (e.b || e.elite)) n *= 1.25;
       if (e.role === 3 && Math.cos(angle(e, p) - e.guard) > 0.3) n *= 0.38;
       if (e.b) breakPart(e, n);
+      sortie.damage = Math.max(sortie.damage, Math.ceil(n));
       e.hp -= n;
       e.flash = t + 0.14;
       cue(e.k === 2 ? "kick" : "punch", 0.17, 1.15, 0.034, "hit", 0.14);
@@ -2767,6 +3099,7 @@ function drawLink() {
       } else if (runKind !== 4 && heat >= 100) {
         heat = 0;
         awakeKills = 0;
+        sortie.wake++;
         awakeDuration = awake = 15 + L[14] * 2 + save.perks[7] + gearStats[7];
         if (unique.has(3)) heal(p.max * 0.15);
         spectacle(id, wake[id]);
@@ -2840,6 +3173,7 @@ function drawLink() {
           if (runKind !== 4) awakenKill();
           drops.push({ x: e.x, y: e.y, n: e.b ? 25 : 1 });
           if (e.b) {
+            sortie.boss++;
             if (e.b <= 2) save.open[e.b] = true;
             persist();
             announce(bosses[e.b] + "　撃破");
@@ -2851,6 +3185,7 @@ function drawLink() {
               loot(3, true);
               finalLoot = "";
               floorIndex++;
+              checkpointFloor();
               stage = 0;
               announce("無限回廊　第" + (floorIndex + 1) + "層");
             } else if (e.b === 2) {

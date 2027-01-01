@@ -11,7 +11,7 @@ def embed(path, mime):
 images = {p.stem: embed(p, "image/webp") for p in sorted(assets.glob("*.webp"))}
 sounds = {p.stem: embed(p, "audio/mpeg") for p in sorted(assets.glob("*.mp3"))}
 page = (root / "game.html").read_text()
-for module in ("combat","field","legion","boss","events","forge","talent","runs","town"):
+for module in ("combat","field","legion","boss","events","forge","talent","runs","town","records"):
     page=page.replace("/*"+module.upper()+"*/",(root/(module+".js")).read_text())
 page = page.replace("/*MOON*/", (root / "moon.js").read_text())
 page = page.replace("/*GEAR*/", (root / "gear.js").read_text())
