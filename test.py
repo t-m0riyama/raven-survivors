@@ -187,6 +187,7 @@ with sync_playwright() as pw:
     assert page.locator('[data-act="sale"]').is_disabled()
     act("lock")
     gold=page.evaluate("save.gold")
+    page.locator(".sheet summary").tap()
     act("sale")
     act("confirm")
     page.reload()
@@ -393,5 +394,55 @@ with sync_playwright() as pw:
     assert page.evaluate('menu.scrollWidth<=menu.clientWidth')
     page.get_by_text('この戦場に挑戦').tap()
     assert page.evaluate('runKind===1&&moon===1&&id===2')
+    assert not errors,errors
+    page.evaluate('''()=>{
+      id=0;save.gold=200;save.open.fill(true);save.loadouts=[[1,0,0],[0,0,0],[0,0,0]]
+      save.bag=Array.from({length:105},(_,j)=>({uid:j+1,type:0,set:0,grade:j===4?4:1,stats:[6,6,0,0,0,0,0,0],locked:j===2}))
+      save.serial=106;village.build[0]=0;armory()
+    }''')
+    assert page.locator('.bag button').count()==105
+    for width in (320,390,430,1280):
+        page.set_viewport_size(dict(width=width,height=700))
+        assert page.evaluate('menu.scrollWidth<=menu.clientWidth')
+    page.set_viewport_size(dict(width=320,height=680))
+    act('filter')
+    page.locator('[data-filter=grade]').select_option('4')
+    assert page.locator('.bag button').count()==1
+    act('reset')
+    page.locator('[data-item="2"]').tap()
+    page.locator('.sheet [data-act=forge]').tap()
+    assert page.evaluate('''()=>{
+      const up=()=>document.querySelector('[data-smith=up]').click()
+      up();up()
+      return save.gold===150&&save.bag[1].plus===1
+    }''')
+    page.wait_for_timeout(420)
+    page.locator('[data-tab="1"]').tap()
+    assert page.locator('[data-choice="1"],[data-choice="3"]').count()==0
+    page.locator('[data-choice="4"]').tap()
+    page.locator('[data-smith=confirmFuse]').tap()
+    assert page.evaluate('save.bag.length===104&&save.bag[1].grade===2')
+    page.wait_for_timeout(420)
+    page.locator('[data-tab="2"]').tap()
+    page.locator('[data-choice="1"]').tap()
+    page.locator('[data-smith=roll]').tap()
+    assert page.evaluate('save.gold===120&&save.bag[1].stats[1]===0')
+    page.evaluate('save.gold=0;renderBag()')
+    page.locator('[data-tab="0"]').tap()
+    assert page.locator('[data-smith=up]').is_disabled()
+    act('bag')
+    act('list')
+    act('bulk')
+    act('pick')
+    act('sale')
+    act('confirm')
+    page.reload()
+    assert page.evaluate('save.bag.map(x=>x.uid).join()==="1,3,5"')
+    page.evaluate('town()')
+    page.get_by_text('鍛冶屋を利用',exact=False).tap()
+    page.get_by_text('レイブン',exact=True).tap()
+    assert page.evaluate('inventory.fromTown&&inventory.forge')
+    act('back')
+    assert page.locator('h2').inner_text()=='月影の村'
     assert not errors,errors
     b.close()

@@ -508,6 +508,118 @@
         text-shadow: 0 0 3px gold;
       }
     }
+
+    .armory {
+      padding-top: 0;
+      margin: 0 auto auto;
+      background: linear-gradient(#191724ee, #090911e8);
+      border: 1px solid #7c6749;
+      padding: 4px 8px 16px;
+      font: 14px/1.55 sans-serif;
+      color: #ffe6ae;
+    }
+    main:has(.armory) ~ #sound { right: 5px; }
+    .armory header {
+      text-align: left;
+      padding: 4px 50px 6px 0;
+    }
+    .armory .row,
+    .armory .filters {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .armory .row button,
+    .armory .filters > * {
+      min-width: 0;
+      flex: 1;
+      padding: 5px 2px;
+      margin: 3px 0;
+    }
+    .armory .filters > * {
+      flex-basis: 30%;
+    }
+    .armory select {
+      background: #231e29;
+      color: #ffdfa4;
+      border: 1px solid #846337;
+      min-height: 44px;
+      font-size: 14px;
+    }
+    .armory small {
+      letter-spacing: 0;
+      margin: 3px;
+      font-size: 12px;
+    }
+    .armory .bag {
+      max-height: none;
+      overflow: visible;
+    }
+    .armory .bag button {
+      border-left: 4px solid var(--ink);
+      padding: 10px;
+      line-height: 1.5;
+    }
+    .armory .bag button[aria-pressed="true"] {
+      background: #723235;
+    }
+    .armory .gold {
+      width: 96%;
+      font-size: 16px;
+    }
+    .armory .sheet {
+      background: #13121c;
+      border-top: 2px solid #bb9452;
+      padding: 8px;
+      margin-top: 8px;
+      box-shadow: 0 -6px 24px #0005;
+    }
+    .armory summary {
+      padding: 13px;
+      cursor: pointer;
+    }
+    .statRow {
+      display: grid;
+      grid-template-columns: 27% 49% 24%;
+      align-items: center;
+      border-bottom: 1px solid #80694b55;
+      padding: 7px 0;
+      font-size: 13px;
+    }
+    .armory .loss {
+      color: #ff9388;
+    }
+    .armory .gain {
+      color: #93e6c8;
+    }
+    .glint {
+      color: #ffe490;
+      background: #53351b;
+      padding: 9px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .armory .sheet {
+        animation: lift 0.2s ease-out;
+      }
+      @keyframes lift {
+        from {
+          transform: translateY(45px);
+          opacity: 0.4;
+        }
+      }
+      .glint:before,
+      .glint:after {
+        content: "✧";
+        display: inline-block;
+        animation: sparksUp 0.55s ease-out forwards;
+      }
+      @keyframes sparksUp {
+        to {
+          transform: translateY(-28px) scale(2);
+          opacity: 0;
+        }
+      }
+    }
   </style>
   <canvas></canvas>
   <main></main>
@@ -895,7 +1007,7 @@
       lastKill = -4;
       finalLoot = "";
       prepareGear();
-      setBonus();
+
       applyTraining();
       floorIndex = 0;
       nextBoss = 1;
