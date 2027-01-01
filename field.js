@@ -28,7 +28,7 @@ function fieldTick() {
           type: (h >>> 20) % 4,
           code,
         };
-        if (!broken.has(code) && Math.hypot(a.x, a.y) > 105) terrain.push(a);
+        if (!broken.has(code) && Math.hypot(a.x, a.y) > 105 && (!war || (Math.abs(a.x)>222 && Math.abs(a.y-war.fort.y)>340))) terrain.push(a);
       }
   }
   sky = (seed + Math.floor(t / 40)) % 4;

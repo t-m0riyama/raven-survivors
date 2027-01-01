@@ -443,3 +443,29 @@ main[data-view] .hub.lineage {
 }
 .absorb h3 { margin: 8px auto; }
 .absorb button.card { text-align: center; }
+
+#command:not([hidden]) {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(6px, env(safe-area-inset-bottom));
+  width: min(94%, 390px);
+  display: flex;
+  gap: 5px;
+  z-index: 3;
+}
+#command button {
+  flex: 1;
+  padding: 5px 0;
+  margin: 0;
+  background: #101523ee;
+  font-size: 15px;
+  touch-action: manipulation;
+}
+#command [aria-pressed="true"] {
+  background: linear-gradient(#704926,#372619);
+  border-color: #ffe694;
+  color: #fff2b2;
+  opacity: 1;
+}
+.muster button small { color: #ffe4ab; }

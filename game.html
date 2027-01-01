@@ -612,6 +612,11 @@
   </style>
   <canvas></canvas>
   <main></main>
+  <nav id="command" hidden aria-label="軍団の陣形">
+    <button data-formation="0">◉ 円陣</button>
+    <button data-formation="1">▲ 鋒矢</button>
+    <button data-formation="2">⋁ 鶴翼</button>
+  </nav>
   <div class="options">
     <button id="pause" hidden aria-label="一時停止">Ⅱ</button>
     <button id="sound" aria-pressed="true" aria-label="ゲーム音">音ON</button>
@@ -836,6 +841,7 @@
     }
     function screen(m, html = "") {
       mode = m;
+      $("#command").hidden = m !== "run" || !war;
       if (!save.sound || ["pause", "title", "select"].includes(m)) silence();
       if (m === "end") silence();
       syncMusic();
@@ -949,6 +955,9 @@
     /*TALENT*/
     /*RUNS*/
     /*TEMPO*/
+    /*WAR*/
+    /*ARMY*/
+    /*WARART*/
     /*TOWN*/
     /*MOON*/
     /*GEAR*/
@@ -959,6 +968,7 @@
     /*SOULART*/
     /*RECORDS*/
     function title() {
+      war = null;
       persist();
       id = 0;
       screen(
@@ -976,7 +986,7 @@
       id = (i + 3) % 3;
       screen(
         "select",
-        `<small>☾ ${moons[moon].name}　／　CHOOSE YOUR HUNTER</small><h2>${names[id]}</h2><div><button data-nav="prev">‹</button><img style="vertical-align:middle;height:min(40vh,68vw);" src="${I[art[id]].src}"><button data-nav="next">›</button></div><small>${["剣 → 水飛沫を纏う刀", "レイピア → 雷光のレイピア", "魔炎 → 大魔炎と疫病"][id]}　／　${wake[id]}</small>${partnerButton()}${soulButton()}<button class="gold" ${save.open[id] ? 'onclick="start()"' : "disabled"}>${save.open[id] ? "出 撃" : names[id] + "撃破で解放"}</button><small>ドラッグで移動・フリックかSpaceで回避<br>覚醒中に${ascendGoal}体撃破で真覚醒（＋6秒）<br>${runKind ? modes[runKind] : "5分後に現れるモルグランを倒せ"}</small><div>${save.open[id] ? '<button onclick="armory()">装備変更</button><button onclick="training()">育成</button>' : ""}<button data-nav="home">戻る</button></div>`,
+        `<small>☾ ${moons[moon].name}　／　CHOOSE YOUR HUNTER</small><h2>${names[id]}</h2><div><button data-nav="prev">‹</button><img style="vertical-align:middle;height:min(40vh,68vw);" src="${I[art[id]].src}"><button data-nav="next">›</button></div><small>${["剣 → 水飛沫を纏う刀", "レイピア → 雷光のレイピア", "魔炎 → 大魔炎と疫病"][id]}　／　${wake[id]}</small>${runKind===WAR?`<small>⚑ ${banners[id]}　／　${orders[id]}<br>北へ進軍し、砦2つと冥王城を制圧せよ</small>`:""}${partnerButton()}${soulButton()}<button class="gold" ${save.open[id] ? 'onclick="start()"' : "disabled"}>${save.open[id] ? "出 撃" : names[id] + "撃破で解放"}</button><small>ドラッグで移動・フリックかSpaceで回避<br>覚醒中に${ascendGoal}体撃破で真覚醒（＋6秒）<br>${runKind ? modes[runKind] : "5分後に現れるモルグランを倒せ"}</small><div>${save.open[id] ? '<button onclick="armory()">装備変更</button><button onclick="training()">育成</button>' : ""}<button data-nav="home">戻る</button></div>`,
       );
     }
     const ascendGoal = 50;
@@ -998,6 +1008,7 @@
       cue("steel", 0.38, 1.26, 0.19, "ascend");
     }
     function start() {
+      if(runKind===WAR&&!warUnlocked())return routes();
       resetTempo();
       resetPacts();
       resetCombat();
@@ -1055,6 +1066,7 @@
       if (id === 2) resetJudgment();
       resetSouls();
       summon();
+      resetWar();
       beginJournal();
       screen("run");
     }
@@ -1072,7 +1084,7 @@
             "<br>" +
             pactSummary(true) +
             "</small>" +
-            soulSummary(true) + pauseHistory() +
+            (war?warBrief():"") + soulSummary(true) + pauseHistory() +
             '<button onclick="screen(\'run\')">再開</button><button data-nav="home">タイトルへ戻る</button>',
         );
     }
@@ -1083,6 +1095,7 @@
     };
     onkeydown = (e) => {
       keys[e.code] = 1;
+      if(!e.repeat && /^Digit[123]$/.test(e.code))formation(+e.code.at(-1)-1);
       if (e.code === "Space" && !e.repeat) dash(p?.vx, p?.vy);
       if (e.code === "Escape") pauseGame();
     };
@@ -1135,7 +1148,7 @@
         score.best = Math.max(score.best, kills);
         if (win) score.wins++;
       }
-      if (win) earn(100);
+      if (win && !war) earn(100);
       save.record = Math.max(save.record, peak);
       save.best = Math.max(kills, save.best);
       save.time = Math.max(save.time, t);
@@ -1144,7 +1157,7 @@
       persist();
       screen(
         "end",
-        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${soulSummary()}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${id === 2 ? "<br>冥王の裁き　" + judgment.casts + "回" : partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">同じ戦場に再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ戻る</button>`,
+        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${war?warReport():""}${soulSummary()}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${id === 2 ? "<br>冥王の裁き　" + judgment.casts + "回" : partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">同じ戦場に再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ戻る</button>`,
       );
       if (menu.querySelector(".award")) {
         cue("tide", 0.55, 1.4, 0.3);
@@ -1267,10 +1280,10 @@
       applyReward(i);
       screen("run");
     }
-    function loot(tier, final = false) {
+    function loot(tier, final = false, goldReward = [10, 25, 50, 100][tier]) {
       const list = [],
         old = earned;
-      earn([10, 25, 50, 100][tier]);
+      earn(goldReward);
       opened++;
       const drop = findItem(tier);
       for (let j = 0; j < [1, 2, 3, 5][tier]; j++) {
@@ -1319,7 +1332,7 @@
       rank = next;
       if (!e.b && !e.elite && ++normalKills % 10 === 0) earn(1);
       if (e.elite === 2)
-        for (let j = 0; j < 3; j++) {
+        for (let j = 0; j < 3 && (!war || foes.length<120); j++) {
           enemy();
           Object.assign(foes.at(-1), point(e, 32, j * 2.094), {
             k: e.k,
@@ -1328,7 +1341,7 @@
             max: e.max / 18,
           });
         }
-      if (e.elite || (runKind !== 1 && e.b && e.b !== 2))
+      if (e.elite || (!war && runKind !== 1 && e.b && e.b !== 2))
         chests.push({
           x: e.x,
           y: e.y,
@@ -1340,7 +1353,7 @@
       notice = 2;
     }
     let bolts = [];
-    const difficulty = () => Math.min(1, t / 300);
+    const difficulty = () => war ? warDifficulty() : Math.min(1, t / 300);
     const mobDamage = (n) => Math.round(n * (1 + difficulty()));
     const moves = [
       { range: 65, wind: 0.46, delay: 1.65 },
@@ -1384,7 +1397,7 @@
       let k = b
           ? 4
           : Math.floor(
-              Math.random() * (t > 210 ? 4 : t > 90 ? 3 : t > 45 ? 2 : 1),
+              Math.random() * (war ? Math.min(4,2+war.taken) : t > 210 ? 4 : t > 90 ? 3 : t > 45 ? 2 : 1),
             ),
         hp = b
           ? bossHealth(b)
@@ -1433,6 +1446,7 @@
     }
     function hit(e, n) {
       if (e.hp <= 0) return;
+      if(e.building)return siegeHit(e,n,false);
       n *= attackFactor();
       if (e.b) n *= [1, 0.74, 0.9][id];
       if (gifts.has(3) && (e.b || e.elite)) n *= 1.4;
@@ -1612,12 +1626,12 @@
       t += dt;
       tickCorruption(dt);
       if (id === 2) drainSovereign();
-      if (runKind !== 2) {
+      if (!war && runKind !== 2) {
         tickPacts();
         siteTick(dt);
       }
       if (t - lastKill > 3) combo = rank = 0;
-      if (runKind !== 1 && runKind !== 2 && t >= nextElite && nextElite < 300) {
+      if (!war && runKind !== 1 && runKind !== 2 && t >= nextElite && nextElite < 300) {
         if (nextElite !== 150) {
           const r = Math.random();
           elite(r < 0.3 ? 1 : r < 0.55 ? 2 : r < 0.8 ? 3 : r < 0.95 ? 4 : 5);
@@ -1646,7 +1660,7 @@
       let speed =
         ([151, 172, 133][id] * (soul.stats.move || 1) *
           (1 + L[9] * 0.1 + save.perks[3] * 0.03 + gearStats[3] / 100) *
-          dt) /
+          (war ? .85 : 1) * dt) /
         Math.max(stick ? 22 : 1, Math.hypot(u, v));
       // Smooth acceleration and braking independently of the refresh rate.
       const response = 1 - Math.exp(-dt * (u || v ? 19 : 31));
@@ -1663,8 +1677,10 @@
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       fieldTick();
+      if(war)warLimit(p);
       bolts = bolts.filter((q) => {
         Object.assign(q, point(q, q.speed * dt, q.dir));
+        if(war && interceptBolt(q))return false;
         if (dist(q) < 14) {
           hurt(mobDamage(8), q.source);
           burst(q, "#ca86ff", 7);
@@ -1712,7 +1728,7 @@
           e.max *= ratio;
           e.growth = difficulty();
         }
-        if (e.stun > t || e.fuse) {
+        if (e.stun > t || e.fuse || (war && engageSquad(e,dt))) {
         } else if (e.elite === 4 && d < 175) {
           Object.assign(e, point(e, -dt * e.s, a));
         } else if (e.dash > 0) {
@@ -1810,6 +1826,7 @@
           Object.assign(e, point(e, dt * 165, a));
         if (!e.b && !e.elite && d > Math.hypot(W, H) * 0.75)
           Object.assign(e, point(p, Math.hypot(W, H) / 2, rand()));
+        if(war)warLimit(e);
         let k = cell(e.x, e.y);
         if (!grid.has(k)) grid.set(k, []);
         let list = grid.get(k);
@@ -1822,6 +1839,7 @@
           closest = e;
         }
       }
+      if(war){closest=indexBuildings(closest,min);armyTick(dt)}
       tickSoulAttacks(dt);
       if (id === 2) tickJudgment(dt);
       else aid(dt);
@@ -1905,6 +1923,7 @@
           }
         }
         if (e.hp <= 0 && e.elite === 3 && !e.returned) {
+          e.armyKill = false;
           e.returned = true;
           e.hp = e.max / 2;
           effect(e, "#acff75", 40, null, "復活");
@@ -1935,6 +1954,7 @@
 
           logKill(e);
           soulKill();
+          if(war)warKill(e);
           if (runKind !== 4) awakenKill();
           drops.push({ x: e.x, y: e.y, n: e.b ? 25 : 1 });
           if (e.b) {
@@ -1942,19 +1962,20 @@
             collectSoul(e);
             bossLog.push(
               (runKind === 1 ? "第" + (floorIndex + 1) + "層 " : "") +
-                bosses[e.b] +
+                warBossName(e.b) +
                 " " +
                 (t - e.born).toFixed(1) +
                 "秒",
             );
             if (e.b <= 2) save.open[e.b] = true;
             persist();
-            announce(bosses[e.b] + "　撃破");
+            announce(warBossName(e.b) + "　撃破");
             if (runKind === 2) {
               nextBoss = t + 3;
               xp += 35;
             }
-            if (runKind === 1) {
+            if (war)war.defeated=true;
+            else if (runKind === 1) {
               pendingChoice = true;
             } else if (e.b === 2) {
               loot(3, true);
@@ -2001,6 +2022,8 @@
         announce("復活");
       }
       if (p.hp <= 0) end(false);
+      else if(war?.defeated)captureFort();
+      else if(war && !war.fort.guard && war.fort.gate.hp<=0)releaseGuard();
       else if (soul.pending.length && (!pendingChoice || !foes.some(e => e.b))) offerSoul();
       else if (chest >= 0) loot(chests.splice(chest, 1)[0].tier);
       else if (xp >= 5 + lv * 2) {
@@ -2104,7 +2127,7 @@
       burst(p, tint, 38);
       cue("thunder", 0.54, finish ? 0.72 : 1, 0, "drama");
       cue(hero === 0 ? "tide" : "steel", 0.42, 0.74, 0.09, "drama2");
-      announce((hostile ? bosses[hero] + "　" : "") + label);
+      announce((hostile ? warBossName(hero) + "　" : "") + label);
     }
     function glow(x, y, r, color) {
       const grad = g.createRadialGradient(x, y, 0, x, y, r);
@@ -2196,7 +2219,7 @@
             ? "✦ 真・連携奥義 ✦"
             : "✦ 連携奥義 ✦"
           : hostile
-            ? bosses[hero]
+            ? warBossName(hero)
             : banner.grand
               ? finish
                 ? "✦　真奥義　✦"
@@ -2353,6 +2376,7 @@
           ctx.fillRect(-4, -4, 8, 8);
           ctx.restore();
         }
+        if(war)warMap(ctx,dot,scale);
         ctx.fillStyle = "white";
         ctx.beginPath();
         ctx.arc(0, 0, 5, 0, 7);
@@ -2607,7 +2631,7 @@
         ].includes(mode),
         bg = home
           ? "bg"
-          : runKind === 1
+          : war ? ["quarry","bg","throne"][war.fort.i] : runKind === 1
             ? [
                 "quarry",
                 "bg",
@@ -2653,6 +2677,7 @@
         H / 2 - p.y + jitter * Math.cos(t * 107),
       );
       drawField();
+      if(war)drawWarField();
       if (ascended) {
         const phase = reduced ? 0 : t;
         seal(p.x, p.y, 65, "#edc477ad", -phase * 0.9);
@@ -2770,6 +2795,7 @@
         }
         if (!visible(x, y, b ? 88 : 34)) continue;
         if (e.role) drawRole(e);
+        if(e.rider)g.drawImage(troopTile(4,2),x-22,y-24,44,54);
         const beat = Math.sin(t * (k === 1 ? 19 : 9) + e.max);
         const recoil = Math.max(0, ((e.flash || 0) - t) / 0.14);
         const lunge = Math.sin(
@@ -2797,7 +2823,7 @@
           if (e.rage)
             text(b === 1 ? "ϟ" : "♨", x, y - 54, 28, colors[b] || "#ffaa64");
         } else {
-          const tile = mobTile(k),
+          const tile = e.rider ? null : mobTile(k),
             size = [49, 46, 60, 52][k];
           g.translate(x, y);
           g.scale(dir > 0 ? -1 : 1, 1);
@@ -2837,6 +2863,7 @@
           enemyBar(e, e.x - 25, e.y - 50, 50, 4, "#ff5983");
         }
       if (id === 2) drawJudgment();
+      if(war)drawTroops();
       drawSoulAura();
       drawOmens();
       trail();
@@ -3039,8 +3066,9 @@
       text("Lv." + lv + "　撃破 " + kills, W / 2, 52, 13, "#eed198");
       bar(0, 68, W, 5, xp / (5 + lv * 2), "#52cce8");
       minimap();
-      text(climate[sky], W - 41, H - 44, 12, "#ffe6c3");
-      text(
+      if(war)drawWarHUD();
+      else text(climate[sky], W - 41, H - 44, 12, "#ffe6c3");
+      if(!war)text(
         t < dashReady ? "回避 " + (dashReady - t).toFixed(1) : "回避 ◆",
         46,
         H - 44,
@@ -3100,7 +3128,7 @@
       for (let e of foes)
         if (e.b) {
           text(
-            bosses[e.b] +
+            warBossName(e.b) +
               "　" +
               parts[e.b] +
               (e.broken
@@ -3126,7 +3154,7 @@
       }
 
       g.restore();
-      text(
+      if(!war)text(
         "◆ " +
           (runKind === 1
             ? "第" +
@@ -3145,7 +3173,7 @@
         13,
         "#efd4a2",
       );
-      text(
+      if(!war)text(
         L.slice(0, 7)
           .map((l, i) => (l ? (items[i] || weaponName()) + " " + l : ""))
           .filter(Boolean)
