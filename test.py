@@ -7,6 +7,27 @@ with sync_playwright() as pw:
     page.on("pageerror",lambda e:errors.append(e.stack))
     page.goto(Path("index.html").resolve().as_uri())
     page.set_default_timeout(2500)
+    assert page.evaluate("""()=>{
+      if(moon!==0)return false
+      start()
+      t=60;tickMoon()
+      if(omens.length)return false
+      markStrike(1,75,19,true)
+      tickMoon()
+      if(omens[0].x!==undefined)return false
+      t=61;tickMoon();draw()
+      if(omens[0].x!==p.x||omens[0].y!==p.y||p.hp!==p.max)return false
+      t=62.21;tickMoon()
+      return p.hp<p.max&&omens.length===0
+    }""")
+    page.reload()
+    for town in (False,True):
+        if town:
+            page.get_by_text('拠点',exact=True).tap()
+        page.get_by_role("button",name="戦績・実績").tap()
+        page.get_by_role('button',name='戻る',exact=True).tap()
+        assert page.evaluate('mode')==('hub' if town else 'title')
+    page.reload()
     page.screenshot(path='/tmp/raven-home.png')
     page.locator('.gold').tap()
     for button,name in [('next','アイン・ウォルフ'),('next','モルグラン'),('next','レイブン'),('prev','モルグラン'),('next','レイブン')]:

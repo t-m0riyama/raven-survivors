@@ -94,7 +94,6 @@ function markStrike(delay, radius, damage, eclipse = false) {
   });
 }
 function tickMoon() {
-  if (!moon) return;
   if (moon === 2 && t >= nextEclipse) {
     nextEclipse = (Math.floor(t / 60) + 1) * 60;
     for (let j = 0; j < 3; j++) markStrike(j * 0.8, 65, 13, true);
