@@ -16,7 +16,11 @@ getComputedStyle innerHeight innerWidth localStorage matchMedia navigator perfor
 requestAnimationFrame window onblur onkeydown onkeyup onresize console""".split()
 CONFIG = {
     "languageOptions": {"ecmaVersion": 2024, "sourceType": "script", "globals": {name: "writable" for name in BROWSER}},
-    "rules": {rule: "error" for rule in ("no-undef", "no-const-assign", "no-dupe-keys", "no-unreachable", "no-self-assign")},
+    "rules": {
+        **{rule: "error" for rule in ("no-undef", "no-const-assign", "no-dupe-keys", "no-unreachable", "no-self-assign")},
+        # Of two functions with one name, the later silently wins, whichever files they are in.
+        "no-redeclare": ["error", {"builtinGlobals": False}],
+    },
 }
 
 root = Path(__file__).parent
