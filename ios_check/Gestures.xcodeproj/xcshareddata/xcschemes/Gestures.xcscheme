@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Scheme version="1.7">
+<TestAction buildConfiguration="Debug">
+<Testables>
+<TestableReference skipped="NO">
+<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A6" BuildableName="Gestures.xctest" BlueprintName="Gestures" ReferencedContainer="container:Gestures.xcodeproj"/>
+</TestableReference>
+</Testables>
+</TestAction>
+</Scheme>

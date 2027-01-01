@@ -6,7 +6,7 @@ RAVEN SURVIVORS は、依存ライブラリなしの Canvas 2D ブラウザゲ�
 
 ## コマンド
 
-すべてリポジトリ直下で実行する(スクリプトはカレントディレクトリの `index.html` を読む)。lint、パッケージ管理、CI の設定はない。
+すべてリポジトリ直下で実行する(スクリプトはカレントディレクトリの `index.html` を読む)。lint とパッケージ管理の設定はない。CI(`.github/workflows/check.yml`)は、再生成漏れの検出と2つのテストを PR と main で実行する。
 
 ```sh
 python3 build.py                                            # index.html を再生成(標準ライブラリのみ)
@@ -14,11 +14,13 @@ uv run --no-project --with playwright python test.py        # ゲーム本体の
 uv run --no-project --with playwright python test_ui.py     # 画面配置・操作・設定のテスト(項目ごとに並列、約10秒)
 uv run --no-project --with playwright python balance.py     # 対ボス討伐時間の比較。--souls で変身形態別
 uv run --no-project --with playwright python war_balance.py # 冥界大戦の自動進軍。--veteran / --protected / --log / --stress
+python3 ios_check/run.py                                    # iOS シミュレータの Safari を実際のタッチで操作して検証(約2〜3分)
 python3 benchmark.py index.html                             # 起動済み iOS シミュレータで FPS 測定。--ult / --grand / --pair
 ```
 
 - Playwright が使う Chromium がなければ `uv run --no-project --with playwright playwright install chromium` で入れる。
 - **テスト対象は `game.html` ではなく生成後の `index.html`。** 編集したら必ず build してから test する。
+- 音、タッチ操作、安全領域、横持ちの配置を変えたら `ios_check/run.py` を実行する。Chromium のテストでは見つからない不具合がある(バックグラウンド復帰後の BGM 停止など)。負荷がかかると誤った失敗が出るので、他のテストと同時に動かさない。
 - `.gitignore` がないので、venv や一時ファイルはリポジトリの外に置く。
 
 ### 一部だけ確認する
