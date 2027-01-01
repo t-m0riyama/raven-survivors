@@ -7,6 +7,8 @@ with sync_playwright() as pw:
     page.on("pageerror",lambda e:errors.append(e.stack))
     page.goto(Path("index.html").resolve().as_uri())
     page.set_default_timeout(2500)
+    # Loading parses 3.6MB of inlined assets; slow on a busy CI runner.
+    page.set_default_navigation_timeout(15000)
     # Campaign lock and migration from a save with only the original six modes.
     page.evaluate("save.sound=false;routes()")
     assert page.get_by_role('button',name='⚔ 冥界大戦').is_disabled()

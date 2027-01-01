@@ -1,0 +1,16 @@
+// !$*UTF8*$!
+{archiveVersion=1;classes={};objectVersion=56;objects={
+A1={isa=PBXFileReference;lastKnownFileType=sourcecode.swift;path=Gestures.swift;sourceTree="<group>";};
+A2={isa=PBXBuildFile;fileRef=A1;};
+D1={isa=PBXFileReference;lastKnownFileType=sourcecode.c.objc;path=Synthesize.m;sourceTree="<group>";};
+D2={isa=PBXBuildFile;fileRef=D1;};
+A3={isa=PBXFileReference;explicitFileType=wrapper.cfbundle;includeInIndex=0;path=Gestures.xctest;sourceTree=BUILT_PRODUCTS_DIR;};
+A4={isa=PBXGroup;children=(A1,D1,A3,);sourceTree="<group>";};
+A5={isa=PBXSourcesBuildPhase;buildActionMask=2147483647;files=(A2,D2,);runOnlyForDeploymentPostprocessing=0;};
+A6={isa=PBXNativeTarget;buildConfigurationList=A7;buildPhases=(A5,);buildRules=();dependencies=();name=Gestures;productName=Gestures;productReference=A3;productType="com.apple.product-type.bundle.ui-testing";};
+A7={isa=XCConfigurationList;buildConfigurations=(A8,);defaultConfigurationIsVisible=0;defaultConfigurationName=Debug;};
+A8={isa=XCBuildConfiguration;name=Debug;buildSettings={PRODUCT_NAME=Gestures;PRODUCT_BUNDLE_IDENTIFIER=local.raven.gestures;GENERATE_INFOPLIST_FILE=YES;SWIFT_VERSION=5.0;CLANG_ENABLE_MODULES=YES;CLANG_ENABLE_OBJC_ARC=YES;SWIFT_OBJC_BRIDGING_HEADER=Synthesize.h;SDKROOT=iphoneos;IPHONEOS_DEPLOYMENT_TARGET=17.0;TARGETED_DEVICE_FAMILY=1;CODE_SIGNING_ALLOWED=NO;};};
+B7={isa=XCConfigurationList;buildConfigurations=(B8,);defaultConfigurationIsVisible=0;defaultConfigurationName=Debug;};
+B8={isa=XCBuildConfiguration;name=Debug;buildSettings={};};
+C1={isa=PBXProject;buildConfigurationList=B7;compatibilityVersion="Xcode 14.0";developmentRegion=en;hasScannedForEncodings=0;knownRegions=(en,);mainGroup=A4;projectDirPath="";projectRoot="";targets=(A6,);};
+};rootObject=C1;}
