@@ -39,7 +39,7 @@
     .hub {
       margin: auto 0;
       padding: 44px 0;
-      width: min(360px, 94vw);
+      width: min(360px, 100%);
     }
     .hub button {
       width: 96%;
@@ -408,6 +408,106 @@
         height: 21vh !important;
       }
     }
+
+    .topnav {
+      position: absolute;
+      top: 5px;
+      left: 4px;
+    }
+    .topnav button {
+      padding: 5px;
+      margin: 2px;
+      font-size: clamp(12px, 3.6vw, 16px);
+    }
+    main:has(.topnav) ~ #sound {
+      right: 5px;
+    }
+    .ledger {
+      background: #0e101bee;
+      padding: 46px 10px 18px;
+      border: 1px solid #987444;
+      border-radius: 12px;
+    }
+    .ledger progress {
+      display: block;
+      margin: 10px auto;
+      accent-color: #efc267;
+      width: 84%;
+    }
+    .ledger select {
+      background: #181928;
+      color: #ffe6af;
+      padding: 8px 2px;
+      font-size: 16px;
+      height: 44px;
+      border: 1px solid #876540;
+    }
+    .ledger label {
+      font-size: 13px;
+      display: block;
+      margin: 5px;
+    }
+    .ledger select {
+      width: 65%;
+      max-width: 65%;
+    }
+    .ledger .pages {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffe5a2;
+    }
+    .ledger .pages button {
+      width: 48px;
+      margin: 4px;
+      padding: 0;
+      font-size: 25px;
+    }
+    .ledger details {
+      border-top: 1px solid #78603b77;
+      margin: 6px 0;
+    }
+    .ledger details details summary,
+    .ledger p {
+      color: #eee4d2;
+      padding: 8px;
+      margin: 2px;
+      font-size: 14px;
+    }
+    .ledger button:disabled {
+      opacity: 0.45;
+    }
+    .award,
+    .records {
+      color: #ffd571;
+      padding: 8px;
+      max-width: 94vw;
+      flex-shrink: 0;
+      touch-action: pan-y;
+    }
+    .records summary {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .award {
+      background: linear-gradient(90deg, transparent, #694316ad, transparent);
+      border-block: 1px solid #d7a44e;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .award {
+        animation: medalGlow 0.8s ease-out;
+      }
+    }
+    @keyframes medalGlow {
+      from {
+        transform: scale(0.85);
+        text-shadow: 0 0 22px #fff;
+      }
+      to {
+        transform: scale(1);
+        text-shadow: 0 0 3px gold;
+      }
+    }
   </style>
   <canvas></canvas>
   <main></main>
@@ -741,12 +841,13 @@
     /*GEAR*/
     /*PACT*/
     /*PARTNER*/
+    /*RECORDS*/
     function title() {
       persist();
       id = 0;
       screen(
         "title",
-        `<div style="position:absolute;top:5px;left:4px"><button data-level onclick="routes()">戦場選択</button><button data-level onclick="town()">拠点</button></div><small>◆　月 蝕 の 残 響　◆</small><h1>RAVEN<span>SURVIVORS</span></h1><div class="spacer" style="height:33vh"></div><button class="gold" onclick="runKind=0;selectHero(0)">戦 闘 開 始</button><div><button data-level style="color:${moons[moon].ink}" onclick="moonMenu()">☾ 難易度　${moons[moon].name} ›</button><button data-level onclick="shop()">強化の間　◆ ${save.gold}</button></div><small>${moonStats(moon)}</small>`,
+        `<div class="topnav"><button data-level onclick="routes()">戦場選択</button><button data-level onclick="town()">拠点</button><button data-level onclick="journalPage()">戦績・実績</button></div><small>◆　月 蝕 の 残 響　◆</small><h1>RAVEN<span>SURVIVORS</span></h1><div class="spacer" style="height:33vh"></div><button class="gold" onclick="runKind=0;selectHero(0)">戦 闘 開 始</button><div><button data-level style="color:${moons[moon].ink}" onclick="moonMenu()">☾ 難易度　${moons[moon].name} ›</button><button data-level onclick="shop()">強化の間　◆ ${save.gold}</button></div><small>${moonStats(moon)}</small>`,
       );
     }
     function selectHero(i) {
@@ -829,6 +930,7 @@
         notice =
           0;
       summon();
+      beginJournal();
       screen("run");
     }
     function pauseGame() {
@@ -911,11 +1013,16 @@
       save.best = Math.max(kills, save.best);
       save.time = Math.max(save.time, t);
       if (win && !runKind) save.wins++;
+      const resultNotes = finishJournal(win);
       persist();
       screen(
         "end",
-        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ</button>`,
+        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ</button>`,
       );
+      if (menu.querySelector(".award")) {
+        cue("tide", 0.55, 1.4, 0.3);
+        cue("steel", 0.38, 1.7, 0.48);
+      }
       cue(win ? "steel" : "kick", 0.58, win ? 0.92 : 0.59);
       cue("thunder", 0.37, 0.65, 0.12);
     }
@@ -1190,6 +1297,7 @@
       if (unique.has(4) && (e.b || e.elite)) n *= 1.25;
       if (e.role === 3 && Math.cos(angle(e, p) - e.guard) > 0.3) n *= 0.38;
       if (e.b) breakPart(e, n);
+      sortie.damage = Math.max(sortie.damage, Math.ceil(n));
       e.hp -= n;
       e.flash = t + 0.14;
       cue(e.k === 2 ? "kick" : "punch", 0.17, 1.15, 0.034, "hit", 0.14);
@@ -1560,6 +1668,7 @@
       } else if (runKind !== 4 && heat >= 100) {
         heat = 0;
         awakeKills = 0;
+        sortie.wake++;
         awakeDuration = awake = 15 + L[14] * 2 + save.perks[7] + gearStats[7];
         if (unique.has(3)) heal(p.max * 0.15);
         spectacle(id, wake[id]);
@@ -1633,6 +1742,7 @@
           if (runKind !== 4) awakenKill();
           drops.push({ x: e.x, y: e.y, n: e.b ? 25 : 1 });
           if (e.b) {
+            sortie.boss++;
             if (e.b <= 2) save.open[e.b] = true;
             persist();
             announce(bosses[e.b] + "　撃破");
@@ -1644,6 +1754,7 @@
               loot(3, true);
               finalLoot = "";
               floorIndex++;
+              checkpointFloor();
               stage = 0;
               announce("無限回廊　第" + (floorIndex + 1) + "層");
             } else if (e.b === 2) {

@@ -19,6 +19,7 @@ function dodge() {
   if (t >= dashUntil) return false;
   if (!perfect) {
     perfect = true;
+    sortie.evade++;
     slowUntil = t + 0.19;
     dashReady = t + 0.75;
     effect(p, "#fce8ab", 60, null, "見切り");

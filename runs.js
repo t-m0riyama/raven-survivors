@@ -13,7 +13,7 @@ save.challenges ??= modes.map(() => ({ wins: 0, best: 0 }));
 function routes() {
   screen(
     "hub",
-    `<section class="hub"><h2>戦場を選択</h2>${modes.map((v, i) => `<button onclick="runKind=${i};selectHero(0)">${v}<small>${i ? save.challenges[i].wins + "勝 ・ 最多撃破 " + save.challenges[i].best : "5分後に王が出現"}</small></button>`).join("")}<button data-nav="home">戻る</button></section>`,
+    `<section class="hub"><h2>戦場を選択</h2>${modes.map((v, i) => `<button onclick="runKind=${i};selectHero(0)">${v}<small>${i === 1 ? "最高到達層 " + (combineRecords(1, -1, -1).best.floor?.v ?? "—") : i === 2 && combineRecords(2, -1, -1).best.fast ? "最速 " + valueText("fast", combineRecords(2, -1, -1).best.fast.v) : i ? save.challenges[i].wins + "勝 ・ 最多撃破 " + save.challenges[i].best : "5分後に王が出現"}</small></button>`).join("")}<button data-nav="home">戻る</button></section>`,
   );
 }
 function noHeal() {

@@ -43,7 +43,7 @@ function town(i = -1) {
     `<section class="hub"><h2>月影の村</h2><small>資材 ${village.wood}　精鋭・ボス・50体撃破で獲得</small>
  ${["鍛冶屋・強化費 −5", "教会・HP ＋5", "宿屋・援護威力 ＋10%"].map((v, j) => `<button onclick="town(${j})" ${a[j] >= 3 || village.wood < 5 * (1 + a[j]) ? "disabled" : ""}>${v}　Lv.${a[j]}<small>${a[j] >= 3 ? "完成" : "復興費 " + 5 * (1 + a[j])}</small></button>`).join("")}
  <details><summary>魔物図鑑</summary>${["骸骨剣士", "蝙蝠", "重装兵", "魔術師", ...kinds.slice(1), ...bosses.slice(1)].map((v, j) => `<p>${village.seen[j] ? v + " ×" + (village.book[j] || 0) + "<br>" + ["扇状斬撃の背後へ", "突進に対して横へ", "衝撃波の外へ", "魔法陣を離れろ", "蘇生前に倒せ", "爆発から離れろ", "背後を狙え", "奇襲に備えろ", "周囲の兵を強化", ...parts.slice(1).map((x) => x + "を予告中に破壊")][j] : "？？？"}</p>`).join("")}</details>
- <details><summary>実績</summary>${[
+ <button onclick="journalPage(0,-1,-1,'town')">戦績・実績</button><details><summary>実績</summary>${[
    ["千人斬り", total >= 1000],
    ["百連撃", save.record >= 100],
    ["王殺し", save.open[2]],
