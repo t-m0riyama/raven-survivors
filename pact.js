@@ -25,7 +25,7 @@ function resetPacts() {
   drainAt = Infinity;
 }
 function hpGain() {
-  return deals.has(0) ? Math.floor((p.fullMax + 25) / 2) - p.max : 25;
+  return soulMax(soul.baseHP + 25) - p.max;
 }
 function tickPacts() {
   if (t >= drainAt) {
@@ -84,8 +84,7 @@ function signPact(i) {
   if (i >= 0) {
     deals.add(i);
     if (i === 0) {
-      p.fullMax = p.max;
-      p.max = Math.max(1, Math.floor(p.max / 2));
+      p.max = soulMax(soul.baseHP);
       p.hp = Math.min(p.hp, p.max);
     }
     if (i === 1) drainAt = t + 1;
