@@ -14,8 +14,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Documentation alone needs no checks. Skip inside the workflow, not with
+  # paths-ignore: a required check that never starts blocks the merge for good.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          # The merge commit's first parent is the base of a pull request.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: bash .github/changed-code.sh "$BASE" >> "$GITHUB_OUTPUT"
+
   # GitHub Pages serves index.html as committed, so a stale build ships silently.
   build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -32,7 +51,22 @@ jobs:
             exit 1
           fi
 
+  lint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python build.py
+      - run: python lint.py
+
   test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -51,3 +85,24 @@ jobs:
       # Test the page built from this commit's sources, even if index.html is stale.
       - run: python build.py
       - run: python ${{ matrix.script }}
+
+  # The one check to require for merging. Skipped jobs pass only when `changes`
+  # said there is nothing to check.
+  check:
+    needs: [changes, build, lint, test]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          RESULTS: ${{ needs.build.result }} ${{ needs.lint.result }} ${{ needs.test.result }}
+        run: |
+          echo "changes: $CHANGES, code: $CODE, build/lint/test: $RESULTS"
+          [ "$CHANGES" = success ] || exit 1
+          if [ "$CODE" = false ]; then
+            [ "$RESULTS" = "skipped skipped skipped" ]
+          else
+            [ "$RESULTS" = "success success success" ]
+          fi

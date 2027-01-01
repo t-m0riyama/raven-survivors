@@ -378,7 +378,15 @@ with sync_playwright() as pw:
         for(let j=0;j<60;j++){upgrade();const cards=[...menu.querySelectorAll('.card')];if(mode==='up'&&!cards.length)return false;for(const c of cards){
           if([1,2,3,4,5,6].some(n=>!weapons[i].includes(n)&&c.innerText.includes(items[n])))return false
         }}return true}''',i)
-        result=page.evaluate('''i=>{id=i;start();save.sound=false;
+        # A whole normal battle on its own save. With every permanent upgrade each hero
+        # wins with room to spare (30 of 30 seeds), so a loss means the balance changed.
+        fight=b.new_page(viewport=dict(width=390,height=844))
+        fight.on("pageerror",lambda e:errors.append(e.stack))
+        fight.goto(Path("index.html").resolve().as_uri())
+        result=fight.evaluate('''i=>{
+        let seed=42
+        Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+        save.sound=false;save.perks=[...caps];id=i;start()
         for(let j=0;j<48000&&mode!='end';j++){
         if(mode==='up'){document.querySelector('.card').click()}
 
@@ -392,7 +400,8 @@ with sync_playwright() as pw:
         update(1/60);if(j%120===0)draw()
         }return [mode,t,kills,save.open,save.wins]}''',i)
         print(result)
-        assert result[0]=='end',result
+        assert result[0]=='end' and result[4]==1 and result[2]>1500,result
+        fight.close()
     for i in range(3):
         assert page.evaluate("""i=>{
           id=i;start();evolved=true;heat=100;update(.01);
