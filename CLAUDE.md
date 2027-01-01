@@ -6,7 +6,7 @@ RAVEN SURVIVORS は、依存ライブラリなしの Canvas 2D ブラウザゲ�
 
 ## コマンド
 
-すべてリポジトリ直下で実行する(スクリプトはカレントディレクトリの `index.html` を読む)。lint とパッケージ管理の設定はない。CI(`.github/workflows/check.yml`)は、再生成漏れの検出と2つのテストを PR と main で実行する。
+すべてリポジトリ直下で実行する(スクリプトはカレントディレクトリの `index.html` を読む)。パッケージ管理の設定はない。CI(`.github/workflows/check.yml`)は、再生成漏れの検出、lint、2つのテストを PR と main で実行する。変更が `*.md` だけなら省く。
 
 ```sh
 python3 build.py                                            # index.html を再生成(標準ライブラリのみ)
@@ -14,6 +14,7 @@ uv run --no-project --with playwright python test.py        # ゲーム本体の
 uv run --no-project --with playwright python test_ui.py     # 画面配置・操作・設定のテスト(項目ごとに並列、約10秒)
 uv run --no-project --with playwright python balance.py     # 対ボス討伐時間の比較。--souls で変身形態別
 uv run --no-project --with playwright python war_balance.py # 冥界大戦の自動進軍。--veteran / --protected / --log / --stress
+python3 lint.py                                             # 結合後のスクリプトの未定義名などを検査(Node.js が必要)
 python3 ios_check/run.py                                    # iOS シミュレータの Safari を実際のタッチで操作して検証(約2〜3分)
 python3 benchmark.py index.html                             # 起動済み iOS シミュレータで FPS 測定。--ult / --grand / --pair
 ```
@@ -82,6 +83,12 @@ with sync_playwright() as pw:
 
 - `test.py` は画面の日本語文言、CSS クラス、グローバル関数名に直接依存する。320〜1280px 幅の複数サイズで、メニューが横にはみ出さないことも検査する。
 - `benchmark.py` は `game.html` 末尾付近の `    title();\n    let last` を文字列の完全一致で探し、そこから後ろを測定コードに差し替える。この2行は空白も含めて変えない。
+
+## テストを書くとき
+
+- 画面操作は、利用者と同じタップやキー入力で起こし、その直後の状態を検査する。画面から呼ばれる関数をテストが直接呼ぶと、ボタンの配線ミスを見逃す。
+- 設定や表示の切り替えは、保存された値だけでなく、描画や音が実際に変わることを検査する。
+- 勝敗や数値を検査する戦闘は `Math.random` を固定する。
 
 ## ドキュメント
 
