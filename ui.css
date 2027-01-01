@@ -297,3 +297,60 @@ main .card:enabled:focus-visible {
     padding-block: 10px;
   }
 }
+
+main[data-view] .hub.trophies {
+  width: min(480px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  letter-spacing: 0;
+  padding-bottom: 0;
+}
+.trophy-list {
+  overflow-y: auto;
+}
+.trophies h3 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 16px;
+  margin: 22px 0 8px;
+  border-bottom: 1px solid #bb965d66;
+  padding-bottom: 6px;
+}
+.trophy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+}
+.trophy-grid article {
+  background: #081322;
+  border: 1px solid #68869877;
+  padding: 10px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #b6c7d6;
+}
+.trophy-grid b {
+  display: block;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.trophy-grid .won {
+  background: linear-gradient(135deg, #392c1d, #221c16);
+  border-color: #bd9859;
+  color: #ffdfa3;
+}
+.trophy-grid .personal {
+  color: var(--ivory);
+}
+.trophy-grid .prize {
+  margin-top: 6px;
+  color: var(--gold);
+}
+.trophy-grid summary {
+  padding: 7px 0;
+}
+.trophies > button {
+  flex-shrink: 0;
+}

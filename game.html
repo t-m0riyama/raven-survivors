@@ -404,7 +404,7 @@
       border: 1px solid #987444;
       border-radius: 12px;
     }
-    .ledger progress {
+    .trophies progress {
       display: block;
       margin: 10px auto;
       accent-color: #efc267;
@@ -953,6 +953,7 @@
     /*MOON*/
     /*GEAR*/
     /*PACT*/
+    /*MORGLAN*/
     /*PARTNER*/
     /*RECORDS*/
     function title() {
@@ -961,12 +962,12 @@
       screen(
         "title",
         `<nav class="topnav" aria-label="メニュー">
-          <button onclick="journalPage()">♜ 戦績・実績</button><button onclick="town()">拠点</button>
+          <button onclick="journalPage()">♜ 戦績</button><button onclick="town()">拠点</button>
           <button onclick="routes()">戦場選択</button><button aria-label="難易度　${moons[moon].name}" onclick="moonMenu()">${moons[moon].name}　⇄</button>
         </nav>
         <div class="crest"><small>◆　月 蝕 の 残 響　◆</small><h1>RAVEN<span>SURVIVORS</span></h1></div>
         <div class="launch"><button class="gold" onclick="runKind=0;selectHero(0)">戦闘開始</button>
-        <button onclick="shop()">能力強化　｜　◆ ${save.gold}</button><small>${moonStats(moon)}</small></div>`,
+        <button onclick="shop()">能力強化　｜　◆ ${save.gold}</button>${trophyButton("title")}<small>${moonStats(moon)}</small></div>`,
       );
     }
     function selectHero(i) {
@@ -1049,6 +1050,7 @@
         cut =
         notice =
           0;
+      if (id === 2) resetJudgment();
       summon();
       beginJournal();
       screen("run");
@@ -1139,7 +1141,7 @@
       persist();
       screen(
         "end",
-        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">同じ戦場に再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ戻る</button>`,
+        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${id === 2 ? "<br>冥王の裁き　" + judgment.casts + "回" : partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">同じ戦場に再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ戻る</button>`,
       );
       if (menu.querySelector(".award")) {
         cue("tide", 0.55, 1.4, 0.3);
@@ -1429,7 +1431,7 @@
     function hit(e, n) {
       if (e.hp <= 0) return;
       n *= attackFactor();
-      if (e.b) n *= [1, 0.74, 0.76][id];
+      if (e.b) n *= [1, 0.74, 0.9][id];
       if (gifts.has(3) && (e.b || e.elite)) n *= 1.4;
       if (e.exposed > t) n *= 1.5;
       if (unique.has(4) && (e.b || e.elite)) n *= 1.25;
@@ -1561,8 +1563,8 @@
         effect(p, "#ff6824", 0, e);
         area(
           e,
-          (on ? 125 : r * 0.55) * (evolved ? 1.5 : 1),
-          n,
+          (on ? 125 : r * 0.55) * (evolved ? 1.5 : 1) * 1.15,
+          n * 1.2,
           "#ff6824",
           on || evolved,
         );
@@ -1600,6 +1602,7 @@
     }
     function update(dt) {
       t += dt;
+      if (id === 2) drainSovereign();
       if (runKind !== 2) {
         tickPacts();
         siteTick(dt);
@@ -1810,17 +1813,19 @@
           closest = e;
         }
       }
-      aid(dt);
+      if (id === 2) tickJudgment(dt);
+      else aid(dt);
       if (awake > 0) {
         if ((awake -= dt) <= 0) {
           awake = 0;
           spectacle(id, ascended ? grandArts[id] : ult[id], false, true);
           const boost = (ascended ? 1.75 : 1) * (gifts.has(12) ? 1.75 : 1);
+          const finisher = [97, 290, ascended ? 580 : 435][id];
           for (let j = 0; j < (id === 0 ? 3 : 1); j++)
             area(
               p,
               (ascended ? 530 : 450) - j * 55,
-              (id ? 290 : 97) * boost,
+              finisher * boost,
               colors[id],
               id === 2,
             );
@@ -2819,6 +2824,7 @@
           text(eliteNames[e.elite], e.x, e.y - 55, 12, "#ffdf99");
           enemyBar(e, e.x - 25, e.y - 50, 50, 4, "#ff5983");
         }
+      if (id === 2) drawJudgment();
       drawOmens();
       trail();
       drawPartner();
@@ -2984,7 +2990,7 @@
         box(0, 0, W, H, shade);
       }
       box(0, 0, W, 75, "#080712be");
-      bar(12, 12, 122, 15, p.hp / p.max, "#ad2942");
+      bar(12, 12, 122, 15, p.hp / p.max, id === 2 && p.hp <= p.max / 4 ? "#ff2338" : "#ad2942");
       text(Math.ceil(p.hp) + " / " + p.max, 73, 24, 12);
       bar(
         12,
@@ -3027,6 +3033,7 @@
         t < dashReady ? "#ccc" : "#94f9ff",
       );
       if (moon) text("☾ " + moons[moon].name, W - 49, 166, 12, moons[moon].ink);
+      if (id === 2) drawSovereignHUD();
       if (ally) {
         const ready = ally.charge === linkGoal;
         box(6, 225, 108, 32, "#090c18c9");
@@ -3074,7 +3081,7 @@
       }
       g.save();
       g.scale((W - 96) / W, 1);
-      let y = 94;
+      let y = id === 2 ? 112 : 94;
       for (let e of foes)
         if (e.b) {
           text(

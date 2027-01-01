@@ -25,16 +25,16 @@ const medals = ["銅", "銀", "金", "伝説"],
 const cleared = ["初クリア", (r) => r.win],
   blood = ["血月クリア", (r) => r.win && r.m === 1],
   dark = ["冥月クリア", (r) => r.win && r.m === 2];
-const survive = (s) => [s / 60 + "分生存", (r) => r.time >= s * 1000];
+const survive = (s) => [s / 60 + "分生存", (r) => r.time >= s * 1000, "time"];
 const badgeRules = [
-  [cleared, ["1戦で1,000体撃破", (r) => r.kills >= 1000], blood, dark],
-  [2, 3, 5, 10].map((n) => ["第" + n + "層到達", (r) => r.floor >= n]),
+  [cleared, ["1戦で1,000体撃破", (r) => r.kills >= 1000, "kills"], blood, dark],
+  [2, 3, 5, 10].map((n) => ["第" + n + "層到達", (r) => r.floor >= n, "floor"]),
   [
-    ["ボス2体撃破", (r) => r.boss >= 2],
+    ["ボス2体撃破", (r) => r.boss >= 2, "boss"],
     ["全撃破", (r) => r.win],
     ...[90, 45].map((n) => [
       n + "秒以内に全撃破",
-      (r) => r.win && r.time <= n * 1000,
+      (r) => r.win && r.time <= n * 1000, "fast",
     ]),
   ],
   [survive(120), cleared, blood, dark],
@@ -146,11 +146,11 @@ function finishJournal(win) {
     if (!journal.badges[key] && test(r)) {
       journal.badges[key] = meta;
       save.gold += prizes[i];
-      news.push("✦ " + medals[i] + "・" + label + "　◆ +" + prizes[i]);
+      news.push(`${badgeName(r.k, i)}　◆ +${prizes[i]}<br>${label}`);
     }
   });
   return (
-    (news.length ? '<div class="award">' + news.join("<br>") + "</div>" : "") +
+    (news.length ? '<div class="award">🏆 トロフィー獲得<br>' + news.join("<br>") + "</div>" : "") +
     (changes.length
       ? `<details class="records"><summary>NEW RECORD　${changes.length}件 ｜ ${changes[0]}</summary><small>同じ戦場・難易度・主人公での記録<br>${changes.join("<br>")}</small></details>`
       : "") +
@@ -213,7 +213,6 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
         : `<p>${label}　—${total}</p>`;
     })
     .join("");
-  const count = Object.keys(journal.badges).length;
   const go = (v) => `journalPage(${v},${m},${h},'${origin}')`;
   const history = journal.history.filter(
     (r) => r.k === k && (m < 0 || r.m === m) && (h < 0 || r.h === h),
@@ -221,7 +220,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
   screen(
     "hub",
     `<section class="hub ledger">
- <h2>♜ 戦績・実績</h2><small>全戦場のバッジ　${count} / 24</small><progress value="${count}" max="24"></progress>
+ <h2>♜ 戦績</h2>
  <div class="pages"><button aria-label="前の戦場" onclick="${go((k + 5) % 6)}">‹</button><b>${modes[k]}</b><button aria-label="次の戦場" onclick="${go((k + 1) % 6)}">›</button></div>
  ${select(
    "難易度",
@@ -234,9 +233,95 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
  <small>次の目標　${nextGoal(k)}</small>
  <button class="gold" ${(m >= 0 && !availableMoon(m)) || (h >= 0 && !save.open[h]) ? "disabled" : ""} onclick="runKind=${k};moon=${m < 0 ? moon : m};selectHero(${h < 0 ? 0 : h})">この戦場に挑戦</button>
  <details open><summary>自己ベスト ・ 項目を押して詳細</summary>${rows}${previousScores(k, m, h)}</details>
- <details open><summary>バッジ ・ 全主人公共通</summary>${badgeRules[k].map(([label], i) => `<p>${journal.badges[k + "/" + i] ? "◆" : "◇"} ${medals[i]}　${label}　＋${prizes[i]}</p>`).join("")}</details>
  <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === 1 ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
  <button ${origin === "town" ? 'onclick="town()"' : 'data-nav="home"'}>戻る</button></section>`,
   );
+  menu.scrollTop = 0;
+}
+
+const badgeNames = [
+  ["初勝利", "殲滅者", "血月制覇", "冥月制覇"],
+  ["回廊の入口", "深層探索", "深淵の旅人", "十層の覇者"],
+  ["双撃", "王たちの黄昏", "疾風", "神速"],
+  ["傷を抱えて", "不屈の魂", "血月の忍耐", "冥月の忍耐"],
+  ["静かな闘志", "眠れる力", "血月の静寂", "冥月の静寂"],
+  ["紙一重", "死線の舞", "無傷の勝利", "冥月の奇跡"],
+];
+const badgeName = (k, i) => medals[i] + "・" + badgeNames[k][i];
+
+function commonTrophies() {
+  const kills = save.training.reduce((sum, hero) => sum + hero.xp, 0);
+  return [
+    { name: "千人斬り", goal: "累計1,000体撃破", won: kills >= 1000,
+      record: "累計 " + kills.toLocaleString("ja-JP") + "体" },
+    { name: "百連撃", goal: "100コンボ達成", won: save.record >= 100,
+      record: "最高 " + save.record + "コンボ" },
+    { name: "王殺し", goal: "モルグランを倒す", won: save.open[2] },
+    { name: "試練突破", goal: "呪いを1種類クリア",
+      won: save.challenges.slice(3).some((x) => x.wins) },
+  ];
+}
+
+const wonCount = (items) => items.filter((item) => item.won).length;
+function trophyCount() {
+  const common = commonTrophies();
+  let won = wonCount(common), total = common.length;
+  badgeRules.forEach((rules, k) => {
+    total += rules.length;
+    won += rules.filter((_, i) => journal.badges[k + "/" + i]).length;
+  });
+  return { won, total };
+}
+function trophyButton(origin) {
+  const { won, total } = trophyCount();
+  return `<button onclick="trophyPage('${origin}')">🏆 トロフィー ${won}/${total}</button>`;
+}
+
+function trophyRecord(metric, best) {
+  const v = best[metric]?.v || 0;
+  switch (metric) {
+    case "fast": return v ? "最速 " + v / 1000 + "秒" : "未クリア";
+    case "time": return "最長 " + valueText(metric, v);
+    case "floor": return v ? "最高 第" + v + "層" : "未到達";
+    case "boss":
+    case "kills": return "最高 " + valueText(metric, v) + "体";
+    default: return "";
+  }
+}
+
+function trophyGroup(title, items) {
+  const cards = items.map(({ name, goal, won, record, prize, meta }) =>
+    `<article class="${won ? "won" : ""}">
+      <b><span aria-label="${won ? "獲得済み" : "未獲得"}">${won ? "🏆" : "◇"}</span> ${name}</b>
+      <div>${goal}</div>
+      ${record ? `<div class="personal">${record}</div>` : ""}
+      ${prize ? `<div class="prize">◆ ${prize} ${won ? "獲得済み" : "金貨"}</div>` : ""}
+      ${meta?.date ? `<details><summary>達成記録</summary>${who(meta)}</details>` : ""}
+    </article>`
+  );
+  return `<h3>${title}<span>${wonCount(items)} / ${items.length}</span></h3>
+    <div class="trophy-grid">${cards.join("")}</div>`;
+}
+function trophyPage(origin = "title") {
+  const { won, total } = trophyCount();
+  const groups = badgeRules.map((rules, k) => {
+    const { best } = combineRecords(k, -1, -1);
+    return trophyGroup(modes[k], rules.map(([goal, , metric], i) => {
+      const meta = journal.badges[k + "/" + i];
+      return { name: badgeName(k, i), goal, won: !!meta, meta,
+        prize: prizes[i], record: trophyRecord(metric, best) };
+    }));
+  });
+  screen("hub", `<section class="hub trophies">
+    <div class="trophy-list">
+    <h2>🏆 トロフィー</h2>
+    <strong>${won} / ${total}　${Math.round(won * 100 / total)}%</strong>
+    <progress aria-label="トロフィー獲得数" value="${won}" max="${total}"></progress>
+    <small>全主人公共通 ・ 戦場の報酬は初回達成時のみ</small>
+    ${trophyGroup("共通実績", commonTrophies())}
+    ${groups.join("")}
+    </div>
+    <button ${origin === "town" ? 'onclick="town()"' : 'data-nav="home"'}>戻る</button>
+  </section>`);
   menu.scrollTop = 0;
 }

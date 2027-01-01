@@ -404,7 +404,7 @@
       border: 1px solid #987444;
       border-radius: 12px;
     }
-    .ledger progress {
+    .trophies progress {
       display: block;
       margin: 10px auto;
       accent-color: #efc267;
@@ -906,6 +906,63 @@ main .card:enabled:focus-visible {
   .launch button.gold {
     padding-block: 10px;
   }
+}
+
+main[data-view] .hub.trophies {
+  width: min(480px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  letter-spacing: 0;
+  padding-bottom: 0;
+}
+.trophy-list {
+  overflow-y: auto;
+}
+.trophies h3 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 16px;
+  margin: 22px 0 8px;
+  border-bottom: 1px solid #bb965d66;
+  padding-bottom: 6px;
+}
+.trophy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+}
+.trophy-grid article {
+  background: #081322;
+  border: 1px solid #68869877;
+  padding: 10px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #b6c7d6;
+}
+.trophy-grid b {
+  display: block;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.trophy-grid .won {
+  background: linear-gradient(135deg, #392c1d, #221c16);
+  border-color: #bd9859;
+  color: #ffdfa3;
+}
+.trophy-grid .personal {
+  color: var(--ivory);
+}
+.trophy-grid .prize {
+  margin-top: 6px;
+  color: var(--gold);
+}
+.trophy-grid summary {
+  padding: 7px 0;
+}
+.trophies > button {
+  flex-shrink: 0;
 }
 
   </style>
@@ -2095,6 +2152,7 @@ function nextFloor() {
   bolts = [];
   zones = [];
   omens = [];
+  if (id === 2) judgment.flames = [];
   feathers = [];
   inv = 1.5;
   for (const d of drops) d.pull = true;
@@ -2119,7 +2177,6 @@ function town(i = -1) {
     a[i]++;
     persist();
   }
-  const total = save.training.reduce((s, v) => s + v.xp, 0);
   const stories = [
     [
       true,
@@ -2148,14 +2205,8 @@ function town(i = -1) {
  <button onclick="openWorkshop()">⚒ 鍛冶屋を利用</button><h3>施設を復興</h3>
  ${["鍛冶屋を復興・強化費 −5", "教会・HP ＋5", "宿屋・援護威力 ＋10%"].map((v, j) => `<button onclick="town(${j})" ${a[j] >= 3 || village.wood < 5 * (1 + a[j]) ? "disabled" : ""}>${v}　Lv.${a[j]}<small>${a[j] >= 3 ? "完成" : "復興費 " + 5 * (1 + a[j])}</small></button>`).join("")}
  <details><summary>魔物図鑑</summary>${["骸骨剣士", "蝙蝠", "重装兵", "魔術師", ...kinds.slice(1), ...bosses.slice(1)].map((v, j) => `<p>${village.seen[j] ? v + " ×" + (village.book[j] || 0) + "<br>" + ["扇状斬撃の背後へ", "突進に対して横へ", "衝撃波の外へ", "魔法陣を離れろ", "蘇生前に倒せ", "爆発から離れろ", "背後を狙え", "奇襲に備えろ", "周囲の兵を強化", ...parts.slice(1).map((x) => x + "を予告中に破壊")][j] : "？？？"}</p>`).join("")}</details>
- <button onclick="journalPage(0,-1,-1,'town')">♜ 戦績・実績</button><details><summary>実績</summary>${[
-   ["千人斬り", total >= 1000],
-   ["百連撃", save.record >= 100],
-   ["王殺し", save.open[2]],
-   ["試練突破", save.challenges.slice(3).some((x) => x.wins)],
- ]
-   .map(([v, b]) => `<p>${b ? "◆" : "◇"} ${v}</p>`)
-   .join("")}</details>
+ <button onclick="journalPage(0,-1,-1,'town')">♜ 戦績</button>
+ ${trophyButton("town")}
  <details><summary>月蝕の記憶</summary>${stories.map(([ok, v], j) => `<p>${ok ? v : bosses[[0, 1, 3, 4, 2][j]] + "撃破で解放"}</p>`).join("")}</details><button data-nav="home">戻る</button></section>`,
   );
 }
@@ -2830,28 +2881,119 @@ function drawAltar() {
   g.restore();
 }
 
+    // Only the playable sovereign uses this state. Enemy bosses use boss.js.
+let judgment;
+function resetJudgment() {
+  judgment = { drainAt: 1, charge: 0, casts: 0, flames: [] };
+}
+function drainSovereign() {
+  if (t < judgment.drainAt) return;
+  const seconds = Math.floor(t) - judgment.drainAt + 1;
+  judgment.drainAt += seconds;
+  if (p.hp > 1) p.hp = Math.max(1, p.hp - seconds);
+}
+const judgmentForms = [
+  { interval: 2.4, count: 3, radius: 75, power: 45 },
+  { interval: 1.5, count: 5, radius: 95, power: 50 },
+  { interval: 0.9, count: 7, radius: 115, power: 65 },
+];
+function castJudgment(form) {
+  const priority = (e) => e.b ? 2 : e.elite ? 1 : 0;
+  const targets = nearby(p, 350).sort(
+    (a, b) => priority(b) - priority(a) || dist(a) - dist(b),
+  );
+  if (!targets.length) return;
+  judgment.charge = 0;
+  judgment.casts++;
+  for (let i = 0; i < form.count; i++) {
+    const target = targets[i % targets.length];
+    judgment.flames.push({
+      target, x: target.x, y: target.y, at: t + 0.3 + i * 0.12,
+      radius: form.radius, power: form.power + 5 * L[0],
+      side: i % 2 ? -1 : 1,
+    });
+  }
+  cue("thunder", 0.26, 0.75, 0.1, "judgment");
+}
+function tickJudgment(dt) {
+  const form = judgmentForms[ascended ? 2 : awake ? 1 : 0];
+  judgment.charge = Math.min(1, judgment.charge + dt / form.interval);
+  if (judgment.charge >= 1) castJudgment(form);
+  for (const f of judgment.flames) {
+    // Finish the strike at the last known position if its target dies.
+    if (f.target.hp > 0) {
+      f.x = f.target.x;
+      f.y = f.target.y;
+    }
+    if (t < f.at) continue;
+    area(f, f.radius, f.power, "#ff6824", true);
+    burst(f, "#ffaf45", reduced || detail === 1 ? 3 : 14);
+  }
+  if (judgment.flames.length)
+    judgment.flames = judgment.flames.filter((f) => f.at > t);
+}
+function drawJudgment() {
+  const simple = reduced || detail === 1;
+  for (const f of judgment.flames) {
+    const fall = (f.at - t) / 0.3;
+    if (fall > 1) continue;
+    g.save();
+    g.translate(f.x, f.y);
+    const r = f.radius * 0.4;
+    ring(0, 0, r, "#46127680");
+    if (simple) ring(0, 0, r, "#f4c879", false);
+    else seal(0, 0, r, "#f4c879", t * 3);
+    g.translate(f.side * 62 * fall, -180 * fall);
+    g.rotate(f.side * 0.33);
+    if (!simple) {
+      glow(0, 0, r, "#bc48ff");
+      for (let i = 5; i > 0; i--)
+        ring(0, -i * 10, 15 - 2 * i, i > 2 ? "#381052ce" : "#ad41efdc");
+    }
+    ring(0, 0, r * 0.35, "#ff602e");
+    ring(0, 0, r * 0.2, "#fff3a3");
+    g.restore();
+  }
+}
+function drawSovereignHUD() {
+  box(6, 76, 130, 18, "#090c18ca");
+  text("冥王の代償 −1/秒", 71, 89, 11, "#ffa397");
+  box(6, 225, 108, 32, "#090c18c9");
+  text("冥王の裁き", 60, 241, 12, "#e1b2ff");
+  bar(12, 248, 96, 4, judgment.charge, "#cd82ff");
+}
+
     // Partner preferences persist per leader. All combat counters reset at sortie.
-const supports = ["黒羽一閃", "迅雷斬", "疫炎弾"];
+const supports = ["黒羽一閃", "迅雷斬"];
 const aidText = [
   "敵の列を水刃で貫く",
   "青い雷で最大4体を貫く",
-  "魔炎で周囲に疫病を付与",
 ];
-const links = ["", "双極月蝕", "蒼炎月蝕", "雷獄葬炎"];
+const links = ["", "双極月蝕"];
 const linkGoal = 5;
 let ally = null;
-function canPair(n) {
-  return Number.isInteger(n) && n !== id && !!save.open[n];
+function canPair(n, leader = id) {
+  return ((leader === 0 && n === 1) || (leader === 1 && n === 0)) &&
+    !!save.open[leader] && !!save.open[n];
+}
+// Migrate preferences only. Historical records still refer to all three heroes.
+save.partners = names.map((_, i) => {
+  const n = save.partners?.[i];
+  return canPair(n, i) ? n : -1;
+});
+function hasPartnerChoice() {
+  return names.some((_, n) => canPair(n));
 }
 function partnerButton() {
   if (!save.open[id]) return "";
+  if (id === 2) return `<small class="sovereign">♛ 孤高の冥王　単独出撃専用<br>冥王の裁き　魔炎が自動で降り注ぐ<br>冥王の代償　毎秒HP−1（残り1で停止）</small>`;
   const n = save.partners[id];
-  return names.some((_, j) => canPair(j))
+  return hasPartnerChoice()
     ? `<button class="pair" onclick="choosePartner()">相棒　${canPair(n) ? names[n] : "単独出撃"}　›</button>`
-    : "<small>ボスを撃破すると相棒を選べます</small>";
+    : "<small>アイン・ウォルフ撃破で相棒を解放</small>";
 }
 function choosePartner() {
-  if (mode !== "select" || !save.open[id]) return;
+  if (mode !== "select" || !hasPartnerChoice()) return;
   const options = names
     .map((name, n) =>
       canPair(n)
@@ -2867,7 +3009,7 @@ function choosePartner() {
 }
 menu.addEventListener("click", (event) => {
   const button = event.target.closest("[data-ally]");
-  if (mode !== "partners" || !button) return;
+  if (mode !== "partners" || !hasPartnerChoice() || !button) return;
   const n = Number(button.dataset.ally);
   if (n !== -1 && !canPair(n)) return;
   save.partners[id] = n;
@@ -2929,12 +3071,8 @@ function aid(dt) {
         hit(e, power);
       }
     }
-  } else if (n === 1) chain(target, power, 4, a);
-  else {
-    effect(a, "#ff853f", 0, target);
-    area(target, 74, power, "#ff6f35", true);
-  }
-  cue(["tide", "steel", "thunder"][n], 0.17, 1.35, 0, "support");
+  } else chain(target, power, 4, a);
+  cue(["tide", "steel"][n], 0.17, 1.35, 0, "support");
   a.casts++;
   if (a.charge < linkGoal && ++a.charge === linkGoal) {
     effect(a, "#ffd780", 32, null, "連携準備完了");
@@ -2953,9 +3091,9 @@ function linkedFinish(boost) {
   // Preserve the leader's normal finisher, including its elemental effects.
   const radius = ascended ? 530 : 450;
   const bonus = (id === 0 ? 291 : 290) * boost * (ascended ? 1 : 0.5);
-  area(p, radius, bonus, colors[a.n], a.n === 2);
+  area(p, radius, bonus, colors[a.n]);
   burst(a, colors[a.n], 36);
-  cue(["tide", "thunder", "kick"][a.n], 0.47, 0.92, 0.24, "link");
+  cue(["tide", "thunder"][a.n], 0.47, 0.92, 0.24, "link");
 }
 function partnerStatus() {
   return ally
@@ -3004,11 +3142,11 @@ function drawLink() {
     g.rotate(Math.PI / 3);
     g.beginPath();
     if (n === 0) g.arc(0, 0, r, cut, cut + 0.92);
-    else if (n === 1) {
+    else {
       g.moveTo(0, 0);
       for (let k = 1; k <= 10; k++)
         g.lineTo((r * k) / 10, Math.sin(k * 5 + j) * 13);
-    } else glow(r, 0, 50, "#ff651fcc");
+    }
     g.strokeStyle = colors[n];
     g.lineWidth = 3;
     g.stroke();
@@ -3043,16 +3181,16 @@ const medals = ["銅", "銀", "金", "伝説"],
 const cleared = ["初クリア", (r) => r.win],
   blood = ["血月クリア", (r) => r.win && r.m === 1],
   dark = ["冥月クリア", (r) => r.win && r.m === 2];
-const survive = (s) => [s / 60 + "分生存", (r) => r.time >= s * 1000];
+const survive = (s) => [s / 60 + "分生存", (r) => r.time >= s * 1000, "time"];
 const badgeRules = [
-  [cleared, ["1戦で1,000体撃破", (r) => r.kills >= 1000], blood, dark],
-  [2, 3, 5, 10].map((n) => ["第" + n + "層到達", (r) => r.floor >= n]),
+  [cleared, ["1戦で1,000体撃破", (r) => r.kills >= 1000, "kills"], blood, dark],
+  [2, 3, 5, 10].map((n) => ["第" + n + "層到達", (r) => r.floor >= n, "floor"]),
   [
-    ["ボス2体撃破", (r) => r.boss >= 2],
+    ["ボス2体撃破", (r) => r.boss >= 2, "boss"],
     ["全撃破", (r) => r.win],
     ...[90, 45].map((n) => [
       n + "秒以内に全撃破",
-      (r) => r.win && r.time <= n * 1000,
+      (r) => r.win && r.time <= n * 1000, "fast",
     ]),
   ],
   [survive(120), cleared, blood, dark],
@@ -3164,11 +3302,11 @@ function finishJournal(win) {
     if (!journal.badges[key] && test(r)) {
       journal.badges[key] = meta;
       save.gold += prizes[i];
-      news.push("✦ " + medals[i] + "・" + label + "　◆ +" + prizes[i]);
+      news.push(`${badgeName(r.k, i)}　◆ +${prizes[i]}<br>${label}`);
     }
   });
   return (
-    (news.length ? '<div class="award">' + news.join("<br>") + "</div>" : "") +
+    (news.length ? '<div class="award">🏆 トロフィー獲得<br>' + news.join("<br>") + "</div>" : "") +
     (changes.length
       ? `<details class="records"><summary>NEW RECORD　${changes.length}件 ｜ ${changes[0]}</summary><small>同じ戦場・難易度・主人公での記録<br>${changes.join("<br>")}</small></details>`
       : "") +
@@ -3231,7 +3369,6 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
         : `<p>${label}　—${total}</p>`;
     })
     .join("");
-  const count = Object.keys(journal.badges).length;
   const go = (v) => `journalPage(${v},${m},${h},'${origin}')`;
   const history = journal.history.filter(
     (r) => r.k === k && (m < 0 || r.m === m) && (h < 0 || r.h === h),
@@ -3239,7 +3376,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
   screen(
     "hub",
     `<section class="hub ledger">
- <h2>♜ 戦績・実績</h2><small>全戦場のバッジ　${count} / 24</small><progress value="${count}" max="24"></progress>
+ <h2>♜ 戦績</h2>
  <div class="pages"><button aria-label="前の戦場" onclick="${go((k + 5) % 6)}">‹</button><b>${modes[k]}</b><button aria-label="次の戦場" onclick="${go((k + 1) % 6)}">›</button></div>
  ${select(
    "難易度",
@@ -3252,10 +3389,96 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
  <small>次の目標　${nextGoal(k)}</small>
  <button class="gold" ${(m >= 0 && !availableMoon(m)) || (h >= 0 && !save.open[h]) ? "disabled" : ""} onclick="runKind=${k};moon=${m < 0 ? moon : m};selectHero(${h < 0 ? 0 : h})">この戦場に挑戦</button>
  <details open><summary>自己ベスト ・ 項目を押して詳細</summary>${rows}${previousScores(k, m, h)}</details>
- <details open><summary>バッジ ・ 全主人公共通</summary>${badgeRules[k].map(([label], i) => `<p>${journal.badges[k + "/" + i] ? "◆" : "◇"} ${medals[i]}　${label}　＋${prizes[i]}</p>`).join("")}</details>
  <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === 1 ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
  <button ${origin === "town" ? 'onclick="town()"' : 'data-nav="home"'}>戻る</button></section>`,
   );
+  menu.scrollTop = 0;
+}
+
+const badgeNames = [
+  ["初勝利", "殲滅者", "血月制覇", "冥月制覇"],
+  ["回廊の入口", "深層探索", "深淵の旅人", "十層の覇者"],
+  ["双撃", "王たちの黄昏", "疾風", "神速"],
+  ["傷を抱えて", "不屈の魂", "血月の忍耐", "冥月の忍耐"],
+  ["静かな闘志", "眠れる力", "血月の静寂", "冥月の静寂"],
+  ["紙一重", "死線の舞", "無傷の勝利", "冥月の奇跡"],
+];
+const badgeName = (k, i) => medals[i] + "・" + badgeNames[k][i];
+
+function commonTrophies() {
+  const kills = save.training.reduce((sum, hero) => sum + hero.xp, 0);
+  return [
+    { name: "千人斬り", goal: "累計1,000体撃破", won: kills >= 1000,
+      record: "累計 " + kills.toLocaleString("ja-JP") + "体" },
+    { name: "百連撃", goal: "100コンボ達成", won: save.record >= 100,
+      record: "最高 " + save.record + "コンボ" },
+    { name: "王殺し", goal: "モルグランを倒す", won: save.open[2] },
+    { name: "試練突破", goal: "呪いを1種類クリア",
+      won: save.challenges.slice(3).some((x) => x.wins) },
+  ];
+}
+
+const wonCount = (items) => items.filter((item) => item.won).length;
+function trophyCount() {
+  const common = commonTrophies();
+  let won = wonCount(common), total = common.length;
+  badgeRules.forEach((rules, k) => {
+    total += rules.length;
+    won += rules.filter((_, i) => journal.badges[k + "/" + i]).length;
+  });
+  return { won, total };
+}
+function trophyButton(origin) {
+  const { won, total } = trophyCount();
+  return `<button onclick="trophyPage('${origin}')">🏆 トロフィー ${won}/${total}</button>`;
+}
+
+function trophyRecord(metric, best) {
+  const v = best[metric]?.v || 0;
+  switch (metric) {
+    case "fast": return v ? "最速 " + v / 1000 + "秒" : "未クリア";
+    case "time": return "最長 " + valueText(metric, v);
+    case "floor": return v ? "最高 第" + v + "層" : "未到達";
+    case "boss":
+    case "kills": return "最高 " + valueText(metric, v) + "体";
+    default: return "";
+  }
+}
+
+function trophyGroup(title, items) {
+  const cards = items.map(({ name, goal, won, record, prize, meta }) =>
+    `<article class="${won ? "won" : ""}">
+      <b><span aria-label="${won ? "獲得済み" : "未獲得"}">${won ? "🏆" : "◇"}</span> ${name}</b>
+      <div>${goal}</div>
+      ${record ? `<div class="personal">${record}</div>` : ""}
+      ${prize ? `<div class="prize">◆ ${prize} ${won ? "獲得済み" : "金貨"}</div>` : ""}
+      ${meta?.date ? `<details><summary>達成記録</summary>${who(meta)}</details>` : ""}
+    </article>`
+  );
+  return `<h3>${title}<span>${wonCount(items)} / ${items.length}</span></h3>
+    <div class="trophy-grid">${cards.join("")}</div>`;
+}
+function trophyPage(origin = "title") {
+  const { won, total } = trophyCount();
+  const groups = badgeRules.map((rules, k) => {
+    const { best } = combineRecords(k, -1, -1);
+    return trophyGroup(modes[k], rules.map(([goal, , metric], i) => {
+      const meta = journal.badges[k + "/" + i];
+      return { name: badgeName(k, i), goal, won: !!meta, meta,
+        prize: prizes[i], record: trophyRecord(metric, best) };
+    }));
+  });
+  screen("hub", `<section class="hub trophies">
+    <div class="trophy-list">
+    <h2>🏆 トロフィー</h2>
+    <strong>${won} / ${total}　${Math.round(won * 100 / total)}%</strong>
+    <progress aria-label="トロフィー獲得数" value="${won}" max="${total}"></progress>
+    <small>全主人公共通 ・ 戦場の報酬は初回達成時のみ</small>
+    ${trophyGroup("共通実績", commonTrophies())}
+    ${groups.join("")}
+    </div>
+    <button ${origin === "town" ? 'onclick="town()"' : 'data-nav="home"'}>戻る</button>
+  </section>`);
   menu.scrollTop = 0;
 }
 
@@ -3265,12 +3488,12 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
       screen(
         "title",
         `<nav class="topnav" aria-label="メニュー">
-          <button onclick="journalPage()">♜ 戦績・実績</button><button onclick="town()">拠点</button>
+          <button onclick="journalPage()">♜ 戦績</button><button onclick="town()">拠点</button>
           <button onclick="routes()">戦場選択</button><button aria-label="難易度　${moons[moon].name}" onclick="moonMenu()">${moons[moon].name}　⇄</button>
         </nav>
         <div class="crest"><small>◆　月 蝕 の 残 響　◆</small><h1>RAVEN<span>SURVIVORS</span></h1></div>
         <div class="launch"><button class="gold" onclick="runKind=0;selectHero(0)">戦闘開始</button>
-        <button onclick="shop()">能力強化　｜　◆ ${save.gold}</button><small>${moonStats(moon)}</small></div>`,
+        <button onclick="shop()">能力強化　｜　◆ ${save.gold}</button>${trophyButton("title")}<small>${moonStats(moon)}</small></div>`,
       );
     }
     function selectHero(i) {
@@ -3353,6 +3576,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
         cut =
         notice =
           0;
+      if (id === 2) resetJudgment();
       summon();
       beginJournal();
       screen("run");
@@ -3443,7 +3667,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
       persist();
       screen(
         "end",
-        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">同じ戦場に再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ戻る</button>`,
+        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${id === 2 ? "<br>冥王の裁き　" + judgment.casts + "回" : partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">同じ戦場に再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ戻る</button>`,
       );
       if (menu.querySelector(".award")) {
         cue("tide", 0.55, 1.4, 0.3);
@@ -3733,7 +3957,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
     function hit(e, n) {
       if (e.hp <= 0) return;
       n *= attackFactor();
-      if (e.b) n *= [1, 0.74, 0.76][id];
+      if (e.b) n *= [1, 0.74, 0.9][id];
       if (gifts.has(3) && (e.b || e.elite)) n *= 1.4;
       if (e.exposed > t) n *= 1.5;
       if (unique.has(4) && (e.b || e.elite)) n *= 1.25;
@@ -3865,8 +4089,8 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
         effect(p, "#ff6824", 0, e);
         area(
           e,
-          (on ? 125 : r * 0.55) * (evolved ? 1.5 : 1),
-          n,
+          (on ? 125 : r * 0.55) * (evolved ? 1.5 : 1) * 1.15,
+          n * 1.2,
           "#ff6824",
           on || evolved,
         );
@@ -3904,6 +4128,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
     }
     function update(dt) {
       t += dt;
+      if (id === 2) drainSovereign();
       if (runKind !== 2) {
         tickPacts();
         siteTick(dt);
@@ -4114,17 +4339,19 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
           closest = e;
         }
       }
-      aid(dt);
+      if (id === 2) tickJudgment(dt);
+      else aid(dt);
       if (awake > 0) {
         if ((awake -= dt) <= 0) {
           awake = 0;
           spectacle(id, ascended ? grandArts[id] : ult[id], false, true);
           const boost = (ascended ? 1.75 : 1) * (gifts.has(12) ? 1.75 : 1);
+          const finisher = [97, 290, ascended ? 580 : 435][id];
           for (let j = 0; j < (id === 0 ? 3 : 1); j++)
             area(
               p,
               (ascended ? 530 : 450) - j * 55,
-              (id ? 290 : 97) * boost,
+              finisher * boost,
               colors[id],
               id === 2,
             );
@@ -5123,6 +5350,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
           text(eliteNames[e.elite], e.x, e.y - 55, 12, "#ffdf99");
           enemyBar(e, e.x - 25, e.y - 50, 50, 4, "#ff5983");
         }
+      if (id === 2) drawJudgment();
       drawOmens();
       trail();
       drawPartner();
@@ -5288,7 +5516,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
         box(0, 0, W, H, shade);
       }
       box(0, 0, W, 75, "#080712be");
-      bar(12, 12, 122, 15, p.hp / p.max, "#ad2942");
+      bar(12, 12, 122, 15, p.hp / p.max, id === 2 && p.hp <= p.max / 4 ? "#ff2338" : "#ad2942");
       text(Math.ceil(p.hp) + " / " + p.max, 73, 24, 12);
       bar(
         12,
@@ -5331,6 +5559,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
         t < dashReady ? "#ccc" : "#94f9ff",
       );
       if (moon) text("☾ " + moons[moon].name, W - 49, 166, 12, moons[moon].ink);
+      if (id === 2) drawSovereignHUD();
       if (ally) {
         const ready = ally.charge === linkGoal;
         box(6, 225, 108, 32, "#090c18c9");
@@ -5378,7 +5607,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
       }
       g.save();
       g.scale((W - 96) / W, 1);
-      let y = 94;
+      let y = id === 2 ? 112 : 94;
       for (let e of foes)
         if (e.b) {
           text(

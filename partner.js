@@ -1,25 +1,34 @@
 // Partner preferences persist per leader. All combat counters reset at sortie.
-const supports = ["黒羽一閃", "迅雷斬", "疫炎弾"];
+const supports = ["黒羽一閃", "迅雷斬"];
 const aidText = [
   "敵の列を水刃で貫く",
   "青い雷で最大4体を貫く",
-  "魔炎で周囲に疫病を付与",
 ];
-const links = ["", "双極月蝕", "蒼炎月蝕", "雷獄葬炎"];
+const links = ["", "双極月蝕"];
 const linkGoal = 5;
 let ally = null;
-function canPair(n) {
-  return Number.isInteger(n) && n !== id && !!save.open[n];
+function canPair(n, leader = id) {
+  return ((leader === 0 && n === 1) || (leader === 1 && n === 0)) &&
+    !!save.open[leader] && !!save.open[n];
+}
+// Migrate preferences only. Historical records still refer to all three heroes.
+save.partners = names.map((_, i) => {
+  const n = save.partners?.[i];
+  return canPair(n, i) ? n : -1;
+});
+function hasPartnerChoice() {
+  return names.some((_, n) => canPair(n));
 }
 function partnerButton() {
   if (!save.open[id]) return "";
+  if (id === 2) return `<small class="sovereign">♛ 孤高の冥王　単独出撃専用<br>冥王の裁き　魔炎が自動で降り注ぐ<br>冥王の代償　毎秒HP−1（残り1で停止）</small>`;
   const n = save.partners[id];
-  return names.some((_, j) => canPair(j))
+  return hasPartnerChoice()
     ? `<button class="pair" onclick="choosePartner()">相棒　${canPair(n) ? names[n] : "単独出撃"}　›</button>`
-    : "<small>ボスを撃破すると相棒を選べます</small>";
+    : "<small>アイン・ウォルフ撃破で相棒を解放</small>";
 }
 function choosePartner() {
-  if (mode !== "select" || !save.open[id]) return;
+  if (mode !== "select" || !hasPartnerChoice()) return;
   const options = names
     .map((name, n) =>
       canPair(n)
@@ -35,7 +44,7 @@ function choosePartner() {
 }
 menu.addEventListener("click", (event) => {
   const button = event.target.closest("[data-ally]");
-  if (mode !== "partners" || !button) return;
+  if (mode !== "partners" || !hasPartnerChoice() || !button) return;
   const n = Number(button.dataset.ally);
   if (n !== -1 && !canPair(n)) return;
   save.partners[id] = n;
@@ -97,12 +106,8 @@ function aid(dt) {
         hit(e, power);
       }
     }
-  } else if (n === 1) chain(target, power, 4, a);
-  else {
-    effect(a, "#ff853f", 0, target);
-    area(target, 74, power, "#ff6f35", true);
-  }
-  cue(["tide", "steel", "thunder"][n], 0.17, 1.35, 0, "support");
+  } else chain(target, power, 4, a);
+  cue(["tide", "steel"][n], 0.17, 1.35, 0, "support");
   a.casts++;
   if (a.charge < linkGoal && ++a.charge === linkGoal) {
     effect(a, "#ffd780", 32, null, "連携準備完了");
@@ -121,9 +126,9 @@ function linkedFinish(boost) {
   // Preserve the leader's normal finisher, including its elemental effects.
   const radius = ascended ? 530 : 450;
   const bonus = (id === 0 ? 291 : 290) * boost * (ascended ? 1 : 0.5);
-  area(p, radius, bonus, colors[a.n], a.n === 2);
+  area(p, radius, bonus, colors[a.n]);
   burst(a, colors[a.n], 36);
-  cue(["tide", "thunder", "kick"][a.n], 0.47, 0.92, 0.24, "link");
+  cue(["tide", "thunder"][a.n], 0.47, 0.92, 0.24, "link");
 }
 function partnerStatus() {
   return ally
@@ -172,11 +177,11 @@ function drawLink() {
     g.rotate(Math.PI / 3);
     g.beginPath();
     if (n === 0) g.arc(0, 0, r, cut, cut + 0.92);
-    else if (n === 1) {
+    else {
       g.moveTo(0, 0);
       for (let k = 1; k <= 10; k++)
         g.lineTo((r * k) / 10, Math.sin(k * 5 + j) * 13);
-    } else glow(r, 0, 50, "#ff651fcc");
+    }
     g.strokeStyle = colors[n];
     g.lineWidth = 3;
     g.stroke();

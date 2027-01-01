@@ -34,7 +34,7 @@ function measure(now){
 window.onload=()=>requestAnimationFrame(measure)
 """
 if '--pair' in sys.argv:
-    bench=bench.replace("if(i%90===0)setup()", "if(i%90===0){id=i/90;save.open.fill(true);save.partners[id]=(id+1)%3;setup();evolved=true;awakeKills=49;awakenKill();awake=.7;ally.charge=5;ally.wait=0}")
+    bench=bench.replace("if(i%90===0)setup()", "if(i%90===0){id=i/90;save.open.fill(true);save.partners[id]=1-id;setup();evolved=true;awakeKills=49;awakenKill();awake=.7;if(ally){ally.charge=5;ally.wait=0}else judgment.charge=1}")
 elif '--grand' in sys.argv:
     bench=bench.replace("if(i%90===0)setup()", "if(i%90===0){id=i/90;setup();evolved=true;awakeKills=49;awakenKill();awake=.7}")
 elif '--ult' in sys.argv:
