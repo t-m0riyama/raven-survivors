@@ -236,7 +236,7 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
  <details open><summary>自己ベスト ・ 項目を押して詳細</summary>${rows}${previousScores(k, m, h)}</details>
  <details open><summary>バッジ ・ 全主人公共通</summary>${badgeRules[k].map(([label], i) => `<p>${journal.badges[k + "/" + i] ? "◆" : "◇"} ${medals[i]}　${label}　＋${prizes[i]}</p>`).join("")}</details>
  <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === 1 ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
- <button onclick="${origin === "town" ? "town()" : "title()"}">戻る</button></section>`,
+ <button ${origin === "town" ? 'onclick="town()"' : 'data-nav="home"'}>戻る</button></section>`,
   );
   menu.scrollTop = 0;
 }
