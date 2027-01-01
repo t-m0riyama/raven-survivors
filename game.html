@@ -18,6 +18,13 @@
       font-family: Georgia, "Hiragino Mincho ProN", serif;
       overflow: hidden;
     }
+    #insets {
+      position: fixed;
+      visibility: hidden;
+      pointer-events: none;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+        env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
     canvas,
     main {
       position: fixed;
@@ -611,6 +618,7 @@
     /*UI*/
   </style>
   <canvas></canvas>
+  <i id="insets" aria-hidden="true"></i>
   <main></main>
   <nav id="command" hidden aria-label="軍団の陣形">
     <button data-formation="0">◉ 円陣</button>
@@ -686,9 +694,24 @@
         sound: true,
       },
       audio;
+    // null follows the operating system. Volumes are steps: off, low, mid, high.
+    const defaultSettings = {
+      bgm: 2,
+      sfx: 2,
+      shake: null,
+      numbers: true,
+      large: false,
+    };
     try {
       Object.assign(save, JSON.parse(localStorage.ravenSurvivors));
     } catch {}
+    save.settings = { ...defaultSettings, ...save.settings };
+    for (const [key, value] of Object.entries(save.settings)) {
+      const valid = ["bgm", "sfx"].includes(key)
+        ? [0, 1, 2, 3].includes(value)
+        : typeof value === "boolean" || value === defaultSettings[key];
+      if (!valid) save.settings[key] = defaultSettings[key];
+    }
     function persist() {
       try {
         localStorage.ravenSurvivors = JSON.stringify(save);
@@ -698,7 +721,7 @@
     const samples = {},
       voices = new Set(),
       recent = new Map();
-    let bus;
+    let bus, effectsGain;
     function unlockSound() {
       if (!save.sound || !window.AudioContext) return;
       if (!audio) {
@@ -706,7 +729,9 @@
         bus = audio.createDynamicsCompressor();
         bus.threshold.value = -14;
         bus.ratio.value = 5;
-        bus.connect(audio.destination);
+        effectsGain = audio.createGain();
+        bus.connect(effectsGain).connect(audio.destination);
+        applyVolume();
         for (const [key, url] of Object.entries("SOUND_DATA")) {
           const raw = atob(url.split(",")[1]);
           const bytes = Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
@@ -716,7 +741,17 @@
             .catch(console.warn);
         }
       }
-      if (audio.state === "suspended") audio.resume().catch(() => {});
+      wakeAudio();
+    }
+    // iOS reports "interrupted" after a call, besides the usual "suspended".
+    function wakeAudio() {
+      if (audio && audio.state !== "running") audio.resume().catch(() => {});
+    }
+    function applyVolume() {
+      // Keep the music out of the AudioContext: routed through it, iOS Safari
+      // never restarts the music after the app has been in the background.
+      music.volume = 0.32 * volumeSteps[save.settings.bgm];
+      if (audio) effectsGain.gain.value = volumeSteps[save.settings.sfx];
     }
     document.addEventListener("pointerdown", unlockSound, { passive: true });
     function cue(
@@ -788,6 +823,9 @@
       swings,
       stage;
     const mobile = matchMedia("(pointer:coarse)").matches;
+    // W, H and S describe the battlefield and affect spawning. Never derive them
+    // from the HUD: U and hud are for display only.
+    let U, hud;
     let detail = mobile ? 1.35 : 2,
       intervals = [],
       mapAt = -1,
@@ -817,6 +855,14 @@
       c.width = innerWidth * d;
       c.height = innerHeight * d;
       g.setTransform(S * d, 0, 0, S * d, 0, 0);
+      U = Math.min(innerWidth / 390, innerHeight / 390, 1.45);
+      const inset = getComputedStyle($("#insets"));
+      const [top, right, bottom, left] = ["Top", "Right", "Bottom", "Left"].map(
+        (k) => (parseFloat(inset["padding" + k]) || 0) / U,
+      );
+      const w = innerWidth / U - left - right,
+        h = innerHeight / U - top - bottom;
+      hud = { x: left, y: top, w, h, d, bottom, compact: h < 480, wide: w > 540 };
     }
     onresize = resize;
     resize();
@@ -831,7 +877,9 @@
     music.loop = true;
     music.volume = 0.32;
     function syncMusic() {
-      if (mode === "run" && save.sound) music.play().catch(() => {});
+      const playing = mode === "run" && save.sound;
+      if (playing) wakeAudio();
+      if (playing && save.settings.bgm) music.play().catch(() => {});
       else music.pause();
     }
     function syncSoundButton() {
@@ -839,8 +887,48 @@
       button.textContent = save.sound ? "音ON" : "音OFF";
       button.setAttribute("aria-pressed", String(save.sound));
     }
+    // Choices interrupt the fight, so a tap meant for moving or dodging may land
+    // on a card. Ignore real input briefly; scripted clicks still pass.
+    const choiceModes = ["up", "pact", "merchant", "blessing", "absorb", "reinforce"];
+    let openedAt = 0,
+      resumeAt = 0;
+    let pressedAt = 0;
+    document.addEventListener(
+      "pointerdown",
+      () => (pressedAt = performance.now()),
+      true,
+    );
+    const settling = (since = performance.now()) =>
+      choiceModes.includes(mode) && since - openedAt < 250;
+    menu.addEventListener(
+      "click",
+      (event) => {
+        // A tap counts from when the finger went down; keyboard clicks have detail 0.
+        if (!event.isTrusted || !settling(event.detail ? pressedAt : undefined))
+          return;
+        event.stopImmediatePropagation();
+        event.preventDefault();
+      },
+      true,
+    );
+    // Back to the fight after a choice, with a moment to put the finger down.
+    function rejoin(seconds = 0.8) {
+      graceUntil = Math.max(graceUntil, t + seconds);
+      screen("run");
+    }
+    // Unpausing must not grant protection, or pausing repeatedly would.
+    // Hold the clock instead.
+    function resume() {
+      if (mode !== "pause") return;
+      screen("run");
+      resumeAt = performance.now() + 600;
+    }
     function screen(m, html = "") {
       mode = m;
+      // Space dodges: never leave a button focused for it to press as well.
+      if (m === "run") document.activeElement?.blur();
+      openedAt = performance.now();
+      resumeAt = 0;
       $("#command").hidden = m !== "run" || !war;
       if (!save.sound || ["pause", "title", "select"].includes(m)) silence();
       if (m === "end") silence();
@@ -916,7 +1004,7 @@
           })
           .join(
             "",
-          )}<button onclick="refund()">全額返却してリセット</button><button data-nav="home">タイトルへ戻る</button></section>`,
+          )}<button onclick="confirmRefund()" ${spentGold() ? "" : "disabled"}>全額返却してリセット</button><button data-nav="home">タイトルへ戻る</button></section>`,
       );
     }
     function buy(i) {
@@ -925,14 +1013,48 @@
       save.gold -= price(i);
       save.perks[i]++;
       persist();
-      shop();
+      refresh(shop);
       cue("steel", 0.3, 1.35);
+    }
+    // refresh() keeps the focus, so a held Enter would go on buying.
+    menu.addEventListener("keydown", (event) => {
+      if (event.repeat && event.code.endsWith("Enter")) event.preventDefault();
+    });
+    // Redraw a list in place: keep the scroll position, opened sections and focus.
+    function refresh(render) {
+      const scroll = menu.scrollTop,
+        open = [...menu.querySelectorAll("details")].map((d) => d.open),
+        buttons = () => [...menu.querySelectorAll("button")],
+        at = buttons().indexOf(document.activeElement);
+      render();
+      menu.querySelectorAll("details").forEach((d, i) => (d.open = !!open[i]));
+      menu.scrollTop = scroll;
+      if (at < 0) return;
+      // The pressed button may have just been disabled: move to a neighbour.
+      const list = buttons();
+      [...list.slice(at), ...list.slice(0, at).reverse()]
+        .find((b) => !b.disabled)
+        ?.focus({ preventScroll: true });
+    }
+    const spentGold = () =>
+      save.perks.reduce((sum, n, i) => {
+        for (let j = 0; j < n; j++) sum += price(i, j);
+        return sum;
+      }, 0);
+    function confirmRefund() {
+      const scroll = menu.scrollTop;
+      screen(
+        "shop",
+        `<section class="shop"><h2>強化をリセット</h2><small>購入した能力強化をすべて外し、◆ ${spentGold()} 枚を返却します。</small><button data-keep>やめる</button><button onclick="refund()">◆ ${spentGold()} 枚を返却する</button></section>`,
+      );
+      menu.querySelector("[data-keep]").onclick = () => {
+        shop();
+        menu.scrollTop = scroll;
+      };
     }
     function refund() {
       if (mode !== "shop") return;
-      save.perks.forEach((n, i) => {
-        for (let j = 0; j < n; j++) save.gold += price(i, j);
-      });
+      save.gold += spentGold();
       save.perks.fill(0);
       persist();
       shop();
@@ -955,6 +1077,7 @@
     /*TALENT*/
     /*RUNS*/
     /*TEMPO*/
+    /*SETTINGS*/
     /*WAR*/
     /*ARMY*/
     /*WARART*/
@@ -967,7 +1090,17 @@
     /*SOULS*/
     /*SOULART*/
     /*RECORDS*/
+    applyVolume();
+    // Where "back" on the hero screen leads, and who is shown there first.
+    let origin = "title";
+    const lastHero = () => (save.open[save.hero] ? save.hero : 0);
+    function prepare(kind, from) {
+      runKind = kind;
+      origin = from;
+      selectHero(lastHero());
+    }
     function title() {
+      origin = "title";
       war = null;
       persist();
       id = 0;
@@ -978,15 +1111,15 @@
           <button onclick="routes()">戦場選択</button><button aria-label="難易度　${moons[moon].name}" onclick="moonMenu()">${moons[moon].name}　⇄</button>
         </nav>
         <div class="crest"><small>◆　月 蝕 の 残 響　◆</small><h1>RAVEN<span>SURVIVORS</span></h1></div>
-        <div class="launch"><button class="gold" onclick="runKind=0;selectHero(0)">戦闘開始</button>
-        <button onclick="shop()">能力強化　｜　◆ ${save.gold}</button>${trophyButton("title")}<small>${moonStats(moon)}</small></div>`,
+        <div class="launch"><button class="gold" onclick="prepare(0,'title')">戦闘開始</button>
+        <button onclick="shop()">能力強化　｜　◆ ${save.gold}</button><div class="pairrow">${trophyButton("title")}<button onclick="settingsPage()">⚙ 設定</button></div><small>${moonStats(moon)}</small></div>`,
       );
     }
     function selectHero(i) {
       id = (i + 3) % 3;
       screen(
         "select",
-        `<small>☾ ${moons[moon].name}　／　CHOOSE YOUR HUNTER</small><h2>${names[id]}</h2><div><button data-nav="prev">‹</button><img style="vertical-align:middle;height:min(40vh,68vw);" src="${I[art[id]].src}"><button data-nav="next">›</button></div><small>${["剣 → 水飛沫を纏う刀", "レイピア → 雷光のレイピア", "魔炎 → 大魔炎と疫病"][id]}　／　${wake[id]}</small>${runKind===WAR?`<small>⚑ ${banners[id]}　／　${orders[id]}<br>北へ進軍し、砦2つと冥王城を制圧せよ</small>`:""}${partnerButton()}${soulButton()}<button class="gold" ${save.open[id] ? 'onclick="start()"' : "disabled"}>${save.open[id] ? "出 撃" : names[id] + "撃破で解放"}</button><small>ドラッグで移動・フリックかSpaceで回避<br>覚醒中に${ascendGoal}体撃破で真覚醒（＋6秒）<br>${runKind ? modes[runKind] : "5分後に現れるモルグランを倒せ"}</small><div>${save.open[id] ? '<button onclick="armory()">装備変更</button><button onclick="training()">育成</button>' : ""}<button data-nav="home">戻る</button></div>`,
+        `<small>☾ ${moons[moon].name}　／　CHOOSE YOUR HUNTER</small><h2>${names[id]}</h2><div><button data-nav="prev">‹</button><img style="vertical-align:middle;height:min(40vh,68vw);" src="${I[art[id]].src}"><button data-nav="next">›</button></div><small>${["剣 → 水飛沫を纏う刀", "レイピア → 雷光のレイピア", "魔炎 → 大魔炎と疫病"][id]}　／　${wake[id]}</small>${runKind===WAR?`<small>⚑ ${banners[id]}　／　${orders[id]}<br>北へ進軍し、砦2つと冥王城を制圧せよ</small>`:""}${partnerButton()}${soulButton()}<button class="gold" ${save.open[id] ? 'onclick="start()"' : "disabled"}>${save.open[id] ? "出 撃" : names[id] + "撃破で解放"}</button><small class="how">ドラッグで移動・フリックか2本目の指で回避（PCはSpace）<br>覚醒中に${ascendGoal}体撃破で真覚醒（＋6秒）<br>${runKind ? modes[runKind] : "5分後に現れるモルグランを倒せ"}</small><div>${save.open[id] ? '<button onclick="armory()">装備変更</button><button onclick="training()">育成</button>' : ""}<button class="quiet" ${origin === "routes" ? 'onclick="routes()"' : 'data-nav="home"'}>戻る</button></div>`,
       );
     }
     const ascendGoal = 50;
@@ -1009,6 +1142,8 @@
     }
     function start() {
       if(runKind===WAR&&!warUnlocked())return routes();
+      save.hero = id;
+      persist();
       resetTempo();
       resetPacts();
       resetCombat();
@@ -1068,10 +1203,13 @@
       summon();
       resetWar();
       beginJournal();
+      resetGuide();
       screen("run");
     }
     function pauseGame() {
-      if (mode === "run")
+      if (mode === "run") pauseScreen();
+    }
+    function pauseScreen() {
         screen(
           "pause",
           "<h2>一時停止</h2><small>" +
@@ -1085,8 +1223,14 @@
             pactSummary(true) +
             "</small>" +
             (war?warBrief():"") + soulSummary(true) + pauseHistory() +
-            '<button onclick="screen(\'run\')">再開</button><button data-nav="home">タイトルへ戻る</button>',
+            '<button onclick="resume()">再開</button><button onclick="settingsPage()">⚙ 設定</button><button class="quiet" onclick="confirmQuit()">タイトルへ戻る</button>',
         );
+    }
+    function confirmQuit() {
+      screen(
+        "pause",
+        `<h2>戦闘を中断しますか？</h2><small>この戦闘は戦歴に残りません。<br>獲得した金貨と装備は残ります。${runKind === 1 ? "<br>突破済みの最高到達層も残ります。" : ""}</small><button data-back onclick="resume()">戦闘に戻る</button><button class="quiet" data-nav="home">中断してタイトルへ</button>`,
+      );
     }
     $("#pause").onclick = pauseGame;
     onblur = pauseGame;
@@ -1095,10 +1239,24 @@
     };
     onkeydown = (e) => {
       keys[e.code] = 1;
-      if(!e.repeat && /^Digit[123]$/.test(e.code))formation(+e.code.at(-1)-1);
+      const digit = !e.repeat && /^Digit([1-3])$/.exec(e.code)?.[1];
+      if (digit) {
+        // One press does one thing: pick a card, or change the formation.
+        if (mode === "run") formation(digit - 1);
+        else if (choiceModes.includes(mode) && !settling())
+          menu.querySelectorAll(".card, [data-cost]")[digit - 1]?.click();
+      }
       if (e.code === "Space" && !e.repeat) dash(p?.vx, p?.vy);
-      if (e.code === "Escape") pauseGame();
+      if (e.code === "Escape" && !e.repeat) {
+        if (mode === "pause")
+          menu.querySelector("[data-back]") ? pauseScreen() : resume();
+        else pauseGame();
+      }
     };
+    // Space dodges. A button left focused would be pressed by it as well.
+    document.addEventListener("click", () => {
+      if (mode === "run") document.activeElement?.blur();
+    });
     onkeyup = (e) => (keys[e.code] = 0);
     c.onpointerdown = (e) => {
       if (!stick) {
@@ -1111,6 +1269,9 @@
           u: 0,
           v: 0,
         };
+      } else if (e.pointerId !== stick.i) {
+        // A second finger dodges at once; the first keeps steering.
+        dash(stick.u, stick.v);
       }
     };
     c.onpointermove = (e) => {
@@ -1183,6 +1344,33 @@
           L[i] < (i ? 5 : 8),
       );
     }
+    // Passive skills add a fixed amount per level: show the total before and after.
+    const gains = {
+      7: ["全攻撃 +", 15, "%"],
+      8: ["攻撃頻度 +", 12, "%"],
+      9: ["移動速度 +", 10, "%"],
+      11: ["被ダメージ −", 1, ""],
+      12: ["回収距離 +", 25, ""],
+      13: ["蓄積速度 +", 20, "%"],
+      14: ["覚醒 +", 2, "秒"],
+    };
+    function gainText(i) {
+      if (!gains[i]) return "";
+      const [name, step, unit] = gains[i],
+        sign = name.at(-1);
+      return (
+        name + step * L[i] + unit + " → " + sign + step * (L[i] + 1) + unit
+      );
+    }
+    function upgradeTag(i) {
+      if (i < 0) return "";
+      const evolving =
+        !evolved && (i ? i === required[id] && L[i] < 2 : L[0] < 6);
+      return (
+        (L[i] ? "" : '<i class="tag">NEW</i>') +
+        (evolving ? '<i class="tag evolve">進化</i>' : "")
+      );
+    }
     function upgrade() {
       xp -= 5 + lv * 2;
       lv++;
@@ -1209,7 +1397,7 @@
             " " +
             L[req] +
             "/2") +
-        "</small>";
+        '</small><div class="cards">';
       for (let j = 0; j < count; j++) {
         const force =
           j === 0 &&
@@ -1222,8 +1410,9 @@
             : req
           : (pool[Math.floor(Math.random() * pool.length)] ?? -1);
         if (i >= 0) pool.splice(pool.indexOf(i), 1);
-        html += `<button class="card" onclick="choose(${i})">✦　${i < 0 ? (noHeal() ? "金貨＋5" : "回復") : (items[i] || weaponName()) + "　Lv." + (L[i] + 1)}<small>${i < 0 && noHeal() ? "戦闘報酬" : i === 10 ? (noHeal() ? "最大HP +" : "最大HPと現在HP +") + hpGain() : desc[i] || "HP +40"}</small></button>`;
+        html += `<button class="card" onclick="choose(${i})">✦　${i < 0 ? (noHeal() ? "金貨＋5" : "回復") : (items[i] || weaponName()) + "　Lv." + (L[i] + 1)}${upgradeTag(i)}<small>${i < 0 && noHeal() ? "戦闘報酬" : i === 10 ? (noHeal() ? "最大HP +" : "最大HPと現在HP +") + hpGain() : gainText(i) || desc[i] || "HP +40"}</small></button>`;
       }
+      html += "</div>";
       screen("up", html);
       cue("steel", 0.34, 1.6, 0, "level");
       cue("tide", 0.21, 1.23, 0.04, "level-air");
@@ -1278,7 +1467,8 @@
     function choose(i) {
       if (mode !== "up" || !choices().includes(i)) return;
       applyReward(i);
-      screen("run");
+      // Level-ups come every few seconds: keep their protection short.
+      rejoin(0.3);
     }
     function loot(tier, final = false, goldReward = [10, 25, 50, 100][tier]) {
       const list = [],
@@ -1497,7 +1687,7 @@
       }
     }
     function hurt(n, source) {
-      if (dodge() || inv > 0) return;
+      if (dodge() || inv > 0 || t < graceUntil) return;
       if (t >= guardAt) {
         guardAt = t + 15;
         effect(p, "#ffe183", 45, null, "鉄壁");
@@ -1625,6 +1815,7 @@
     function update(dt) {
       t += dt;
       tickCorruption(dt);
+      guideTick();
       if (id === 2) drainSovereign();
       if (!war && runKind !== 2) {
         tickPacts();
@@ -1817,7 +2008,7 @@
               a,
             ),
           );
-        if (!(e.warn > 0) && d < (e.b ? 32 : 18) && inv <= 0) {
+        if (!(e.warn > 0) && d < (e.b ? 32 : 18) && inv <= 0 && t >= graceUntil) {
           e.strike = t;
           effect(e, "#ff4e4e", 35, p, "", 1);
           hurt(e.b ? 19 : mobDamage(e.dash > 0 ? 11 : 6), e);
@@ -2037,7 +2228,21 @@
       g.fillRect(x, y, w, h);
     }
     const labelCache = new Map();
+    const hudScale = () =>
+      (save.settings.large ? 1.15 : 1) * Math.max(1, Math.min(1.28, 1 / U));
+    // HUD text. Long labels are squeezed into max instead of overflowing.
+    function hudText(s, x, y, size, col, max) {
+      // A short screen (Safari's toolbar leaves about 310px in landscape) makes
+      // U small; enlarge the text to stay near 12 real pixels.
+      size = Math.max(12, size) * hudScale();
+      g.font = "bold " + size + "px serif";
+      g.textAlign = "center";
+      g.fillStyle = col;
+      g.fillText(s, x, y, max);
+    }
+    // Battlefield text. Small ornaments may shrink, readable labels may not.
     function text(s, x, y, size = 14, col = "white") {
+      if (size > 10) size = Math.max(size, 12 / S);
       if (typeof s === "number" || eliteNames.includes(s)) {
         const key = [s, size, col].join("/");
         let tile = labelCache.get(key);
@@ -2187,6 +2392,36 @@
     function drawBanner(y) {
       const { hero, label, hostile, finish } = banner;
       const tint = hostile ? "#ff694a" : colors[hero];
+      const kind =
+        banner.partner !== undefined
+          ? banner.grand
+            ? "✦ 真・連携奥義 ✦"
+            : "✦ 連携奥義 ✦"
+          : hostile
+            ? warBossName(hero)
+            : banner.grand
+              ? finish
+                ? "✦　真奥義　✦"
+                : "✦　真覚醒　✦"
+              : finish
+                ? "◆　奥　義　◆"
+                : "◆　覚　醒　◆";
+      if (hud.compact) {
+        // A thin strip above the hero; the tall banner would cover the fight.
+        const w = Math.min(hud.w - 200, 480),
+          x = (hud.w - w) / 2;
+        g.save();
+        g.globalAlpha = Math.min(1, cut * 5);
+        g.translate(x, y + 2);
+        box(0, 0, w, 34, "#080916e3");
+        box(0, 0, w, 2, banner.grand ? "#ffd587" : tint);
+        box(0, 33, w, 1, tint);
+        hudText(kind, w * 0.27, 23, 13, tint, w * 0.46);
+        hudText(label, w * 0.74, 25, 19, "#fff5dd", w * 0.46);
+        g.restore();
+        return;
+      }
+      const W = hud.w - 96;
       const offset = reduced ? 0 : Math.pow(cut, 9) * W * 0.65;
       g.save();
       g.translate(offset, y + 4);
@@ -2213,26 +2448,8 @@
         box(0, 4, W, 1, "#ffd587");
         box(0, 78, W, 1, "#ffd587");
       }
-      text(
-        banner.partner !== undefined
-          ? banner.grand
-            ? "✦ 真・連携奥義 ✦"
-            : "✦ 連携奥義 ✦"
-          : hostile
-            ? warBossName(hero)
-            : banner.grand
-              ? finish
-                ? "✦　真奥義　✦"
-                : "✦　真覚醒　✦"
-              : finish
-                ? "◆　奥　義　◆"
-                : "◆　覚　醒　◆",
-        W * 0.34,
-        25,
-        13,
-        tint,
-      );
-      text(label, W * 0.34, 60, 25, "#fff5dd");
+      hudText(kind, W * 0.34, 25, 13, tint, W * 0.6);
+      hudText(label, W * 0.34, 60, 25, "#fff5dd", W * 0.6);
       g.restore();
     }
     // Pre-render repeated sprites at twice their logical resolution.
@@ -2332,7 +2549,7 @@
           W * scale,
           H * scale,
         );
-        function dot(a, r) {
+        function dot(a, r, shape) {
           let x = (a.x - p.x) * scale,
             y = (a.y - p.y) * scale;
           const d = Math.hypot(x, y);
@@ -2341,14 +2558,22 @@
             x *= 74 / d;
             y *= 74 / d;
           }
-          ctx.fillRect(x - r, y - r, r * 2, r * 2);
+          if (!shape) return ctx.fillRect(x - r, y - r, r * 2, r * 2);
+          ctx.beginPath();
+          if (shape === "round") ctx.arc(x, y, r, 0, 7);
+          else {
+            ctx.moveTo(x, y - r);
+            ctx.lineTo(x + r, y + r);
+            ctx.lineTo(x - r, y + r);
+          }
+          ctx.fill();
         }
         ctx.fillStyle = "#59dbee";
         for (const a of drops) dot(a, 1.5);
         ctx.fillStyle = "#ff6767";
         for (const e of foes) if (!e.b) dot(e, 2.6);
         ctx.fillStyle = "#ff89fb";
-        for (const e of foes) if (e.elite) dot(e, 4);
+        for (const e of foes) if (e.elite) dot(e, 6, "triangle");
         ctx.fillStyle = "#ffd154";
         for (const a of chests) {
           dot(a, 5);
@@ -2357,7 +2582,7 @@
           ctx.fillStyle = "#ffd154";
         }
         ctx.fillStyle = "#ffd154";
-        for (const e of foes) if (e.b) dot(e, 6);
+        for (const e of foes) if (e.b) dot(e, 7, "round");
         if (site) {
           ctx.fillStyle = ["#90f8c2", "#ffce77", "#fc7696"][site.k];
           dot(site, 7);
@@ -2383,7 +2608,7 @@
         ctx.fill();
         ctx.restore();
       }
-      g.drawImage(radar, W - 92, 81, 84, 84);
+      g.drawImage(radar, hud.w - 92, 81, 84, 84);
     }
     function visible(x, y, r = 30) {
       return Math.abs(x - p.x) < W / 2 + r && Math.abs(y - p.y) < H / 2 + r;
@@ -2408,6 +2633,196 @@
         };
       }
       g.drawImage(backdrop.tile, 0, 0, W, H);
+    }
+    // The HUD has its own scale so that a short landscape screen does not shrink
+    // its text. Origin and size exclude the safe area (notch, home indicator).
+    function drawHUD() {
+      const col = colors[id],
+        { w, h, compact, wide } = hud,
+        mid = w / 2;
+      g.save();
+      g.setTransform(U * hud.d, 0, 0, U * hud.d, hud.x * U * hud.d, hud.y * U * hud.d);
+      box(-hud.x, -hud.y, innerWidth / U, 75 + hud.y, "#080712be");
+      bar(12, 12, 122, 15, p.hp / p.max, id === 2 && p.hp <= p.max / 4 ? "#ff2338" : "#ad2942");
+      hudText(Math.ceil(p.hp) + " / " + p.max, 73, 24, 12, "white", 118);
+      bar(
+        12,
+        32,
+        122,
+        6,
+        awake ? awake / awakeDuration : heat / 100,
+        awake ? col : "#ff9933",
+      );
+      hudText(
+        awake
+          ? (ascended ? "真覚醒" : wake[id]) + " " + Math.ceil(awake) + "秒"
+          : "HEAT " + Math.floor(heat) + "%",
+        73,
+        54,
+        12,
+        col,
+        122,
+      );
+      const center = wide ? 260 : 108;
+      hudText(clock(t), mid, 28, 23, "#fff4d8", center);
+      // The biggest text leaves no room for a third row: on a narrow screen the
+      // awakening progress then stands in for the level.
+      const crowded = hudScale() > 1.28;
+      if (!awake || wide || !crowded)
+        hudText("Lv." + lv + "　撃破 " + kills, mid, 51, 13, "#eed198", wide ? 180 : center);
+      if (awake) {
+        bar(12, 57, 122, 5, ascended ? 1 : awakeKills / ascendGoal, "#ffc354");
+        hudText(
+          ascended ? grandArts[id] : "真 " + awakeKills + "/" + ascendGoal,
+          crowded && wide ? mid + 150 : mid,
+          crowded ? 51 : 65,
+          12,
+          "#ffe49b",
+          crowded && wide ? 110 : center,
+        );
+      }
+      bar(0, 68, w, 5, xp / (5 + lv * 2), "#52cce8");
+      drawSoulHUD();
+      drawRewards();
+      drawGuide();
+      minimap();
+      const row = (i) => 179 + i * (crowded ? 19 : 16);
+      if (moon) hudText("☾ " + moons[moon].name, w - 50, row(0), 12, moons[moon].ink, 92);
+      hudText("◆ " + save.gold, w - 50, row(1), 13, "#ffd36e", 92);
+      [...deals].forEach((i, j) =>
+        hudText(pactLabel(i), w - 52, row(2 + j), 12, bargains[i][3], 96),
+      );
+      if (id === 2) drawSovereignHUD();
+      if (ally) {
+        const ready = ally.charge === linkGoal;
+        box(6, 225, 108, 32, "#090c18c9");
+        hudText(
+          ready
+            ? "連携準備完了"
+            : supports[ally.n] + " " + ally.charge + "/" + linkGoal,
+          60,
+          241,
+          12,
+          ready ? "#ffe692" : colors[ally.n],
+          102,
+        );
+        bar(
+          12,
+          248,
+          96,
+          4,
+          ally.charge / linkGoal,
+          ready ? "#ffe692" : colors[ally.n],
+        );
+      }
+      if (combo >= 2) {
+        const tint = [
+          "white",
+          "#9effd5",
+          "#68dfff",
+          "#ffe477",
+          "#ff9859",
+          "#ff7fe4",
+        ][rank];
+        box(6, 168, 108, 52, "#100d1ab5");
+        hudText(
+          combo + " HIT",
+          60,
+          188,
+          17 + Math.max(0, 0.25 - (t - lastKill)) * 20,
+          tint,
+          102,
+        );
+        hudText(ranks[rank] || "COMBO", 60, 206, 12, tint, 102);
+        bar(12, 212, 96, 3, 1 - (t - lastKill) / 3, tint);
+      }
+      if (war) drawWarHUD();
+      else {
+        hudText(climate[sky], w - 41, h - 44, 12, "#ffe6c3", 74);
+        hudText(
+          t < dashReady ? "回避 " + (dashReady - t).toFixed(1) : "回避 ◆",
+          46,
+          h - 44,
+          12,
+          t < dashReady ? "#ccc" : "#94f9ff",
+          76,
+        );
+        hudText(
+          "◆ " +
+            (runKind === 1
+              ? "第" +
+                (floorIndex + 1) +
+                "層 " +
+                floorNames[floorIndex % 10] +
+                (stage ? " ボス戦" : " " + Math.ceil(75 - t + roundAt) + "秒")
+              : t < 90
+                ? "滝の遺跡"
+                : t < 210
+                  ? "月蝕の橋"
+                  : "火山の王座") +
+            " ◆",
+          mid,
+          h - 44,
+          13,
+          "#efd4a2",
+          w - 176,
+        );
+        hudText(
+          L.slice(0, 7)
+            .map((l, i) => (l ? (items[i] || weaponName()) + " " + l : ""))
+            .filter(Boolean)
+            .join("　"),
+          mid,
+          h - 21,
+          14,
+          "white",
+          w - 16,
+        );
+      }
+      // Bosses share one row when there is room, so the hero stays uncovered.
+      const targets = foes.filter((e) => e.b),
+        columns = wide ? Math.max(1, targets.length) : 1,
+        span = wide ? Math.min(300, (w - 280) / columns - 16) : w - 112;
+      let y = id === 2 && !wide ? 112 : 94;
+      targets.forEach((e, i) => {
+        const x = wide
+          ? mid + (i - (columns - 1) / 2) * (span + 16)
+          : (w - 96) / 2;
+        hudText(
+          warBossName(e.b) +
+            "　" +
+            parts[e.b] +
+            (e.broken
+              ? "破壊"
+              : " " +
+                Math.floor(
+                  (((e.fracture || 0) / e.max) * 100) /
+                    (gifts.has(4) ? 0.07 : 0.14),
+                ) +
+                "%"),
+          x,
+          y,
+          14,
+          "#fff4d8",
+          span,
+        );
+        const length = span * (wide ? 0.9 : 0.64);
+        enemyBar(e, x - length / 2, y + 4, length, 6, "crimson");
+        if (!wide) y += 30;
+      });
+      if (wide && targets.length) y += compact ? 14 : 30;
+      if (performance.now() < resumeAt)
+        hudText("再開", mid, h / 2 - 62, 20, "#fff4d8", 200);
+      if (cut > 0 && banner) drawBanner(y);
+      else if (notice > 0) {
+        const tall = compact ? 32 : 42,
+          size = compact ? 18 : 22,
+          width = compact ? Math.min(w - 200, 480) : w - 96,
+          x = compact ? mid - width / 2 : 0;
+        box(x, y + 3, width, tall, "#100b16dd");
+        hudText(msg, x + width / 2, y + (compact ? 25 : 31), size, "#ffe2a7", width - 12);
+      }
+      g.restore();
     }
     // Anchor each finisher to the position where its damage was applied.
     function finisher() {
@@ -2671,7 +3086,7 @@
 
       g.save();
       if (!reduced && sky) weather(t, sky === 3 ? "throne" : "bg");
-      const jitter = reduced ? 0 : shake * 17;
+      const jitter = shakeOn() ? shake * 17 : 0;
       g.translate(
         W / 2 - p.x + jitter * Math.sin(t * 133),
         H / 2 - p.y + jitter * Math.cos(t * 107),
@@ -2960,7 +3375,11 @@
       // Limit overlapping feedback during area attacks, keeping warnings intact.
       let labelsLeft = 32;
       for (let f of fx) {
-        if (typeof f.txt === "number" && --labelsLeft < 0) continue;
+        if (
+          typeof f.txt === "number" &&
+          (!save.settings.numbers || --labelsLeft < 0)
+        )
+          continue;
         if (fx.length > 80 && f.col === "#ffd995") continue;
         if (!f.b && !visible(f.x, f.y, f.r + 50)) continue;
         g.globalAlpha = f.life / 0.28;
@@ -3030,157 +3449,8 @@
         shade.addColorStop(1, "rgba(234,16,25," + (inv - 0.32) * 3 + ")");
         box(0, 0, W, H, shade);
       }
-      box(0, 0, W, 75, "#080712be");
-      bar(12, 12, 122, 15, p.hp / p.max, id === 2 && p.hp <= p.max / 4 ? "#ff2338" : "#ad2942");
-      text(Math.ceil(p.hp) + " / " + p.max, 73, 24, 12);
-      bar(
-        12,
-        32,
-        122,
-        6,
-        awake ? awake / awakeDuration : heat / 100,
-        awake ? col : "#ff9933",
-      );
-      text(
-        awake
-          ? (ascended ? "真覚醒" : wake[id]) + " " + Math.ceil(awake) + "秒"
-          : "HEAT " + Math.floor(heat) + "%",
-        73,
-        54,
-        12,
-        col,
-      );
-      if (awake) {
-        bar(12, 57, 122, 5, ascended ? 1 : awakeKills / ascendGoal, "#ffc354");
-        text(
-          ascended ? grandArts[id] : "真 " + awakeKills + "/" + ascendGoal,
-          W / 2,
-          65,
-          10,
-          "#ffe49b",
-        );
-      }
-      drawSoulHUD();
-      drawRewards();
-      text(clock(t), W / 2, 28, 23, "#fff4d8");
-      text("Lv." + lv + "　撃破 " + kills, W / 2, 52, 13, "#eed198");
-      bar(0, 68, W, 5, xp / (5 + lv * 2), "#52cce8");
-      minimap();
-      if(war)drawWarHUD();
-      else text(climate[sky], W - 41, H - 44, 12, "#ffe6c3");
-      if(!war)text(
-        t < dashReady ? "回避 " + (dashReady - t).toFixed(1) : "回避 ◆",
-        46,
-        H - 44,
-        11,
-        t < dashReady ? "#ccc" : "#94f9ff",
-      );
-      if (moon) text("☾ " + moons[moon].name, W - 49, 166, 12, moons[moon].ink);
-      if (id === 2) drawSovereignHUD();
-      if (ally) {
-        const ready = ally.charge === linkGoal;
-        box(6, 225, 108, 32, "#090c18c9");
-        text(
-          ready
-            ? "連携準備完了"
-            : supports[ally.n] + " " + ally.charge + "/" + linkGoal,
-          60,
-          241,
-          12,
-          ready ? "#ffe692" : colors[ally.n],
-        );
-        bar(
-          12,
-          248,
-          96,
-          4,
-          ally.charge / linkGoal,
-          ready ? "#ffe692" : colors[ally.n],
-        );
-      }
-      [...deals].forEach((i, j) =>
-        text(pactLabel(i), W - 52, 201 + j * 16, 11, bargains[i][3]),
-      );
-      text("◆ " + save.gold, W - 50, 182, 13, "#ffd36e");
-      if (combo >= 2) {
-        const tint = [
-          "white",
-          "#9effd5",
-          "#68dfff",
-          "#ffe477",
-          "#ff9859",
-          "#ff7fe4",
-        ][rank];
-        box(6, 168, 108, 52, "#100d1ab5");
-        text(
-          combo + " HIT",
-          60,
-          188,
-          17 + Math.max(0, 0.25 - (t - lastKill)) * 20,
-          tint,
-        );
-        text(ranks[rank] || "COMBO", 60, 206, 12, tint);
-        bar(12, 212, 96, 3, 1 - (t - lastKill) / 3, tint);
-      }
-      g.save();
-      g.scale((W - 96) / W, 1);
-      let y = id === 2 ? 112 : 94;
-      for (let e of foes)
-        if (e.b) {
-          text(
-            warBossName(e.b) +
-              "　" +
-              parts[e.b] +
-              (e.broken
-                ? "破壊"
-                : " " +
-                  Math.floor(
-                    (((e.fracture || 0) / e.max) * 100) /
-                      (gifts.has(4) ? 0.07 : 0.14),
-                  ) +
-                  "%"),
-            W / 2,
-            y,
-            14,
-            "#fff4d8",
-          );
-          enemyBar(e, W * 0.2, y + 4, W * 0.6, 6, "crimson");
-          y += 30;
-        }
-      if (cut > 0 && banner) drawBanner(y);
-      else if (notice > 0) {
-        box(0, y + 3, W, 42, "#100b16dd");
-        text(msg, W / 2, y + 31, 22, "#ffe2a7");
-      }
-
-      g.restore();
-      if(!war)text(
-        "◆ " +
-          (runKind === 1
-            ? "第" +
-              (floorIndex + 1) +
-              "層 " +
-              floorNames[floorIndex % 10] +
-              (stage ? " ボス戦" : " " + Math.ceil(75 - t + roundAt) + "秒")
-            : t < 90
-              ? "滝の遺跡"
-              : t < 210
-                ? "月蝕の橋"
-                : "火山の王座") +
-          " ◆",
-        W / 2,
-        H - 44,
-        13,
-        "#efd4a2",
-      );
-      if(!war)text(
-        L.slice(0, 7)
-          .map((l, i) => (l ? (items[i] || weaponName()) + " " + l : ""))
-          .filter(Boolean)
-          .join("　"),
-        W / 2,
-        H - 21,
-      );
+      drawRageEdge();
+      drawHUD();
       if (stick) {
         ring(stick.x, stick.y, 43, "#ffffff66", false);
         let a = point(
@@ -3210,7 +3480,7 @@
       let dt = Math.min(0.08, (now - last) / 1000);
       last = now;
       if (t < slowUntil) dt *= 0.45;
-      while (dt > 0 && mode === "run") {
+      while (dt > 0 && mode === "run" && now >= resumeAt) {
         let step = Math.min(dt, 1 / 60);
         update(step);
         dt -= step;

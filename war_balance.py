@@ -67,6 +67,8 @@ with sync_playwright() as pw:
           return [mode,warStats(),t,log]
         }""",[hero,"--protected" in sys.argv,"--veteran" in sys.argv])
         print(hero,result if "--log" in sys.argv else result[:3],flush=True)
+        # A run stuck on a choice screen or out of time is not a result.
+        assert result[0]=="end", result
         if "--protected" in sys.argv:
-            assert result[0]=="end" and result[1]["forts"]==3, result
+            assert result[1]["forts"]==3, result
     browser.close()

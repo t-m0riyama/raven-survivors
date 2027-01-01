@@ -1,9 +1,14 @@
 const commandBar = $("#command");
 let commandHeight = 70;
-new ResizeObserver(() => {
+function measureCommand() {
   if (!commandBar.hidden)
-    commandHeight = (innerHeight - commandBar.getBoundingClientRect().top) / S;
-}).observe(commandBar);
+    commandHeight =
+      (innerHeight - commandBar.getBoundingClientRect().top) / U - hud.bottom;
+}
+new ResizeObserver(measureCommand).observe(commandBar);
+addEventListener("resize", measureCommand);
+const warPanel = () =>
+  hud.compact ? commandHeight : Math.max(70, commandHeight);
 const standardColors = ["#ffda7a", "#67dcff", "#d59aff"];
 const crests = ["♜", "ϟ", "♛"];
 commandBar.addEventListener("click", (event) => {
@@ -238,9 +243,10 @@ function drawTroops() {
   if (bearer) standard(bearer.x - 22, bearer.y, true, 0.7);
 }
 function drawWarHUD() {
-  const y = H - 48 - Math.max(70, commandHeight);
+  const W = hud.w,
+    y = hud.h - 48 - warPanel();
   box(W / 2 - 170, y, 340, 41, "#080c19ed");
-  text(
+  hudText(
     "⚑ " +
       fortNames[war.fort.i] +
       "　" +
@@ -251,8 +257,9 @@ function drawWarHUD() {
     y + 14,
     12,
     "#ffe099",
+    330,
   );
-  text(
+  hudText(
     "兵力 " +
       troopCount() +
       "/120　軍魂 " +
@@ -264,6 +271,7 @@ function drawWarHUD() {
     y + 31,
     12,
     "#e0f4ff",
+    330,
   );
   bar(W / 2 - 158, y + 36, 316, 3, war.morale / 100, standardColors[id]);
   for (const b of commandBar.children) {
@@ -272,13 +280,15 @@ function drawWarHUD() {
       b.setAttribute("aria-pressed", active);
     if (b.disabled !== war.ready > t) b.disabled = war.ready > t;
   }
-  if (t < war.glory) {
+  if (t < war.glory && !(hud.wide && soul.cutin)) {
     g.save();
     g.globalAlpha = Math.min(1, (war.glory - t) * 3);
-    box(W / 2 - 142, H * 0.32, 284, 64, "#101026ec");
-    sprite(art[id], W / 2 - 95, H * 0.32 + 32, 64);
-    text(banners[id], W / 2 + 25, H * 0.32 + 21, 13, "#e6dcce");
-    text(orders[id], W / 2 + 25, H * 0.32 + 48, 22, standardColors[id]);
+    const x = hud.wide ? W - 150 : W / 2,
+      top = hud.wide ? 202 : hud.h * 0.32;
+    box(x - 142, top, 284, 64, "#101026ec");
+    sprite(art[id], x - 95, top + 32, 64);
+    hudText(banners[id], x + 25, top + 21, 13, "#e6dcce", 200);
+    hudText(orders[id], x + 25, top + 48, 22, standardColors[id], 200);
     g.restore();
   }
 }

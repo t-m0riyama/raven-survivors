@@ -78,21 +78,30 @@ function rewardNote(label, rare = false) {
   if (rare) burst(p, "#ffd358", 14);
   if (rare) cue("tide", 0.45, 1.6);
 }
+// Two rows fit between the hero and the war panel, even on a short screen.
+const rewardTop = () =>
+  hud.h - (war ? warPanel() + (hud.compact ? 78 : 99) : 110);
 function drawRewards() {
   recentLoot = recentLoot.filter((x) => x.until > t);
   const rows = recentLoot.slice(-2);
   if (!rows.length) return;
+  // On a short screen leave the right side to a fusion or command cut-in.
+  const aside =
+    hud.compact && hud.wide && (soul.cutin || (war && t < war.glory));
+  const x = aside ? (hud.w - 179) / 2 : hud.w / 2,
+    room = aside ? hud.w - 425 : hud.compact ? 250 : hud.w - 16;
   g.save();
   rows.forEach(({ label, rare, until }, i) => {
     g.globalAlpha = Math.min(1, (until - t) * 3);
-    text(
+    hudText(
       (!i && recentLoot.length > 2
         ? "+" + (recentLoot.length - 2) + "　"
         : "") + label,
-      W / 2,
-      H - (war ? Math.max(70,commandHeight)+99 : 110) + i * 21,
+      x,
+      rewardTop() + i * 21,
       rare ? 15 : 13,
       rare ? "#ffd252" : "#adffea",
+      Math.min(room, 320),
     );
   });
   g.restore();
@@ -242,7 +251,7 @@ function chooseBlessing() {
     "blessing",
     "<h2>第" +
       floorIndex +
-      "層 突破</h2><small>深淵の加護 ・ 1つ選択</small>" +
+      "層 突破</h2><small>深淵の加護 ・ 1つ選択</small><div class='cards'>" +
       cards
         .map(
           (i) =>
@@ -254,7 +263,8 @@ function chooseBlessing() {
             benefits[i] +
             "</small></button>",
         )
-        .join(""),
+        .join("") +
+      "</div>",
   );
 }
 menu.addEventListener("click", (ev) => {
@@ -273,7 +283,7 @@ menu.addEventListener("click", (ev) => {
   }
   if (i === 17) gearStats[2] += 10;
   rewardNote(blessings[i], true);
-  screen("run");
+  rejoin();
 });
 function nextFloor() {
   pendingChoice = false;
@@ -292,7 +302,7 @@ function nextFloor() {
   soul.bats = [];
   if (id === 2) judgment.flames = [];
   feathers = [];
-  inv = 1.5;
+  graceUntil = t + 1.5;
   for (const d of drops) d.pull = true;
   for (const c of chests) Object.assign(c, { x: p.x, y: p.y });
   chooseBlessing();

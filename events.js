@@ -54,12 +54,12 @@ menu.addEventListener("click", (ev) => {
   save.gold -= cost;
   persist();
   if (cost === 60) {
-    screen("run");
+    rejoin();
     loot(1);
     return;
   }
   if (cost === 25) heal(60);
-  screen("run");
+  rejoin();
 });
 function drawSite() {
   if (!site) return;

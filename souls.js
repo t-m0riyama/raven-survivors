@@ -240,7 +240,7 @@ function resolveSoul(i) {
   }
   soul.pending.shift();
   if (soul.pending.length) return offerSoul();
-  screen("run");
+  rejoin();
   if(war?.fort.captured)offerReinforcements();
   else if (pendingChoice) nextFloor();
 }

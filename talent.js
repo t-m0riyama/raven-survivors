@@ -8,7 +8,7 @@ function training(change = -1, rune = -1) {
   if (rune >= 0 && a.xp >= 100 * (rune + 1))
     a.rune = a.rune === rune ? -1 : rune;
   persist();
-  screen(
+  const render = () => screen(
     "hub",
     `<section class="hub"><h2>${names[id]}の修練</h2><small>熟練度 ${a.xp}　残り ${points()} pt<br>100体ごとに1 pt</small>
  ${["攻撃 ＋6%", "防御・HP ＋15", "覚醒時間 ＋1秒"].map((v, i) => `<button onclick="training(${i})" ${points() && a.levels[i] < 2 ? "" : "disabled"}>${v}　${a.levels[i]}/2</button>`).join("")}
@@ -16,6 +16,7 @@ function training(change = -1, rune = -1) {
  ${[["潮騒・移動＋10%", "青雷・攻速＋10%", "疫王・HP＋25"][id], "月光・経験値＋15%", "残響・ヒート＋20%"].map((v, i) => `<button onclick="training(-1,${i})" ${a.xp < 100 * (i + 1) ? "disabled" : ""}>${a.rune === i ? "◆ " : ""}${v}　${100 * (i + 1)}体</button>`).join("")}
  <button data-nav="select">戻る</button></section>`,
   );
+  change < 0 && rune < 0 ? render() : refresh(render);
 }
 function applyTraining() {
   const { levels, rune } = save.training[id];

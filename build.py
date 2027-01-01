@@ -12,7 +12,7 @@ images = {p.stem: embed(p, "image/webp") for p in sorted(assets.glob("*.webp"))}
 sounds = {p.stem: embed(p, "audio/mpeg") for p in sorted(assets.glob("*.mp3"))}
 page = (root / "game.html").read_text()
 page = page.replace("/*UI*/", (root / "ui.css").read_text())
-for module in ("combat","field","legion","war","army","warart","boss","events","forge","talent","runs","tempo","morglan","souls","soulart","town","records"):
+for module in ("combat","field","legion","war","army","warart","boss","events","forge","talent","runs","tempo","settings","morglan","souls","soulart","town","records"):
     page=page.replace("/*"+module.upper()+"*/",(root/(module+".js")).read_text())
 page = page.replace("/*MOON*/", (root / "moon.js").read_text())
 page = page.replace("/*GEAR*/", (root / "gear.js").read_text())

@@ -37,7 +37,7 @@ function town(i = -1) {
       "モルグランは魔炎を掌に収めた。「疫病の源は月だ。共に斬る覚悟はあるか」",
     ],
   ];
-  screen(
+  const render = () => screen(
     "hub",
     `<section class="hub"><h2>月影の村</h2><small>資材 ${village.wood}　精鋭・ボス・50体撃破で獲得</small>
  <button onclick="openWorkshop()">⚒ 鍛冶屋を利用</button><h3>施設を復興</h3>
@@ -47,4 +47,5 @@ function town(i = -1) {
  ${trophyButton("town")}
  <details><summary>月蝕の記憶</summary>${stories.map(([ok, v], j) => `<p>${ok ? v : bosses[[0, 1, 3, 4, 2][j]] + "撃破で解放"}</p>`).join("")}</details><button data-nav="home">戻る</button></section>`,
   );
+  i < 0 ? render() : refresh(render);
 }

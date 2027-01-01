@@ -171,7 +171,7 @@ main[data-view] .card {
   color: #eee7d5;
   line-height: 1.65;
 }
-main[data-view] [data-nav="home"] {
+main[data-view] :is([data-nav="home"], .quiet) {
   border-color: transparent;
   background: none;
   font-size: 15px;
@@ -221,7 +221,7 @@ main .card:enabled:focus-visible {
 @media (hover: hover) {
   button:enabled:hover,
   main[data-view] .card:enabled:hover,
-  main[data-view] [data-nav="home"]:hover {
+  main[data-view] :is([data-nav="home"], .quiet):hover {
     background: var(--active);
     box-shadow: 0 0 14px #eed19833;
     color: var(--ivory);
@@ -469,3 +469,135 @@ main[data-view] .hub.lineage {
   opacity: 1;
 }
 .muster button small { color: #ffe4ab; }
+
+.cards {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+}
+.tag {
+  float: right;
+  font: bold 12px/1.5 sans-serif;
+  letter-spacing: 0;
+  margin-left: 5px;
+  padding: 1px 6px;
+  color: #071019;
+  text-shadow: none;
+  background: #9fe6e0;
+}
+.tag.evolve {
+  background: #ffcf64;
+}
+.pairrow {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.pairrow button {
+  margin: 0;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid #ad946933;
+}
+.setting > span {
+  text-align: left;
+  font-size: 15px;
+}
+.setting > div {
+  display: flex;
+  gap: 4px;
+}
+main[data-view] .setting button {
+  width: auto;
+  min-width: 46px;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+main[data-view] [data-guide] {
+  width: 100%;
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+main[data-view] .setting button[aria-pressed="true"] {
+  background: var(--active);
+  border-color: var(--gold);
+  color: var(--ivory);
+}
+/* Short landscape screens: use the width instead of scrolling. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 780px;
+  }
+  main[data-view] .cards .card {
+    width: 100%;
+    margin: 0;
+    padding: 12px;
+  }
+  main[data-view]:is([data-view="blessing"], [data-view="reinforce"])
+    :is(.dialog-panel, .hub) {
+    width: min(800px, 100%);
+  }
+  main[data-view="select"]:not(:empty) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: 16px;
+    align-content: safe center;
+    justify-items: center;
+    padding-top: calc(var(--top) + 4px);
+    padding-right: max(140px, calc(env(safe-area-inset-right) + 132px));
+  }
+  main[data-view="select"] > * {
+    grid-column: 2;
+  }
+  main[data-view="select"] > h2 {
+    margin: 0;
+  }
+  main[data-view="select"] > button {
+    margin: 2px;
+    padding-block: 6px;
+  }
+  main[data-view="select"] > small {
+    margin: 1px;
+    line-height: 1.35;
+  }
+  main[data-view="select"] > div:first-of-type {
+    grid-column: 1;
+    grid-row: 1 / span 12;
+    align-self: center;
+    white-space: nowrap;
+  }
+  main[data-view="select"] img {
+    height: 60vh !important;
+    max-width: calc(34vw - 110px);
+  }
+}
+/* iPhone Safari in landscape leaves about 310px: keep every button in view. */
+@media (max-height: 350px) and (orientation: landscape) {
+  main[data-view="select"] > .how {
+    display: none;
+  }
+  main[data-view="select"]:not(:empty) {
+    padding-top: var(--top);
+    padding-bottom: 4px;
+  }
+  main[data-view="select"] > h2 {
+    font-size: 18px;
+    line-height: 1.2;
+  }
+  main[data-view="select"] > small {
+    margin: 0;
+    line-height: 1.25;
+  }
+  main[data-view="select"] > button {
+    margin-block: 0;
+  }
+}

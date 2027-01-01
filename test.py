@@ -125,6 +125,7 @@ with sync_playwright() as pw:
     frozen=page.evaluate('[t,soul.corruption]')
     page.wait_for_timeout(160)
     assert page.evaluate('[t,soul.corruption]')==frozen
+    page.wait_for_timeout(260)
     page.locator('[data-absorb="0"]').tap()
     assert page.evaluate('soul.form===5 && p.max===163 && soulBook.known.includes(5)')
     page.evaluate("screen('run');enemy(2);foes.find(e=>e.b===2).hp=0;update(.01)")
@@ -170,6 +171,8 @@ with sync_playwright() as pw:
       if(soul.rage||soul.corruption||soul.release)return false
       start();if(soul.form||soul.cutin||soul.upgrades[4])return false
       absorb(3);hurt(20)
+      if(p.hp!==125)return false
+      t=graceUntil;hurt(20)
       if(p.hp!==109)return false
       start();absorb(4);p.hp=20
       for(let k=0;k<20;k++)soulKill()
@@ -370,8 +373,8 @@ with sync_playwright() as pw:
         if(awake!==15)return false;
         awake=.001;update(.01);draw();return msg===ult[i]&&awake===0}''',i)
         assert page.evaluate('''i=>{id=i;start();save.sound=false;
-        for(let j=0;j<60;j++){upgrade();for(const c of menu.children){
-          if(c.matches('.card')&&[1,2,3,4,5,6].some(n=>!weapons[i].includes(n)&&c.innerText.includes(items[n])))return false
+        for(let j=0;j<60;j++){upgrade();const cards=[...menu.querySelectorAll('.card')];if(mode==='up'&&!cards.length)return false;for(const c of cards){
+          if([1,2,3,4,5,6].some(n=>!weapons[i].includes(n)&&c.innerText.includes(items[n])))return false
         }}return true}''',i)
         result=page.evaluate('''i=>{id=i;start();save.sound=false;
         for(let j=0;j<48000&&mode!='end';j++){
@@ -425,9 +428,12 @@ with sync_playwright() as pw:
     }""")
     page.evaluate("shop()")
     page.get_by_text("全額返却",exact=False).tap()
+    assert page.evaluate("save.gold===150 && save.perks[8]===1")
+    page.get_by_role("button",name="返却する").tap()
     assert page.evaluate("save.gold===1200 && !save.perks.some(Boolean)")
     for i in range(3):
         page.evaluate("i=>{id=i;start();L[0]=5;L[required[i]]=2;lv=2;upgrade()}",i)
+        page.wait_for_timeout(260)
         page.locator('.card').first.tap()
         assert page.evaluate("evolved && mode==='run'")
     assert page.evaluate("""()=>{
@@ -525,6 +531,7 @@ with sync_playwright() as pw:
     before=page.evaluate("t")
     page.wait_for_timeout(120)
     assert page.evaluate("t")==before
+    page.wait_for_timeout(260)
     page.locator('[data-pact="0"]').tap()
     assert page.evaluate("""()=>{
       if(p.max!==62||p.hp!==62||altar)return false
@@ -534,6 +541,7 @@ with sync_playwright() as pw:
       t=125;tickPacts();offerPacts()
       return !document.querySelector('[data-pact="0"]')
     }""")
+    page.wait_for_timeout(260)
     page.locator('[data-pact="3"]').tap()
     assert page.evaluate("""()=>{
       const initial=earned;earn(10);if(earned-initial!==30)return false
