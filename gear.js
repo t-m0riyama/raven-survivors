@@ -2,6 +2,15 @@
 const grades = ["コモン", "レア", "エピック", "レジェンダリー", "ミシック"];
 const gradeInk = ["#e1ddda", "#75caff", "#d3a0ff", "#ffcd62", "#ff8585"];
 const gearSlots = ["武器", "防具", "指輪"];
+// Numbers of itemTypes and signatures, kept in saves: only ever append.
+// The first three are the weapons of the heroes with the same number.
+const RELIC = {
+  MOON_SWORD: 0,
+  THUNDER_RAPIER: 1,
+  HELLFIRE_CORE: 2,
+  NIGHT_CLOAK: 3,
+  SIEGE_RING: 4,
+};
 const itemTypes = [
   "水月の剣",
   "蒼雷のレイピア",
@@ -113,6 +122,7 @@ function details(a) {
   );
 }
 function relicStrike(e, n) {
+  // A weapon has the number of its hero, so id serves as both here.
   if (!unique.has(id) || swings % [10, 5, 6][id]) return;
   if (id === 0) area(p, 235, n * 2, colors[0]);
   if (id === 1) chain(e, n * 1.4, 8);

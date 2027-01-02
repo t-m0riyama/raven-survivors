@@ -1641,7 +1641,7 @@
       if (e.b) n *= [1, 0.74, 0.9][id];
       if (gifts.has(GIFT.GIANT_SLAYER) && (e.b || e.elite)) n *= 1.4;
       if (e.exposed > t) n *= 1.5;
-      if (unique.has(4) && (e.b || e.elite)) n *= 1.25;
+      if (unique.has(RELIC.SIEGE_RING) && (e.b || e.elite)) n *= 1.25;
       if (e.role === 3 && Math.cos(angle(e, p) - e.guard) > 0.3) n *= 0.38;
       if (e.b) breakPart(e, n);
       sortie.damage = Math.max(sortie.damage, Math.ceil(n));
@@ -2064,7 +2064,7 @@
           L[14] * 2 +
           save.perks[7] +
           gearStats[7];
-        if (unique.has(3)) heal(p.max * 0.15);
+        if (unique.has(RELIC.NIGHT_CLOAK)) heal(p.max * 0.15);
         spectacle(id, wake[id]);
       }
       for (let i = 0; i < 7; i++)
