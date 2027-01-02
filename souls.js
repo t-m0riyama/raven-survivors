@@ -106,7 +106,7 @@ function resetSouls() {
   p.hp = p.max;
 }
 function soulMax(base) {
-  if (runKind === 5) return 1;
+  if (runKind === RUN.ONE_HP) return 1;
   const full = Math.round(base * (soul.stats.hp || 1));
   return deals.has(0) ? Math.max(1, Math.floor(full / 2)) : full;
 }
@@ -165,7 +165,7 @@ function soulGallery() {
 }
 function collectSoul(e) {
   learnSoul(e.b);
-  if (runKind === 1 || e.b !== 2) soul.pending.push({ n: e.b, x: e.x, y: e.y });
+  if (runKind === RUN.CORRIDOR || e.b !== 2) soul.pending.push({ n: e.b, x: e.x, y: e.y });
 }
 function soulChoices(n) {
   const slots = soul.slots;

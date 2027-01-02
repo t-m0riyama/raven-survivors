@@ -1967,7 +1967,7 @@ function bossCast(e) {
     }
     if (!e.broken) Object.assign(e, point(p, 135, rand()));
     const count = e.broken ? 1 : e.rage ? 5 : 3;
-    for (let j = 0; runKind !== 2 && j < count && foes.length < (war?120:165); j++) {
+    for (let j = 0; runKind !== RUN.BOSS_RUSH && j < count && foes.length < (war?120:165); j++) {
       const q = point(e, 46, (j * 6.28) / count);
       recruit(4, q.x, q.y);
     }
@@ -2194,6 +2194,16 @@ function applyTraining() {
     let runKind = 0,
   floorIndex = 0,
   nextBoss = 1;
+// Numbers of modes, kept in saves: only ever append.
+const RUN = {
+  NORMAL: 0,
+  CORRIDOR: 1,
+  BOSS_RUSH: 2,
+  NO_HEAL: 3,
+  NO_AWAKENING: 4,
+  ONE_HP: 5,
+  WAR: 6,
+};
 const modes = [
   "通常戦",
   "無限回廊",
@@ -2203,18 +2213,18 @@ const modes = [
   "呪い・最大HP1",
   "⚔ 冥界大戦",
 ];
-const WAR=6;
+const WAR = RUN.WAR;
 function warUnlocked(){return save.wins>0 || save.scores.some(s=>s.wins>0)}
 save.challenges ??= modes.map(() => ({ wins: 0, best: 0 }));
 save.challenges[WAR] ??= {wins:0,best:0};
 function routes() {
   screen(
     "hub",
-    `<section class="hub"><h2>戦場を選択</h2><small>難易度　☾ ${moons[moon].name}（タイトルで変更）</small>${modes.map((v, i) => i===WAR&&!warUnlocked() ? '<button disabled>⚔ 冥界大戦<small>通常戦を1回クリアで解放</small></button>' : `<button onclick="prepare(${i},'routes')">${v}<small>${i === 1 ? "最高到達層 " + (combineRecords(1, -1, -1).best.floor?.v ?? "—") : i === 2 && combineRecords(2, -1, -1).best.fast ? "最速 " + valueText("fast", combineRecords(2, -1, -1).best.fast.v) : i ? save.challenges[i].wins + "勝 ・ 最多撃破 " + save.challenges[i].best : "5分後に王が出現"}</small></button>`).join("")}<button data-nav="home">戻る</button></section>`,
+    `<section class="hub"><h2>戦場を選択</h2><small>難易度　☾ ${moons[moon].name}（タイトルで変更）</small>${modes.map((v, i) => i===WAR&&!warUnlocked() ? '<button disabled>⚔ 冥界大戦<small>通常戦を1回クリアで解放</small></button>' : `<button onclick="prepare(${i},'routes')">${v}<small>${i === RUN.CORRIDOR ? "最高到達層 " + (combineRecords(RUN.CORRIDOR, -1, -1).best.floor?.v ?? "—") : i === RUN.BOSS_RUSH && combineRecords(RUN.BOSS_RUSH, -1, -1).best.fast ? "最速 " + valueText("fast", combineRecords(RUN.BOSS_RUSH, -1, -1).best.fast.v) : i ? save.challenges[i].wins + "勝 ・ 最多撃破 " + save.challenges[i].best : "5分後に王が出現"}</small></button>`).join("")}<button data-nav="home">戻る</button></section>`,
   );
 }
 function noHeal() {
-  return runKind === 3;
+  return runKind === RUN.NO_HEAL;
 }
 function heal(n) {
   if (!noHeal()) {
@@ -2228,12 +2238,12 @@ function scaling() {
 }
 function spawning() {
   if(war)return false;
-  return runKind === 1 ? !stage : runKind !== 2 && t < 300;
+  return runKind === RUN.CORRIDOR ? !stage : runKind !== RUN.BOSS_RUSH && t < 300;
 }
 function advanceStages() {
   if(war)return fortTick();
-  if (runKind === 1) return corridor();
-  if (runKind === 2) {
+  if (runKind === RUN.CORRIDOR) return corridor();
+  if (runKind === RUN.BOSS_RUSH) {
     if (stage < 4 && t >= nextBoss && !foes.some((e) => e.b)) {
       enemy([3, 1, 4, 2][stage++]);
       nextBoss = Infinity;
@@ -2400,7 +2410,7 @@ function combatReport() {
     sortie.damage +
     "<br>" +
     bossLog.join("<br>") +
-    (runKind === 1
+    (runKind === RUN.CORRIDOR
       ? "<br>第" + (floorIndex + 1) + "層　加護 " + giftNames()
       : "") +
     "</details>"
@@ -2430,8 +2440,8 @@ function growth(x) {
   return v[j] + (v[j + 1] - v[j]) * (x * 10 - j);
 }
 function bossHealth(b) {
-  if (runKind === 1) return (floorIndex % 10 === 8 ? 5500 : 9000) * scaling();
-  return [0, 9000, 54000, 14000, 11000][b] * (runKind === 2 ? 0.7 : 1);
+  if (runKind === RUN.CORRIDOR) return (floorIndex % 10 === 8 ? 5500 : 9000) * scaling();
+  return [0, 9000, 54000, 14000, 11000][b] * (runKind === RUN.BOSS_RUSH ? 0.7 : 1);
 }
 function corridor() {
   const age = t - roundAt + 1e-8,
@@ -2625,7 +2635,7 @@ save.guided ??= !!(save.wins || save.best || save.time);
 let guide = null;
 function resetGuide() {
   guide =
-    runKind === 0 && save.guided !== true
+    runKind === RUN.NORMAL && save.guided !== true
       ? { step: 0, since: 0, x: p.x, y: p.y }
       : null;
 }
@@ -4710,7 +4720,7 @@ function resetSouls() {
   p.hp = p.max;
 }
 function soulMax(base) {
-  if (runKind === 5) return 1;
+  if (runKind === RUN.ONE_HP) return 1;
   const full = Math.round(base * (soul.stats.hp || 1));
   return deals.has(0) ? Math.max(1, Math.floor(full / 2)) : full;
 }
@@ -4769,7 +4779,7 @@ function soulGallery() {
 }
 function collectSoul(e) {
   learnSoul(e.b);
-  if (runKind === 1 || e.b !== 2) soul.pending.push({ n: e.b, x: e.x, y: e.y });
+  if (runKind === RUN.CORRIDOR || e.b !== 2) soul.pending.push({ n: e.b, x: e.x, y: e.y });
 }
 function soulChoices(n) {
   const slots = soul.slots;
@@ -5253,16 +5263,16 @@ save.journal ??= {
 };
 const journal = save.journal;
 if (!journal.shortFloors) {
-  const cells = Object.values(journal.cells).filter((c) => c.k === 1);
+  const cells = Object.values(journal.cells).filter((c) => c.k === RUN.CORRIDOR);
   journal.shortFloors = {
     cells,
-    history: journal.history.filter((r) => r.k === 1),
-    score: save.challenges[1],
+    history: journal.history.filter((r) => r.k === RUN.CORRIDOR),
+    score: save.challenges[RUN.CORRIDOR],
   };
-  journal.history = journal.history.filter((r) => r.k !== 1);
+  journal.history = journal.history.filter((r) => r.k !== RUN.CORRIDOR);
   for (const [key, c] of Object.entries(journal.cells))
-    if (c.k === 1) delete journal.cells[key];
-  save.challenges[1] = { wins: 0, best: 0 };
+    if (c.k === RUN.CORRIDOR) delete journal.cells[key];
+  save.challenges[RUN.CORRIDOR] = { wins: 0, best: 0 };
 }
 const medals = ["銅", "銀", "金", "伝説"],
   prizes = [50, 100, 250, 500];
@@ -5373,7 +5383,7 @@ function finishJournal(win) {
     evade,
     trueWake: ascents,
     link: ally?.count || 0,
-    floor: runKind === 1 ? floorIndex + 1 : 0,
+    floor: runKind === RUN.CORRIDOR ? floorIndex + 1 : 0,
     fast: win ? time : 0,
   };
   cell.runs++;
@@ -5441,26 +5451,26 @@ function previousScores(k, m, h) {
   const old = journal.shortFloors;
   const oldFloor = Math.max(0, ...old.cells.map((c) => c.best.floor?.v || 0));
   return (
-    (k === 1 && (oldFloor || old.score.best)
+    (k === RUN.CORRIDOR && (oldFloor || old.score.best)
       ? `<small>旧5分制　最高到達層 ${oldFloor || "—"}　最多撃破 ${old.score.best}</small>`
       : "") +
     rows
       .map((v, i) =>
         (!k && m >= 0 && m !== i) || !(v.wins || v.best || v.time || v.record)
           ? ""
-          : `<small>旧記録（${k ? "難易度不明" : moons[i].name}・主人公不明）<br>${k === 1 ? "" : v.wins + "勝　"}最多撃破 ${v.best}${k ? "" : "　生存 " + clock(v.time) + "　コンボ " + v.record}</small>`,
+          : `<small>旧記録（${k ? "難易度不明" : moons[i].name}・主人公不明）<br>${k === RUN.CORRIDOR ? "" : v.wins + "勝　"}最多撃破 ${v.best}${k ? "" : "　生存 " + clock(v.time) + "　コンボ " + v.record}</small>`,
       )
       .join("")
   );
 }
-function journalPage(k = 0, m = -1, h = -1, origin = "title") {
+function journalPage(k = RUN.NORMAL, m = -1, h = -1, origin = "title") {
   const a = combineRecords(k, m, h);
   const select = (title, values, n, action) =>
     `<label>${title} <select aria-label="${title}" onchange="${action}">${["すべて", ...values].map((v, i) => `<option value="${i - 1}" ${n === i - 1 ? "selected" : ""}>${v}</option>`).join("")}</select></label>`;
   const rows = Object.entries(metrics)
     .map(([key, label]) => {
       if (k!==WAR && key in warMetrics) return "";
-      if ((key === "floor" && k !== 1) || (key === "fast" && k === 1))
+      if ((key === "floor" && k !== RUN.CORRIDOR) || (key === "fast" && k === RUN.CORRIDOR))
         return "";
       const best = a.best[key];
       const total = counters.includes(key)
@@ -5487,11 +5497,11 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
    `journalPage(${k},+this.value,${h},'${origin}')`,
  )}
  ${select("主人公", names, h, `journalPage(${k},${m},+this.value,'${origin}')`)}
- <p>挑戦 ${a.runs}回${k === 1 ? "" : `　${a.wins}勝　勝率 ${a.runs ? ((100 * a.wins) / a.runs).toFixed(1) + "%" : "—"}`}</p>
+ <p>挑戦 ${a.runs}回${k === RUN.CORRIDOR ? "" : `　${a.wins}勝　勝率 ${a.runs ? ((100 * a.wins) / a.runs).toFixed(1) + "%" : "—"}`}</p>
  <small>次の目標　${nextGoal(k)}</small>
  <button class="gold" ${(k===WAR&&!warUnlocked()) || (m >= 0 && !availableMoon(m)) || (h >= 0 && !save.open[h]) ? "disabled" : ""} onclick="runKind=${k};moon=${m < 0 ? moon : m};origin='title';selectHero(${h < 0 ? "lastHero()" : h})">${k===WAR&&!warUnlocked()?"通常戦を1回クリアで解放":"この戦場に挑戦"}</button>
  <details open><summary>自己ベスト ・ 項目を押して詳細</summary>${rows}${previousScores(k, m, h)}</details>
- <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === 1 ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${k===WAR?warReport(r):""}${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
+ <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === RUN.CORRIDOR ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${k===WAR?warReport(r):""}${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
  <button ${origin === "town" ? 'onclick="town()"' : 'data-nav="home"'}>戻る</button></section>`,
   );
   menu.scrollTop = 0;
@@ -5517,7 +5527,7 @@ function commonTrophies() {
       record: "最高 " + save.record + "コンボ" },
     { name: "王殺し", goal: "モルグランを倒す", won: save.open[2] },
     { name: "試練突破", goal: "呪いを1種類クリア",
-      won: save.challenges.slice(3,6).some((x) => x.wins) },
+      won: save.challenges.slice(RUN.NO_HEAL, RUN.WAR).some((x) => x.wins) },
   ];
 }
 
@@ -5608,7 +5618,7 @@ function trophyPage(origin = "title") {
           <button onclick="routes()">戦場選択</button><button aria-label="難易度　${moons[moon].name}" onclick="moonMenu()">${moons[moon].name}　⇄</button>
         </nav>
         <div class="crest"><small>◆　月 蝕 の 残 響　◆</small><h1>RAVEN<span>SURVIVORS</span></h1></div>
-        <div class="launch"><button class="gold" onclick="prepare(0,'title')">戦闘開始</button>
+        <div class="launch"><button class="gold" onclick="prepare(${RUN.NORMAL},'title')">戦闘開始</button>
         <button onclick="shop()">能力強化　｜　◆ ${save.gold}</button><div class="pairrow">${trophyButton("title")}<button onclick="settingsPage()">⚙ 設定</button></div><small>${moonStats(moon)}</small></div>`,
       );
     }
@@ -5666,7 +5676,7 @@ function trophyPage(origin = "title") {
       floorIndex = 0;
       nextBoss = 1;
       let max = [125, 105, 175][id] + save.perks[1] * 10 + gearStats[1];
-      if (runKind === 5) max = 1;
+      if (runKind === RUN.ONE_HP) max = 1;
       p = { x: 0, y: 0, hp: max, max, vx: 0, vy: 0, step: 0, pace: 0 };
       face = 1;
       bolts = [];
@@ -5726,7 +5736,7 @@ function trophyPage(origin = "title") {
     function confirmQuit() {
       screen(
         "pause",
-        `<h2>戦闘を中断しますか？</h2><small>この戦闘は戦歴に残りません。<br>獲得した金貨と装備は残ります。${runKind === 1 ? "<br>突破済みの最高到達層も残ります。" : ""}</small><button data-back onclick="resume()">戦闘に戻る</button><button class="quiet" data-nav="home">中断してタイトルへ</button>`,
+        `<h2>戦闘を中断しますか？</h2><small>この戦闘は戦歴に残りません。<br>獲得した金貨と装備は残ります。${runKind === RUN.CORRIDOR ? "<br>突破済みの最高到達層も残ります。" : ""}</small><button data-back onclick="resume()">戦闘に戻る</button><button class="quiet" data-nav="home">中断してタイトルへ</button>`,
       );
     }
     $("#pause").onclick = pauseGame;
@@ -5835,8 +5845,8 @@ function trophyPage(origin = "title") {
     function choices() {
       return L.map((_, i) => i).filter(
         (i) =>
-          !(runKind === 5 && i === 10) &&
-          !(runKind === 4 && i >= 13) &&
+          !(runKind === RUN.ONE_HP && i === 10) &&
+          !(runKind === RUN.NO_AWAKENING && i >= 13) &&
           (!i || i > 6 || weapons[id].includes(i)) &&
           L[i] < (i ? 5 : 8),
       );
@@ -6028,7 +6038,7 @@ function trophyPage(origin = "title") {
             max: e.max / 18,
           });
         }
-      if (e.elite || (!war && runKind !== 1 && e.b && e.b !== 2))
+      if (e.elite || (!war && runKind !== RUN.CORRIDOR && e.b && e.b !== 2))
         chests.push({
           x: e.x,
           y: e.y,
@@ -6314,12 +6324,12 @@ function trophyPage(origin = "title") {
       tickCorruption(dt);
       guideTick();
       if (id === 2) drainSovereign();
-      if (!war && runKind !== 2) {
+      if (!war && runKind !== RUN.BOSS_RUSH) {
         tickPacts();
         siteTick(dt);
       }
       if (t - lastKill > 3) combo = rank = 0;
-      if (!war && runKind !== 1 && runKind !== 2 && t >= nextElite && nextElite < 300) {
+      if (!war && runKind !== RUN.CORRIDOR && runKind !== RUN.BOSS_RUSH && t >= nextElite && nextElite < 300) {
         if (nextElite !== 150) {
           const r = Math.random();
           elite(r < 0.3 ? 1 : r < 0.55 ? 2 : r < 0.8 ? 3 : r < 0.95 ? 4 : 5);
@@ -6380,7 +6390,7 @@ function trophyPage(origin = "title") {
       if ((spawn -= dt) <= 0 && spawning() && foes.length < 160) {
         enemy();
         spawn =
-          (runKind === 1 && t - roundAt >= 15 && t - roundAt < 30
+          (runKind === RUN.CORRIDOR && t - roundAt >= 15 && t - roundAt < 30
             ? 0.36
             : 0.56) /
           (deals.has(3) ? 1.5 : 1) /
@@ -6551,7 +6561,7 @@ function trophyPage(origin = "title") {
           ascended = false;
           awakeKills = 0;
         }
-      } else if (runKind !== 4 && heat >= 100) {
+      } else if (runKind !== RUN.NO_AWAKENING && heat >= 100) {
         heat = 0;
         awakeKills = 0;
         sortie.wake++;
@@ -6643,13 +6653,13 @@ function trophyPage(origin = "title") {
           logKill(e);
           soulKill();
           if(war)warKill(e);
-          if (runKind !== 4) awakenKill();
+          if (runKind !== RUN.NO_AWAKENING) awakenKill();
           drops.push({ x: e.x, y: e.y, n: e.b ? 25 : 1 });
           if (e.b) {
             sortie.boss++;
             collectSoul(e);
             bossLog.push(
-              (runKind === 1 ? "第" + (floorIndex + 1) + "層 " : "") +
+              (runKind === RUN.CORRIDOR ? "第" + (floorIndex + 1) + "層 " : "") +
                 warBossName(e.b) +
                 " " +
                 (t - e.born).toFixed(1) +
@@ -6658,12 +6668,12 @@ function trophyPage(origin = "title") {
             if (e.b <= 2) save.open[e.b] = true;
             persist();
             announce(warBossName(e.b) + "　撃破");
-            if (runKind === 2) {
+            if (runKind === RUN.BOSS_RUSH) {
               nextBoss = t + 3;
               xp += 35;
             }
             if (war)war.defeated=true;
-            else if (runKind === 1) {
+            else if (runKind === RUN.CORRIDOR) {
               pendingChoice = true;
             } else if (e.b === 2) {
               loot(3, true);
@@ -7246,7 +7256,7 @@ function trophyPage(origin = "title") {
         );
         hudText(
           "◆ " +
-            (runKind === 1
+            (runKind === RUN.CORRIDOR
               ? "第" +
                 (floorIndex + 1) +
                 "層 " +
@@ -7543,7 +7553,7 @@ function trophyPage(origin = "title") {
         ].includes(mode),
         bg = home
           ? "bg"
-          : war ? ["quarry","bg","throne"][war.fort.i] : runKind === 1
+          : war ? ["quarry","bg","throne"][war.fort.i] : runKind === RUN.CORRIDOR
             ? [
                 "quarry",
                 "bg",

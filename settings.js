@@ -63,7 +63,7 @@ save.guided ??= !!(save.wins || save.best || save.time);
 let guide = null;
 function resetGuide() {
   guide =
-    runKind === 0 && save.guided !== true
+    runKind === RUN.NORMAL && save.guided !== true
       ? { step: 0, since: 0, x: p.x, y: p.y }
       : null;
 }

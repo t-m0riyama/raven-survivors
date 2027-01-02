@@ -148,7 +148,7 @@ function combatReport() {
     sortie.damage +
     "<br>" +
     bossLog.join("<br>") +
-    (runKind === 1
+    (runKind === RUN.CORRIDOR
       ? "<br>第" + (floorIndex + 1) + "層　加護 " + giftNames()
       : "") +
     "</details>"
@@ -178,8 +178,8 @@ function growth(x) {
   return v[j] + (v[j + 1] - v[j]) * (x * 10 - j);
 }
 function bossHealth(b) {
-  if (runKind === 1) return (floorIndex % 10 === 8 ? 5500 : 9000) * scaling();
-  return [0, 9000, 54000, 14000, 11000][b] * (runKind === 2 ? 0.7 : 1);
+  if (runKind === RUN.CORRIDOR) return (floorIndex % 10 === 8 ? 5500 : 9000) * scaling();
+  return [0, 9000, 54000, 14000, 11000][b] * (runKind === RUN.BOSS_RUSH ? 0.7 : 1);
 }
 function corridor() {
   const age = t - roundAt + 1e-8,

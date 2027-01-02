@@ -9,16 +9,16 @@ save.journal ??= {
 };
 const journal = save.journal;
 if (!journal.shortFloors) {
-  const cells = Object.values(journal.cells).filter((c) => c.k === 1);
+  const cells = Object.values(journal.cells).filter((c) => c.k === RUN.CORRIDOR);
   journal.shortFloors = {
     cells,
-    history: journal.history.filter((r) => r.k === 1),
-    score: save.challenges[1],
+    history: journal.history.filter((r) => r.k === RUN.CORRIDOR),
+    score: save.challenges[RUN.CORRIDOR],
   };
-  journal.history = journal.history.filter((r) => r.k !== 1);
+  journal.history = journal.history.filter((r) => r.k !== RUN.CORRIDOR);
   for (const [key, c] of Object.entries(journal.cells))
-    if (c.k === 1) delete journal.cells[key];
-  save.challenges[1] = { wins: 0, best: 0 };
+    if (c.k === RUN.CORRIDOR) delete journal.cells[key];
+  save.challenges[RUN.CORRIDOR] = { wins: 0, best: 0 };
 }
 const medals = ["銅", "銀", "金", "伝説"],
   prizes = [50, 100, 250, 500];
@@ -129,7 +129,7 @@ function finishJournal(win) {
     evade,
     trueWake: ascents,
     link: ally?.count || 0,
-    floor: runKind === 1 ? floorIndex + 1 : 0,
+    floor: runKind === RUN.CORRIDOR ? floorIndex + 1 : 0,
     fast: win ? time : 0,
   };
   cell.runs++;
@@ -197,26 +197,26 @@ function previousScores(k, m, h) {
   const old = journal.shortFloors;
   const oldFloor = Math.max(0, ...old.cells.map((c) => c.best.floor?.v || 0));
   return (
-    (k === 1 && (oldFloor || old.score.best)
+    (k === RUN.CORRIDOR && (oldFloor || old.score.best)
       ? `<small>旧5分制　最高到達層 ${oldFloor || "—"}　最多撃破 ${old.score.best}</small>`
       : "") +
     rows
       .map((v, i) =>
         (!k && m >= 0 && m !== i) || !(v.wins || v.best || v.time || v.record)
           ? ""
-          : `<small>旧記録（${k ? "難易度不明" : moons[i].name}・主人公不明）<br>${k === 1 ? "" : v.wins + "勝　"}最多撃破 ${v.best}${k ? "" : "　生存 " + clock(v.time) + "　コンボ " + v.record}</small>`,
+          : `<small>旧記録（${k ? "難易度不明" : moons[i].name}・主人公不明）<br>${k === RUN.CORRIDOR ? "" : v.wins + "勝　"}最多撃破 ${v.best}${k ? "" : "　生存 " + clock(v.time) + "　コンボ " + v.record}</small>`,
       )
       .join("")
   );
 }
-function journalPage(k = 0, m = -1, h = -1, origin = "title") {
+function journalPage(k = RUN.NORMAL, m = -1, h = -1, origin = "title") {
   const a = combineRecords(k, m, h);
   const select = (title, values, n, action) =>
     `<label>${title} <select aria-label="${title}" onchange="${action}">${["すべて", ...values].map((v, i) => `<option value="${i - 1}" ${n === i - 1 ? "selected" : ""}>${v}</option>`).join("")}</select></label>`;
   const rows = Object.entries(metrics)
     .map(([key, label]) => {
       if (k!==WAR && key in warMetrics) return "";
-      if ((key === "floor" && k !== 1) || (key === "fast" && k === 1))
+      if ((key === "floor" && k !== RUN.CORRIDOR) || (key === "fast" && k === RUN.CORRIDOR))
         return "";
       const best = a.best[key];
       const total = counters.includes(key)
@@ -243,11 +243,11 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
    `journalPage(${k},+this.value,${h},'${origin}')`,
  )}
  ${select("主人公", names, h, `journalPage(${k},${m},+this.value,'${origin}')`)}
- <p>挑戦 ${a.runs}回${k === 1 ? "" : `　${a.wins}勝　勝率 ${a.runs ? ((100 * a.wins) / a.runs).toFixed(1) + "%" : "—"}`}</p>
+ <p>挑戦 ${a.runs}回${k === RUN.CORRIDOR ? "" : `　${a.wins}勝　勝率 ${a.runs ? ((100 * a.wins) / a.runs).toFixed(1) + "%" : "—"}`}</p>
  <small>次の目標　${nextGoal(k)}</small>
  <button class="gold" ${(k===WAR&&!warUnlocked()) || (m >= 0 && !availableMoon(m)) || (h >= 0 && !save.open[h]) ? "disabled" : ""} onclick="runKind=${k};moon=${m < 0 ? moon : m};origin='title';selectHero(${h < 0 ? "lastHero()" : h})">${k===WAR&&!warUnlocked()?"通常戦を1回クリアで解放":"この戦場に挑戦"}</button>
  <details open><summary>自己ベスト ・ 項目を押して詳細</summary>${rows}${previousScores(k, m, h)}</details>
- <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === 1 ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${k===WAR?warReport(r):""}${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
+ <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === RUN.CORRIDOR ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${k===WAR?warReport(r):""}${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
  <button ${origin === "town" ? 'onclick="town()"' : 'data-nav="home"'}>戻る</button></section>`,
   );
   menu.scrollTop = 0;
@@ -273,7 +273,7 @@ function commonTrophies() {
       record: "最高 " + save.record + "コンボ" },
     { name: "王殺し", goal: "モルグランを倒す", won: save.open[2] },
     { name: "試練突破", goal: "呪いを1種類クリア",
-      won: save.challenges.slice(3,6).some((x) => x.wins) },
+      won: save.challenges.slice(RUN.NO_HEAL, RUN.WAR).some((x) => x.wins) },
   ];
 }
 

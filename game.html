@@ -1111,7 +1111,7 @@
           <button onclick="routes()">戦場選択</button><button aria-label="難易度　${moons[moon].name}" onclick="moonMenu()">${moons[moon].name}　⇄</button>
         </nav>
         <div class="crest"><small>◆　月 蝕 の 残 響　◆</small><h1>RAVEN<span>SURVIVORS</span></h1></div>
-        <div class="launch"><button class="gold" onclick="prepare(0,'title')">戦闘開始</button>
+        <div class="launch"><button class="gold" onclick="prepare(${RUN.NORMAL},'title')">戦闘開始</button>
         <button onclick="shop()">能力強化　｜　◆ ${save.gold}</button><div class="pairrow">${trophyButton("title")}<button onclick="settingsPage()">⚙ 設定</button></div><small>${moonStats(moon)}</small></div>`,
       );
     }
@@ -1169,7 +1169,7 @@
       floorIndex = 0;
       nextBoss = 1;
       let max = [125, 105, 175][id] + save.perks[1] * 10 + gearStats[1];
-      if (runKind === 5) max = 1;
+      if (runKind === RUN.ONE_HP) max = 1;
       p = { x: 0, y: 0, hp: max, max, vx: 0, vy: 0, step: 0, pace: 0 };
       face = 1;
       bolts = [];
@@ -1229,7 +1229,7 @@
     function confirmQuit() {
       screen(
         "pause",
-        `<h2>戦闘を中断しますか？</h2><small>この戦闘は戦歴に残りません。<br>獲得した金貨と装備は残ります。${runKind === 1 ? "<br>突破済みの最高到達層も残ります。" : ""}</small><button data-back onclick="resume()">戦闘に戻る</button><button class="quiet" data-nav="home">中断してタイトルへ</button>`,
+        `<h2>戦闘を中断しますか？</h2><small>この戦闘は戦歴に残りません。<br>獲得した金貨と装備は残ります。${runKind === RUN.CORRIDOR ? "<br>突破済みの最高到達層も残ります。" : ""}</small><button data-back onclick="resume()">戦闘に戻る</button><button class="quiet" data-nav="home">中断してタイトルへ</button>`,
       );
     }
     $("#pause").onclick = pauseGame;
@@ -1338,8 +1338,8 @@
     function choices() {
       return L.map((_, i) => i).filter(
         (i) =>
-          !(runKind === 5 && i === 10) &&
-          !(runKind === 4 && i >= 13) &&
+          !(runKind === RUN.ONE_HP && i === 10) &&
+          !(runKind === RUN.NO_AWAKENING && i >= 13) &&
           (!i || i > 6 || weapons[id].includes(i)) &&
           L[i] < (i ? 5 : 8),
       );
@@ -1531,7 +1531,7 @@
             max: e.max / 18,
           });
         }
-      if (e.elite || (!war && runKind !== 1 && e.b && e.b !== 2))
+      if (e.elite || (!war && runKind !== RUN.CORRIDOR && e.b && e.b !== 2))
         chests.push({
           x: e.x,
           y: e.y,
@@ -1817,12 +1817,12 @@
       tickCorruption(dt);
       guideTick();
       if (id === 2) drainSovereign();
-      if (!war && runKind !== 2) {
+      if (!war && runKind !== RUN.BOSS_RUSH) {
         tickPacts();
         siteTick(dt);
       }
       if (t - lastKill > 3) combo = rank = 0;
-      if (!war && runKind !== 1 && runKind !== 2 && t >= nextElite && nextElite < 300) {
+      if (!war && runKind !== RUN.CORRIDOR && runKind !== RUN.BOSS_RUSH && t >= nextElite && nextElite < 300) {
         if (nextElite !== 150) {
           const r = Math.random();
           elite(r < 0.3 ? 1 : r < 0.55 ? 2 : r < 0.8 ? 3 : r < 0.95 ? 4 : 5);
@@ -1883,7 +1883,7 @@
       if ((spawn -= dt) <= 0 && spawning() && foes.length < 160) {
         enemy();
         spawn =
-          (runKind === 1 && t - roundAt >= 15 && t - roundAt < 30
+          (runKind === RUN.CORRIDOR && t - roundAt >= 15 && t - roundAt < 30
             ? 0.36
             : 0.56) /
           (deals.has(3) ? 1.5 : 1) /
@@ -2054,7 +2054,7 @@
           ascended = false;
           awakeKills = 0;
         }
-      } else if (runKind !== 4 && heat >= 100) {
+      } else if (runKind !== RUN.NO_AWAKENING && heat >= 100) {
         heat = 0;
         awakeKills = 0;
         sortie.wake++;
@@ -2146,13 +2146,13 @@
           logKill(e);
           soulKill();
           if(war)warKill(e);
-          if (runKind !== 4) awakenKill();
+          if (runKind !== RUN.NO_AWAKENING) awakenKill();
           drops.push({ x: e.x, y: e.y, n: e.b ? 25 : 1 });
           if (e.b) {
             sortie.boss++;
             collectSoul(e);
             bossLog.push(
-              (runKind === 1 ? "第" + (floorIndex + 1) + "層 " : "") +
+              (runKind === RUN.CORRIDOR ? "第" + (floorIndex + 1) + "層 " : "") +
                 warBossName(e.b) +
                 " " +
                 (t - e.born).toFixed(1) +
@@ -2161,12 +2161,12 @@
             if (e.b <= 2) save.open[e.b] = true;
             persist();
             announce(warBossName(e.b) + "　撃破");
-            if (runKind === 2) {
+            if (runKind === RUN.BOSS_RUSH) {
               nextBoss = t + 3;
               xp += 35;
             }
             if (war)war.defeated=true;
-            else if (runKind === 1) {
+            else if (runKind === RUN.CORRIDOR) {
               pendingChoice = true;
             } else if (e.b === 2) {
               loot(3, true);
@@ -2749,7 +2749,7 @@
         );
         hudText(
           "◆ " +
-            (runKind === 1
+            (runKind === RUN.CORRIDOR
               ? "第" +
                 (floorIndex + 1) +
                 "層 " +
@@ -3046,7 +3046,7 @@
         ].includes(mode),
         bg = home
           ? "bg"
-          : war ? ["quarry","bg","throne"][war.fort.i] : runKind === 1
+          : war ? ["quarry","bg","throne"][war.fort.i] : runKind === RUN.CORRIDOR
             ? [
                 "quarry",
                 "bg",
