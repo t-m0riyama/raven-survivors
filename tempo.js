@@ -183,13 +183,13 @@ function attackFactor() {
       gearStats[0] / 100 +
       [0, 0.05, 0.1, 0.15, 0.2, 0.3][rank]) *
     (soul.stats.damage || 1) * (soul.rage ? 1.6 : 1) *
-    (deals.has(0) ? 1.8 : 1) *
+    (deals.has(DEAL.BLOOD) ? 1.8 : 1) *
     (gifts.has(GIFT.BERSERKER) ? 1 + 0.6 * (1 - Math.max(0, p.hp) / p.max) : 1)
   );
 }
 function speedFactor() {
   return (
-    soulSpeed() * (deals.has(1) ? 2 : 1) *
+    soulSpeed() * (deals.has(DEAL.DEMON) ? 2 : 1) *
     (1 + 0.12 * L[8] + save.perks[2] * 0.03 + gearStats[2] / 100)
   );
 }

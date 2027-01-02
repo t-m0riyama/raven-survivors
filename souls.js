@@ -108,7 +108,7 @@ function resetSouls() {
 function soulMax(base) {
   if (runKind === RUN.ONE_HP) return 1;
   const full = Math.round(base * (soul.stats.hp || 1));
-  return deals.has(0) ? Math.max(1, Math.floor(full / 2)) : full;
+  return deals.has(DEAL.BLOOD) ? Math.max(1, Math.floor(full / 2)) : full;
 }
 function setSoulForm(slots) {
   soul.slots = slots;

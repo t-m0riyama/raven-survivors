@@ -1,4 +1,11 @@
 // All pact state belongs to a single expedition.
+// Numbers of bargains.
+const DEAL = {
+  BLOOD: 0,
+  DEMON: 1,
+  UNDYING: 2,
+  GREED: 3,
+};
 const bargains = [
   [
     "血の契約",
@@ -45,7 +52,7 @@ function tickPacts() {
   }
 }
 function pactLabel(i) {
-  return bargains[i][0] + (i === 2 && secondLife ? "（使用済）" : "");
+  return bargains[i][0] + (i === DEAL.UNDYING && secondLife ? "（使用済）" : "");
 }
 function pactSummary(verbose = false) {
   return [...deals]
@@ -83,11 +90,11 @@ function signPact(i) {
   mapAt = -1;
   if (i >= 0) {
     deals.add(i);
-    if (i === 0) {
+    if (i === DEAL.BLOOD) {
       p.max = soulMax(soul.baseHP);
       p.hp = Math.min(p.hp, p.max);
     }
-    if (i === 1) drainAt = t + 1;
+    if (i === DEAL.DEMON) drainAt = t + 1;
     burst(p, bargains[i][3], 38);
     cue("thunder", 0.52, 0.7, 0, "pact");
     cue("steel", 0.32, 0.75, 0.1, "oath");
