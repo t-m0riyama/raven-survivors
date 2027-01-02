@@ -341,7 +341,7 @@ function soulWave(n, radius, power) {
   effect(p, forms[n].ink, radius);
   for (const e of nearby(p, radius)) {
     if (n === 5 || n === 1) {
-      element(e, 1);
+      element(e, ELEMENT.THUNDER);
       if (fx.length < (reduced ? 10 : 48)) effect(p, forms[n].ink, 0, e);
     }
     hit(e, soulPower(n, power));

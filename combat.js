@@ -36,6 +36,13 @@ function dodge() {
   }
   return true;
 }
+const ELEMENT = {
+  WATER: 0,
+  THUNDER: 1,
+  FIRE: 2,
+  POISON: 3,
+};
+// Keys are the two ELEMENT numbers, smaller first; element() compares them as text.
 const reactions = {
   "01": "感電",
   "02": "蒸気爆発",
@@ -46,11 +53,11 @@ const reactions = {
 };
 function element(e, k) {
   if (e.hp <= 0 || e.cool > t) return;
-  if (sky === 1 && e.mark === undefined && k !== 0) {
-    e.mark = 0;
+  if (sky === 1 && e.mark === undefined && k !== ELEMENT.WATER) {
+    e.mark = ELEMENT.WATER;
     e.expiry = t + 1;
   }
-  if ((sky === 2 && k === 1) || (sky === 3 && k === 2)) hit(e, 5);
+  if ((sky === 2 && k === ELEMENT.THUNDER) || (sky === 3 && k === ELEMENT.FIRE)) hit(e, 5);
   const old = e.mark;
   e.mark = k;
   if (!(e.expiry > t) || old === k) {

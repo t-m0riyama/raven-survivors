@@ -1695,7 +1695,7 @@
       if (soul.form === 2) r *= 1.15;
       effect(a, col, r);
       for (let e of nearby(a, r)) {
-        if (col === "#ff6824" || col === "#ff6f35") element(e, 2);
+        if (col === "#ff6824" || col === "#ff6f35") element(e, ELEMENT.FIRE);
         hit(e, n);
         if (infect) e.poison = 3;
       }
@@ -1709,7 +1709,7 @@
         seen = new Set();
       while (e && num--) {
         effect(prev, "#408fff", 0, e);
-        if (applyElement) element(e, 1);
+        if (applyElement) element(e, ELEMENT.THUNDER);
         hit(e, n);
         seen.add(e);
         prev = e;
@@ -1770,7 +1770,7 @@
               Math.cos(angle(p, v) - direction) > 0 &&
               Math.abs(Math.sin(angle(p, v) - direction) * dist(v)) < 27
             ) {
-              element(v, 0);
+              element(v, ELEMENT.WATER);
               hit(v, n);
             }
         }
@@ -2123,7 +2123,7 @@
             if (dist(z) < z.r) hurt(z.caster ? mobDamage(8) : 12, z.caster);
           } else
             for (let e of nearby(z, z.r)) {
-              element(e, z.green ? 3 : 2);
+              element(e, z.green ? ELEMENT.POISON : ELEMENT.FIRE);
               hit(e, 6 + (z.green ? L[SKILL.PLAGUE] : L[SKILL.HELLFIRE]) * 2);
               if (z.green) e.poison = 3;
             }

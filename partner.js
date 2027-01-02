@@ -102,7 +102,7 @@ function aid(dt) {
     for (const e of nearby(a, 310)) {
       const theta = angle(a, e) - dir;
       if (Math.cos(theta) > 0 && Math.abs(Math.sin(theta) * dist(a, e)) < 23) {
-        element(e, 0);
+        element(e, ELEMENT.WATER);
         hit(e, power);
       }
     }
