@@ -1864,6 +1864,7 @@
         }
       }
     }
+    // One step of the fight. The order matters: later steps read what earlier ones left.
     function update(dt) {
       t += dt;
       tickCorruption(dt);
@@ -1874,6 +1875,37 @@
         siteTick(dt);
       }
       if (t - lastKill > 3) combo = rank = 0;
+      callElite();
+      inv -= dt;
+      tickMoon();
+      notice -= dt;
+      cut -= dt;
+      shake = Math.max(0, shake - dt);
+      moveSparks(dt);
+      movePlayer(dt);
+      fieldTick();
+      if(war)warLimit(p);
+      moveBolts(dt);
+      advanceStages();
+      spawnEnemy(dt);
+      waveTick();
+      const closest = updateFoes(dt);
+      if (war) armyTick(dt);
+      tickSoulAttacks(dt);
+      if (id === HERO.MORGLAN) tickJudgment(dt);
+      else aid(dt);
+      tickAwakening(dt, closest);
+      fireWeapons(dt, closest);
+      moveFeathers(dt, closest);
+      tickZones(dt);
+      if (resolveDeaths(dt)) return;
+      collectDrops(dt);
+      fx = fx.filter((a) => (a.life -= dt) > 0).slice(-180);
+      const chest = chests.findIndex((a) => dist(a) < 47);
+      reviveHero();
+      handleNextEvent(chest);
+    }
+    function callElite() {
       if (!war && runKind !== RUN.CORRIDOR && runKind !== RUN.BOSS_RUSH && t >= nextElite && nextElite < 300) {
         if (nextElite !== 150) {
           const r = Math.random();
@@ -1891,17 +1923,16 @@
         }
         nextElite += 30;
       }
-      inv -= dt;
-      tickMoon();
-      notice -= dt;
-      cut -= dt;
-      shake = Math.max(0, shake - dt);
+    }
+    function moveSparks(dt) {
       sparks = sparks.filter((q) => (q.life -= dt) > 0);
       for (const q of sparks) {
         q.x += q.dx * dt;
         q.y += q.dy * dt;
         q.dy += 260 * dt;
       }
+    }
+    function movePlayer(dt) {
       let u = stick
           ? stick.u
           : (keys.KeyD || keys.ArrowRight || 0) -
@@ -1929,8 +1960,8 @@
       }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      fieldTick();
-      if(war)warLimit(p);
+    }
+    function moveBolts(dt) {
       bolts = bolts.filter((q) => {
         Object.assign(q, point(q, q.speed * dt, q.dir));
         if(war && interceptBolt(q))return false;
@@ -1941,7 +1972,8 @@
         }
         return (q.life -= dt) > 0;
       });
-      advanceStages();
+    }
+    function spawnEnemy(dt) {
       if ((spawn -= dt) <= 0 && spawning() && foes.length < 160) {
         enemy();
         spawn =
@@ -1952,7 +1984,12 @@
           (1 + Math.min(t, 300) / 62) /
           (t > 270 ? 1.5 : 1);
       }
-      waveTick();
+    }
+    // Rebuild the grid and move every enemy. Returns the target for the weapons, if any is near:
+    // the closest enemy, or in the war perhaps a building.
+    // Finish one enemy before the next: each is pushed away from those already in the grid.
+    // Enemies called up during the loop join it, so keep for...of over foes itself.
+    function updateFoes(dt) {
       grid = new Map();
       // Keep simultaneous windups readable in large waves.
       let slots = 3 + Math.floor(difficulty() * 3);
@@ -1966,136 +2003,157 @@
         village.seen[species(e)] = true;
         tactics(e, d);
         if (e.hp <= 0) continue;
-        if (e.b && rage && !e.rage) {
-          e.rage = true;
-          spectacle(e.b, "激昂", true);
-        }
-        if (e.b && !e.finalPhase && e.hp <= e.max * 0.35) {
-          e.finalPhase = true;
-          spectacle(e.b, phases[e.b], true);
-          markStrike(1, 75, 19, true);
-        }
-        if (!e.b && difficulty() > e.growth) {
-          const ratio = growth(difficulty()) / growth(e.growth);
-          e.hp *= ratio;
-          e.max *= ratio;
-          e.growth = difficulty();
-        }
-        if (e.stun > t || e.fuse || (war && engageSquad(e,dt))) {
-        } else if (e.elite === ELITE.GOLDEN_WING && d < 175) {
-          Object.assign(e, point(e, -dt * e.s, a));
-        } else if (e.dash > 0) {
-          e.dash -= dt;
-          if (e.dash <= 0) friendly(e, 62);
-          if (e.dash <= 0 && e.repeat) {
-            e.repeat = false;
-            e.warn = 0.68;
-            e.dir = a;
-            e.target = { x: p.x, y: p.y };
-          }
-          Object.assign(e, point(e, dt * (e.b ? 570 : 465), e.dir));
-        } else if (e.warn > 0) {
-          if ((e.warn -= dt) <= 0) {
-            if (!e.b) mobAttack(e, d, a);
-            else {
-              e.strike = t;
-              cue(
-                e.b === BOSS.WOLF ? "tide" : "thunder",
-                e.b ? 0.4 : 0.15,
-                e.b === BOSS.WOLF ? 1.25 : 0.94,
-                0,
-                "enemy",
-                0.42,
-              );
-              if (e.b !== BOSS.WOLF) effect(e, "#ff5938", 0, e.target);
-              if (e.b >= BOSS.GALD) bossCast(e);
-              else if (e.b === BOSS.WOLF) {
-                e.dash = e.broken ? 0.24 : 0.47;
-                for (let j = -1; j <= 1; j++) {
-                  let tip = point(e, 92, e.dir + j * 0.45);
-                  effect(e, rage ? colors[HERO.WOLF] : "#ffffff", 92, tip, "", 0.35);
-                }
-                if (d < 92 && Math.cos(a - e.dir) > 0.65) hurt(18);
-                if (rage && !e.broken) zone(e.target, 55, true);
-              } else {
-                zone(e.target, rage && e.b ? 84 : 48, true, !!e.b && rage);
-                if (e.b && !e.broken)
-                  for (let j = 0; j < (rage ? 8 : 4); j++)
-                    zone(
-                      point(e, 130, (j * Math.PI) / (rage ? 4 : 2)),
-                      42,
-                      true,
-                    );
-              }
-            }
-          }
-        } else if (
-          !e.b &&
-          (e.timer -= dt) <= 0 &&
-          slots > 0 &&
-          d < moves[e.k].range
-        ) {
-          slots--;
-          e.warn = moves[e.k].wind;
-          e.dir = a;
-          e.target = { x: p.x, y: p.y };
-          e.volley = e.k === MOB.MAGE && !e.volley;
-          e.timer =
-            moves[e.k].delay *
-            (1 - Math.min(0.35, 0.26 * difficulty() + 0.015 * floorIndex));
-        } else if (e.b && (e.timer -= dt) <= 0 && d < 310) {
-          if (e.finalPhase || e.champion) markStrike(1.3, 60, 15, true);
-          e.warn = 0.92;
-          if (e.b === BOSS.WOLF && moon === 2) e.repeat = true;
-          if (e.b === BOSS.MORGLAN && moon) {
-            markStrike(0.72, 58, 16);
-            markStrike(1.49, 64, 18);
-          }
-          e.dir = a;
-          e.target = { ...p };
-          e.timer = e.finalPhase ? 1 : rage ? 1.3 : 2.3;
-        } else if (d > (e.k === MOB.MAGE ? 133 : 12))
-          Object.assign(
-            e,
-            point(
-              e,
-              dt *
-                (e.chill > t ? 0.45 : 1) *
-                moons[moon].speed *
-                Math.min(
-                  e.s * 1.5,
-                  (e.s + (e.b ? 0 : 24 * difficulty())) *
-                    (1 + 0.025 * floorIndex),
-                ),
-              a,
-            ),
-          );
-        if (!(e.warn > 0) && d < (e.b ? 32 : 18) && inv <= 0 && t >= graceUntil) {
-          e.strike = t;
-          effect(e, "#ff4e4e", 35, p, "", 1);
-          hurt(e.b ? 19 : mobDamage(e.dash > 0 ? 11 : 6), e);
-        }
-        if (e.b && d > 140 && !(e.warn > 0) && !(e.dash > 0))
-          Object.assign(e, point(e, dt * 165, a));
-        if (!e.b && !e.elite && d > Math.hypot(W, H) * 0.75)
-          Object.assign(e, point(p, Math.hypot(W, H) / 2, rand()));
-        if(war)warLimit(e);
-        let k = cell(e.x, e.y);
-        if (!grid.has(k)) grid.set(k, []);
-        let list = grid.get(k);
-        for (let f of list) {
-          if (dist(e, f) < 20) Object.assign(e, point(e, dt * 33, angle(f, e)));
-        }
-        list.push(e);
+        if (e.b) advancePhase(e, rage);
+        else growFoe(e);
+        if (actFoe(e, d, a, rage, slots > 0, dt)) slots--;
+        settleFoe(e, d, a, dt);
+        indexFoe(e, dt);
         if (d < min) {
           min = d;
           closest = e;
         }
       }
-      if(war){closest=indexBuildings(closest,min);armyTick(dt)}
-      tickSoulAttacks(dt);
-      if (id === HERO.MORGLAN) tickJudgment(dt);
-      else aid(dt);
+      return war ? indexBuildings(closest, min) : closest;
+    }
+    function advancePhase(e, rage) {
+      if (rage && !e.rage) {
+        e.rage = true;
+        spectacle(e.b, "激昂", true);
+      }
+      if (!e.finalPhase && e.hp <= e.max * 0.35) {
+        e.finalPhase = true;
+        spectacle(e.b, phases[e.b], true);
+        markStrike(1, 75, 19, true);
+      }
+    }
+    // Enemies already on the field keep up with the rising difficulty.
+    function growFoe(e) {
+      if (difficulty() > e.growth) {
+        const ratio = growth(difficulty()) / growth(e.growth);
+        e.hp *= ratio;
+        e.max *= ratio;
+        e.growth = difficulty();
+      }
+    }
+    // d and a are the distance and direction to the hero before the move.
+    // Returns whether an enemy other than a boss began to wind up.
+    function actFoe(e, d, a, rage, mayWindUp, dt) {
+      if (e.stun > t || e.fuse || (war && engageSquad(e,dt))) return false;
+      if (e.elite === ELITE.GOLDEN_WING && d < 175) {
+        Object.assign(e, point(e, -dt * e.s, a));
+      } else if (e.dash > 0) {
+        e.dash -= dt;
+        if (e.dash <= 0) friendly(e, 62);
+        if (e.dash <= 0 && e.repeat) {
+          e.repeat = false;
+          e.warn = 0.68;
+          e.dir = a;
+          e.target = { x: p.x, y: p.y };
+        }
+        Object.assign(e, point(e, dt * (e.b ? 570 : 465), e.dir));
+      } else if (e.warn > 0) {
+        if ((e.warn -= dt) <= 0) {
+          if (!e.b) mobAttack(e, d, a);
+          else bossStrike(e, d, a, rage);
+        }
+      } else if (
+        !e.b &&
+        (e.timer -= dt) <= 0 &&
+        mayWindUp &&
+        d < moves[e.k].range
+      ) {
+        e.warn = moves[e.k].wind;
+        e.dir = a;
+        e.target = { x: p.x, y: p.y };
+        e.volley = e.k === MOB.MAGE && !e.volley;
+        e.timer =
+          moves[e.k].delay *
+          (1 - Math.min(0.35, 0.26 * difficulty() + 0.015 * floorIndex));
+        return true;
+      } else if (e.b && (e.timer -= dt) <= 0 && d < 310) {
+        if (e.finalPhase || e.champion) markStrike(1.3, 60, 15, true);
+        e.warn = 0.92;
+        if (e.b === BOSS.WOLF && moon === 2) e.repeat = true;
+        if (e.b === BOSS.MORGLAN && moon) {
+          markStrike(0.72, 58, 16);
+          markStrike(1.49, 64, 18);
+        }
+        e.dir = a;
+        e.target = { ...p };
+        e.timer = e.finalPhase ? 1 : rage ? 1.3 : 2.3;
+      } else if (d > (e.k === MOB.MAGE ? 133 : 12))
+        Object.assign(
+          e,
+          point(
+            e,
+            dt *
+              (e.chill > t ? 0.45 : 1) *
+              moons[moon].speed *
+              Math.min(
+                e.s * 1.5,
+                (e.s + (e.b ? 0 : 24 * difficulty())) *
+                  (1 + 0.025 * floorIndex),
+              ),
+            a,
+          ),
+        );
+      return false;
+    }
+    function bossStrike(e, d, a, rage) {
+      e.strike = t;
+      cue(
+        e.b === BOSS.WOLF ? "tide" : "thunder",
+        e.b ? 0.4 : 0.15,
+        e.b === BOSS.WOLF ? 1.25 : 0.94,
+        0,
+        "enemy",
+        0.42,
+      );
+      if (e.b !== BOSS.WOLF) effect(e, "#ff5938", 0, e.target);
+      if (e.b >= BOSS.GALD) bossCast(e);
+      else if (e.b === BOSS.WOLF) {
+        e.dash = e.broken ? 0.24 : 0.47;
+        for (let j = -1; j <= 1; j++) {
+          let tip = point(e, 92, e.dir + j * 0.45);
+          effect(e, rage ? colors[HERO.WOLF] : "#ffffff", 92, tip, "", 0.35);
+        }
+        if (d < 92 && Math.cos(a - e.dir) > 0.65) hurt(18);
+        if (rage && !e.broken) zone(e.target, 55, true);
+      } else {
+        zone(e.target, rage && e.b ? 84 : 48, true, !!e.b && rage);
+        if (e.b && !e.broken)
+          for (let j = 0; j < (rage ? 8 : 4); j++)
+            zone(
+              point(e, 130, (j * Math.PI) / (rage ? 4 : 2)),
+              42,
+              true,
+            );
+      }
+    }
+    // Contact damage, and keeping enemies within reach. d and a are still from before the move.
+    function settleFoe(e, d, a, dt) {
+      if (!(e.warn > 0) && d < (e.b ? 32 : 18) && inv <= 0 && t >= graceUntil) {
+        e.strike = t;
+        effect(e, "#ff4e4e", 35, p, "", 1);
+        hurt(e.b ? 19 : mobDamage(e.dash > 0 ? 11 : 6), e);
+      }
+      if (e.b && d > 140 && !(e.warn > 0) && !(e.dash > 0))
+        Object.assign(e, point(e, dt * 165, a));
+      if (!e.b && !e.elite && d > Math.hypot(W, H) * 0.75)
+        Object.assign(e, point(p, Math.hypot(W, H) / 2, rand()));
+      if(war)warLimit(e);
+    }
+    // Enter the grid, after stepping away from those already in the same cell.
+    function indexFoe(e, dt) {
+      let k = cell(e.x, e.y);
+      if (!grid.has(k)) grid.set(k, []);
+      let list = grid.get(k);
+      for (let f of list) {
+        if (dist(e, f) < 20) Object.assign(e, point(e, dt * 33, angle(f, e)));
+      }
+      list.push(e);
+    }
+    function tickAwakening(dt, closest) {
       if (awake > 0) {
         if ((awake -= dt) <= 0) {
           awake = 0;
@@ -2129,6 +2187,8 @@
         if (unique.has(RELIC.NIGHT_CLOAK)) heal(p.max * 0.15);
         spectacle(id, wake[id]);
       }
+    }
+    function fireWeapons(dt, closest) {
       for (let i = 0; i < SKILL.POWER; i++)
         if (L[i] && (cd[i] -= dt) <= 0) {
           let delay = i
@@ -2136,6 +2196,8 @@
             : [0.54, 0.34, 0.7][id] * (ascended ? 0.5 : awake ? 0.65 : 1);
           cd[i] = attack(i, closest) === false ? 0.06 : delay / speedFactor();
         }
+    }
+    function moveFeathers(dt, closest) {
       feathers = feathers.filter((f) => {
         if ((f.life -= dt) <= 0) return false;
         if (f.target.hp <= 0) f.target = closest;
@@ -2147,6 +2209,9 @@
         Object.assign(f, point(f, dt * 410, angle(f, f.target)));
         return true;
       });
+    }
+    // Reactions add zones during the loop, so keep for...of over zones itself.
+    function tickZones(dt) {
       for (let z of zones) {
         z.time -= dt;
         if ((z.tick -= dt) <= 0) {
@@ -2162,19 +2227,12 @@
         }
       }
       zones = zones.filter((z) => z.time > 0);
+    }
+    // Poison, revivals and rewards. Returns whether the last boss fell and ended the battle.
+    // A splitting elite adds to foes here too, so keep for...of over foes itself.
+    function resolveDeaths(dt) {
       for (let e of foes) {
-        if (e.poison > 0) {
-          e.poison -= dt;
-          if ((e.dot = (e.dot || 0) - dt) <= 0) {
-            e.dot = 0.6;
-            hit(e, 9);
-            for (let f of nearby(e, 57))
-              if (!f.infected) {
-                f.infected = true;
-                f.poison = 2;
-              }
-          }
-        }
+        tickPoison(e, dt);
         if (e.hp <= 0 && e.elite === ELITE.UNDYING && !e.returned) {
           e.armyKill = false;
           e.returned = true;
@@ -2182,63 +2240,87 @@
           effect(e, "#acff75", 40, null, "復活");
         }
         if (e.hp <= 0) {
-          if (!e.b && !e.raised) {
-            corpses.push({ x: e.x, y: e.y });
-            if (corpses.length > 12) corpses.shift();
-          }
-          tally(e);
-          burst(e, e.poison > 0 ? "#baff64" : "#ffb050", e.b ? 42 : 5);
-          effect(e, "#ffa949", 19);
-          kills++;
-          if (gifts.has(GIFT.VAMPIRISM) && kills % 20 === 0) heal(0.03 * p.max);
-          if (
-            gifts.has(GIFT.CHAIN_BLAST) &&
-            !e.b &&
-            !e.elite &&
-            !e.blast &&
-            Math.random() < 0.15
-          ) {
-            effect(e, "#ffaa52", 88);
-            for (const other of nearby(e, 88)) {
-              hit(other, 55);
-              if (other.hp <= 0) other.blast = true;
-            }
-          }
-
-          logKill(e);
-          soulKill();
-          if(war)warKill(e);
-          if (runKind !== RUN.NO_AWAKENING) awakenKill();
-          drops.push({ x: e.x, y: e.y, n: e.b ? 25 : 1 });
-          if (e.b) {
-            sortie.boss++;
-            collectSoul(e);
-            bossLog.push(
-              (runKind === RUN.CORRIDOR ? "第" + (floorIndex + 1) + "層 " : "") +
-                warBossName(e.b) +
-                " " +
-                (t - e.born).toFixed(1) +
-                "秒",
-            );
-            // These two bosses have the same number as the hero they unlock.
-            if (e.b <= BOSS.MORGLAN) save.open[e.b] = true;
-            persist();
-            announce(warBossName(e.b) + "　撃破");
-            if (runKind === RUN.BOSS_RUSH) {
-              nextBoss = t + 3;
-              xp += 35;
-            }
-            if (war)war.defeated=true;
-            else if (runKind === RUN.CORRIDOR) {
-              pendingChoice = true;
-            } else if (e.b === BOSS.MORGLAN) {
-              loot(3, true);
-              return end(true);
-            }
-          }
+          rewardKill(e);
+          if (e.b && rewardBoss(e)) return true;
         }
       }
       foes = foes.filter((e) => e.hp > 0);
+      return false;
+    }
+    function tickPoison(e, dt) {
+      if (e.poison > 0) {
+        e.poison -= dt;
+        if ((e.dot = (e.dot || 0) - dt) <= 0) {
+          e.dot = 0.6;
+          hit(e, 9);
+          for (let f of nearby(e, 57))
+            if (!f.infected) {
+              f.infected = true;
+              f.poison = 2;
+            }
+        }
+      }
+    }
+    function rewardKill(e) {
+      if (!e.b && !e.raised) {
+        corpses.push({ x: e.x, y: e.y });
+        if (corpses.length > 12) corpses.shift();
+      }
+      tally(e);
+      burst(e, e.poison > 0 ? "#baff64" : "#ffb050", e.b ? 42 : 5);
+      effect(e, "#ffa949", 19);
+      kills++;
+      if (gifts.has(GIFT.VAMPIRISM) && kills % 20 === 0) heal(0.03 * p.max);
+      if (
+        gifts.has(GIFT.CHAIN_BLAST) &&
+        !e.b &&
+        !e.elite &&
+        !e.blast &&
+        Math.random() < 0.15
+      ) {
+        effect(e, "#ffaa52", 88);
+        for (const other of nearby(e, 88)) {
+          hit(other, 55);
+          if (other.hp <= 0) other.blast = true;
+        }
+      }
+
+      logKill(e);
+      soulKill();
+      if(war)warKill(e);
+      if (runKind !== RUN.NO_AWAKENING) awakenKill();
+      drops.push({ x: e.x, y: e.y, n: e.b ? 25 : 1 });
+    }
+    // Returns whether this ended the battle.
+    function rewardBoss(e) {
+      sortie.boss++;
+      collectSoul(e);
+      bossLog.push(
+        (runKind === RUN.CORRIDOR ? "第" + (floorIndex + 1) + "層 " : "") +
+          warBossName(e.b) +
+          " " +
+          (t - e.born).toFixed(1) +
+          "秒",
+      );
+      // These two bosses have the same number as the hero they unlock.
+      if (e.b <= BOSS.MORGLAN) save.open[e.b] = true;
+      persist();
+      announce(warBossName(e.b) + "　撃破");
+      if (runKind === RUN.BOSS_RUSH) {
+        nextBoss = t + 3;
+        xp += 35;
+      }
+      if (war)war.defeated=true;
+      else if (runKind === RUN.CORRIDOR) {
+        pendingChoice = true;
+      } else if (e.b === BOSS.MORGLAN) {
+        loot(3, true);
+        end(true);
+        return true;
+      }
+      return false;
+    }
+    function collectDrops(dt) {
       for (let a of drops) {
         let d = dist(a);
         if (d < 85 + 25 * L[SKILL.PICKUP] + gearStats[STAT.PICKUP] || drops.length > 280)
@@ -2257,8 +2339,8 @@
         }
       }
       drops = drops.filter((a) => a.n);
-      fx = fx.filter((a) => (a.life -= dt) > 0).slice(-180);
-      const chest = chests.findIndex((a) => dist(a) < 47);
+    }
+    function reviveHero() {
       if (p.hp <= 0 && extraLife) {
         extraLife = false;
         p.hp = p.max * 0.3;
@@ -2275,6 +2357,10 @@
         inv = 2;
         announce("復活");
       }
+    }
+    // Handle one event per step, the most urgent first; most of them open a screen.
+    // chest is the index of the chest in reach, or -1.
+    function handleNextEvent(chest) {
       if (p.hp <= 0) end(false);
       else if(war?.defeated)captureFort();
       else if(war && !war.fort.guard && war.fort.gate.hp<=0)releaseGuard();
