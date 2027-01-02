@@ -1698,7 +1698,7 @@
       e.damageText = fx.at(-1);
     }
     function area(a, r, n, col, infect = false) {
-      if (soul.form === 2) r *= 1.15;
+      if (soul.form === FORM.FLAME_LORD) r *= 1.15;
       effect(a, col, r);
       for (let e of nearby(a, r)) {
         if (col === "#ff6824" || col === "#ff6f35") element(e, ELEMENT.FIRE);
@@ -1707,7 +1707,7 @@
       }
     }
     function zone(a, r, bad = false, green = false) {
-      if (!bad && soul.form === 2) r *= 1.15;
+      if (!bad && soul.form === FORM.FLAME_LORD) r *= 1.15;
       zones.push({ x: a.x, y: a.y, r, bad, green, time: bad ? 3 : 2, tick: 0 });
     }
     function chain(e, n, num, origin = p, applyElement = true) {
@@ -1753,7 +1753,7 @@
         l = L[i],
         n = 17 + 6 * l,
         r = 108 + l * 7,
-        reach = soul.form === 2 ? 1.15 : 1,
+        reach = soul.form === FORM.FLAME_LORD ? 1.15 : 1,
         on = awake > 0;
       if (i === SKILL.MOON_RING) {
         for (let j = 0; j < 3; j++)

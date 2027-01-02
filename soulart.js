@@ -68,19 +68,19 @@ function drawSoulAura() {
     g.restore();
   }
   g.translate(p.x, p.y - 18);
-  if (form === 5 || form === 6) {
-    ring(0, -21, 25, form === 6 ? "#310e24" : "#091d3b");
+  if (form === FORM.THUNDER_PRISON || form === FORM.ECLIPSE) {
+    ring(0, -21, 25, form === FORM.ECLIPSE ? "#310e24" : "#091d3b");
     seal(0, -21, 27, ink, phase * 0.6);
     ring(0, -21, 22, "#ffdb85", false);
   }
-  if (form === 2) seal(0, 34, 31, ink, -phase);
-  if (form === 2 || form === 4 || form === 6) {
+  if (form === FORM.FLAME_LORD) seal(0, 34, 31, ink, -phase);
+  if (form === FORM.FLAME_LORD || form === FORM.CRIMSON_WING || form === FORM.ECLIPSE) {
     for (const side of [-1, 1]) {
       g.save();
       g.scale(side, 1);
       const tilt = Math.sin(phase * 5) * 0.15;
       soulWing(1, tilt, ink);
-      if (form === 6) {
+      if (form === FORM.ECLIPSE) {
         soulWing(0.86, tilt + 0.53, "#c074ff");
         soulWing(0.65, tilt + 1.04, "#ffd689");
       }
@@ -95,7 +95,7 @@ function drawSoulArmor(stride) {
     ink = stats.ink;
   g.save();
   g.translate(p.x, p.y - 19);
-  if (form === 2 || form === 6)
+  if (form === FORM.FLAME_LORD || form === FORM.ECLIPSE)
     soulShape(
       [
         [-11, -21],
@@ -112,7 +112,7 @@ function drawSoulArmor(stride) {
   for (const side of [-1, 1]) {
     g.save();
     g.scale(side, 1);
-    if (form === 1 || form === 5) {
+    if (form === FORM.THUNDER_BEAST || form === FORM.THUNDER_PRISON) {
       soulShape(
         [
           [6, -21],
@@ -138,7 +138,7 @@ function drawSoulArmor(stride) {
         "#effcff",
       );
     }
-    if (form === 3 || form === 5) {
+    if (form === FORM.STEEL_TITAN || form === FORM.THUNDER_PRISON) {
       g.translate(0, side * stride * 3);
       soulShape(
         [

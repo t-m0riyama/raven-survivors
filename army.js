@@ -111,7 +111,7 @@ function wound(q, damage) {
       damage *
         defense *
         moons[moon].power *
-        ([3, 5].includes(soul.form) ? 0.85 : 1) *
+        ([FORM.STEEL_TITAN, FORM.THUNDER_PRISON].includes(soul.form) ? 0.85 : 1) *
         (soul.rage ? 1.2 : 1),
   );
   const left = Math.min(q.count, Math.ceil(q.hp / soldierHP(q.k)));
@@ -130,8 +130,8 @@ function warKill(e) {
     else war.stock = Math.min(120, war.stock + 1);
   }
   if (kills % 20 === 0) {
-    if (soul.form === 4) healTroops(0.03);
-    if (soul.form === 6) reviveTroops(2);
+    if (soul.form === FORM.CRIMSON_WING) healTroops(0.03);
+    if (soul.form === FORM.ECLIPSE) reviveTroops(2);
   }
 }
 function issueOrder() {
@@ -288,7 +288,7 @@ function strikeSquad(q, e, charge = false) {
     (charge && war.perks.has(2) ? 1.3 : 1) *
     (charge ? 2 : 1);
   q.swing = t;
-  const fire = soul.form === 2 && Math.random() < 0.1;
+  const fire = soul.form === FORM.FLAME_LORD && Math.random() < 0.1;
   if (fx.length < 70)
     effect(q, fire ? "#ff701f" : k === 3 ? "#b498ff" : "#97e4ff", 0, e);
   troopHit(e, power);
@@ -358,7 +358,7 @@ function armyTick(dt) {
     q.wait -=
       dt *
       (id === HERO.RAVEN && t < war.until ? 1.5 : 1) *
-      (soul.form === 1 ? 1.15 : soul.form === 5 ? 1.2 : 1);
+      (soul.form === FORM.THUNDER_BEAST ? 1.15 : soul.form === FORM.THUNDER_PRISON ? 1.2 : 1);
     if (q.wait <= 0 && q.target?.hp > 0 && dist(q.target, q) <= q.range) {
       q.wait = divisions[q.k].delay;
       strikeSquad(q, q.target, q.k === 4);

@@ -3151,7 +3151,7 @@ function wound(q, damage) {
       damage *
         defense *
         moons[moon].power *
-        ([3, 5].includes(soul.form) ? 0.85 : 1) *
+        ([FORM.STEEL_TITAN, FORM.THUNDER_PRISON].includes(soul.form) ? 0.85 : 1) *
         (soul.rage ? 1.2 : 1),
   );
   const left = Math.min(q.count, Math.ceil(q.hp / soldierHP(q.k)));
@@ -3170,8 +3170,8 @@ function warKill(e) {
     else war.stock = Math.min(120, war.stock + 1);
   }
   if (kills % 20 === 0) {
-    if (soul.form === 4) healTroops(0.03);
-    if (soul.form === 6) reviveTroops(2);
+    if (soul.form === FORM.CRIMSON_WING) healTroops(0.03);
+    if (soul.form === FORM.ECLIPSE) reviveTroops(2);
   }
 }
 function issueOrder() {
@@ -3328,7 +3328,7 @@ function strikeSquad(q, e, charge = false) {
     (charge && war.perks.has(2) ? 1.3 : 1) *
     (charge ? 2 : 1);
   q.swing = t;
-  const fire = soul.form === 2 && Math.random() < 0.1;
+  const fire = soul.form === FORM.FLAME_LORD && Math.random() < 0.1;
   if (fx.length < 70)
     effect(q, fire ? "#ff701f" : k === 3 ? "#b498ff" : "#97e4ff", 0, e);
   troopHit(e, power);
@@ -3398,7 +3398,7 @@ function armyTick(dt) {
     q.wait -=
       dt *
       (id === HERO.RAVEN && t < war.until ? 1.5 : 1) *
-      (soul.form === 1 ? 1.15 : soul.form === 5 ? 1.2 : 1);
+      (soul.form === FORM.THUNDER_BEAST ? 1.15 : soul.form === FORM.THUNDER_PRISON ? 1.2 : 1);
     if (q.wait <= 0 && q.target?.hp > 0 && dist(q.target, q) <= q.range) {
       q.wait = divisions[q.k].delay;
       strikeSquad(q, q.target, q.k === 4);
@@ -4725,7 +4725,17 @@ function drawLink() {
   g.restore();
 }
 
-    // Basic forms share boss IDs. Only the discovered forms and each hero's
+    // Numbers of forms, kept in saves. THUNDER_PRISON and later are fusions.
+const FORM = {
+  NONE: 0,
+  THUNDER_BEAST: 1,
+  FLAME_LORD: 2,
+  STEEL_TITAN: 3,
+  CRIMSON_WING: 4,
+  THUNDER_PRISON: 5,
+  ECLIPSE: 6,
+};
+// Basic forms share boss IDs. Only the discovered forms and each hero's
 // starting choice persist. A fusion is always earned again during the run.
 const forms = [
   { name: "魂なし" },
@@ -4763,7 +4773,7 @@ const forms = [
   {
     name: "雷獄の魔神",
     ink: "#83ecff",
-    pair: [1, 3],
+    pair: [FORM.THUNDER_BEAST, FORM.STEEL_TITAN],
     hint: "鋼鉄と雷",
     hp: 1.3,
     armor: 0.85,
@@ -4773,7 +4783,7 @@ const forms = [
   {
     name: "月蝕の邪神",
     ink: "#ff6386",
-    pair: [2, 4],
+    pair: [FORM.FLAME_LORD, FORM.CRIMSON_WING],
     hint: "血と冥炎",
     damage: 1.4,
     move: 1.15,
@@ -4781,10 +4791,10 @@ const forms = [
     text: "与ダメージ＋40%・移動＋15%・毎秒HP−2／15体撃破でHP4%回復。3秒ごとに嵐でHP1%吸収、HP25%以下で間隔半減",
   },
 ];
-const basicSouls = [1, 2, 3, 4];
+const basicSouls = [FORM.THUNDER_BEAST, FORM.FLAME_LORD, FORM.STEEL_TITAN, FORM.CRIMSON_WING];
 const soulBook = (save.souls ??= {
   known: basicSouls.filter((b) => village.book[8 + b] > 0),
-  equipped: names.map(() => 0),
+  equipped: names.map(() => FORM.NONE),
 });
 function learnSoul(n) {
   if (soulBook.known.includes(n)) return;
@@ -4798,20 +4808,20 @@ function formFor(slots) {
     );
     if (fusion > 0) return fusion;
   }
-  return slots[0] || 0;
+  return slots[0] || FORM.NONE;
 }
 function formLabel(slots) {
   const n = formFor(slots);
   return (
     forms[n].name +
-    (n < 5 && slots.length === 2 ? " ＋ " + forms[slots[1]].name : "")
+    (n < FORM.THUNDER_PRISON && slots.length === 2 ? " ＋ " + forms[slots[1]].name : "")
   );
 }
 let soul;
 function resetSouls() {
   const pick = soulBook.equipped[id];
   const initial =
-    basicSouls.includes(pick) && soulBook.known.includes(pick) ? pick : 0;
+    basicSouls.includes(pick) && soulBook.known.includes(pick) ? pick : FORM.NONE;
   soul = {
     initial,
     slots: [],
@@ -4841,7 +4851,7 @@ function setSoulForm(slots) {
   soul.slots = slots;
   soul.form = formFor(slots);
   soul.stats = forms[soul.form];
-  soul.attacks = soul.form >= 5 ? [soul.form] : slots;
+  soul.attacks = soul.form >= FORM.THUNDER_PRISON ? [soul.form] : slots;
   soul.shots = soul.kills = 0;
   soul.bats = [];
   soul.perfect = false;
@@ -4863,9 +4873,9 @@ function soulGallery() {
   function card(n) {
     const f = forms[n],
       known = soulBook.known.includes(n);
-    const tag = known && n < 5 ? "button" : "article";
+    const tag = known && n < FORM.THUNDER_PRISON ? "button" : "article";
     const state =
-      n > 4
+      n > FORM.CRIMSON_WING
         ? known
           ? f.pair.map((i) => bosses[i]).join(" × ")
           : f.hint
@@ -4875,7 +4885,7 @@ function soulGallery() {
     return `<${tag} class="soul-card" ${tag === "button" ? 'data-equip-soul="' + n + '"' : ""}>
       ${known ? portrait(n) : '<span class="soul-art sealed">☽</span>'}
       <small>${state}</small><b style="color:${known ? f.ink : "#bbb"}">${known ? f.name : "？？？"}</b>
-      <small>${known ? f.text : n < 5 ? "撃破で解放" : "戦闘中に融合して発見"}</small></${tag}>`;
+      <small>${known ? f.text : n < FORM.THUNDER_PRISON ? "撃破で解放" : "戦闘中に融合して発見"}</small></${tag}>`;
   }
   screen(
     "hub",
@@ -4885,7 +4895,7 @@ function soulGallery() {
     <small>${names[id]}の魂を1つ選択。解放は全主人公共通。</small>
     <details><summary>侵食と暴走について</summary><small>変身中は毎秒＋1、通常融合は＋1.5、特殊融合は＋2。見切りで侵食−10。100%で8秒間暴走し、与ダメージ＋60%・攻速＋30%・被ダメージ＋50%。</small></details>
     <h3>基本形態</h3><div class="souls">${basicSouls.map(card).join("")}</div>
-    <h3>特殊融合</h3><div class="souls">${card(5)}${card(6)}</div>
+    <h3>特殊融合</h3><div class="souls">${card(FORM.THUNDER_PRISON)}${card(FORM.ECLIPSE)}</div>
     </div><footer><button data-equip-soul="0">魂を外す</button><button data-nav="select">戻る</button></footer>
   </section>`,
   );
@@ -4918,7 +4928,7 @@ function soulChoices(n) {
           ? "魂を融合する"
           : "魂を吸収する";
     const result =
-      f >= 5
+      f >= FORM.THUNDER_PRISON
         ? soulBook.known.includes(f)
           ? forms[f].name
           : "？？？ ・ 特殊融合"
@@ -4955,7 +4965,7 @@ function resolveSoul(i) {
       soul.upgrades[drop.n] = (soul.upgrades[drop.n] || 0) + 1;
     } else {
       setSoulForm(option.slots);
-      if (soul.form >= 5) {
+      if (soul.form >= FORM.THUNDER_PRISON) {
         learnSoul(soul.form);
         soul.cutin = 1.6;
         persist();
@@ -5009,7 +5019,7 @@ function soulSummary(verbose = false) {
 
 function soulPower(n, base) {
   const level =
-    n >= 5
+    n >= FORM.THUNDER_PRISON
       ? soul.slots.reduce((s, k) => s + (soul.upgrades[k] || 0), 0)
       : soul.upgrades[n] || 0;
   return (
@@ -5018,16 +5028,16 @@ function soulPower(n, base) {
 }
 function soulSpeed() {
   const boost =
-    soul.form === 4 && p.hp <= p.max * 0.3 ? 1.25 : soul.stats.speed || 1;
+    soul.form === FORM.CRIMSON_WING && p.hp <= p.max * 0.3 ? 1.25 : soul.stats.speed || 1;
   return boost * (soul.rage ? 1.3 : 1);
 }
 function soulDashTime(seconds) {
-  return seconds * (soul.form === 1 ? 0.75 : 1);
+  return seconds * (soul.form === FORM.THUNDER_BEAST ? 0.75 : 1);
 }
 function soulKill() {
   soul.kills++;
-  if (soul.form === 4 && soul.kills % 20 === 0) heal(p.max * 0.03);
-  if (soul.form === 6 && soul.kills % 15 === 0) heal(p.max * 0.04);
+  if (soul.form === FORM.CRIMSON_WING && soul.kills % 20 === 0) heal(p.max * 0.03);
+  if (soul.form === FORM.ECLIPSE && soul.kills % 15 === 0) heal(p.max * 0.04);
 }
 function tickCorruption(dt) {
   if (!soul.form) return;
@@ -5044,7 +5054,7 @@ function tickCorruption(dt) {
     soul.rage = Math.max(0, soul.rage - dt);
     if (!soul.rage) soul.corruption = 0;
   } else {
-    const rate = soul.form >= 5 ? 2 : soul.slots.length === 2 ? 1.5 : 1;
+    const rate = soul.form >= FORM.THUNDER_PRISON ? 2 : soul.slots.length === 2 ? 1.5 : 1;
     soul.corruption = Math.min(100, soul.corruption + dt * rate);
     if (soul.corruption >= 100) {
       soul.rage = 8;
@@ -5061,13 +5071,13 @@ function tickCorruption(dt) {
   soul.release = release;
 }
 function soulStrike(e) {
-  if (soul.attacks.includes(1) && ++soul.shots % 5 === 0)
-    chain(e, soulPower(1, 12), 6, p);
+  if (soul.attacks.includes(FORM.THUNDER_BEAST) && ++soul.shots % 5 === 0)
+    chain(e, soulPower(FORM.THUNDER_BEAST, 12), 6, p);
 }
 function soulWave(n, radius, power) {
   effect(p, forms[n].ink, radius);
   for (const e of nearby(p, radius)) {
-    if (n === 5 || n === 1) {
+    if (n === FORM.THUNDER_PRISON || n === FORM.THUNDER_BEAST) {
       element(e, ELEMENT.THUNDER);
       if (fx.length < (reduced ? 10 : 48)) effect(p, forms[n].ink, 0, e);
     }
@@ -5075,16 +5085,16 @@ function soulWave(n, radius, power) {
   }
 }
 function soulDashEnd() {
-  if (soul.form === 3) {
-    effect(p, forms[3].ink, 128);
+  if (soul.form === FORM.STEEL_TITAN) {
+    effect(p, forms[FORM.STEEL_TITAN].ink, 128);
     for (const e of nearby(p, 128))
       if (!e.b && !e.building) Object.assign(e, point(e, 55, angle(p, e)));
   }
-  if (soul.form === 5) soulWave(5, 135, 35);
-  if (soul.attacks.includes(4)) {
+  if (soul.form === FORM.THUNDER_PRISON) soulWave(FORM.THUNDER_PRISON, 135, 35);
+  if (soul.attacks.includes(FORM.CRIMSON_WING)) {
     for (const e of nearby(p, 280).slice(0, 6)) {
       soul.bats.push({ from: { x: p.x, y: p.y }, target: e, born: t });
-      hit(e, soulPower(4, 80));
+      hit(e, soulPower(FORM.CRIMSON_WING, 80));
     }
   }
 }
@@ -5093,10 +5103,10 @@ function tickSoulAttacks(dt) {
   if (soul.bats.length) soul.bats = soul.bats.filter((b) => t - b.born < 0.35);
   if (soul.perfect) {
     soul.perfect = false;
-    if (soul.form === 1) soulWave(1, 210, 55);
-    if (soul.form === 5) {
-      soulWave(5, 195, 38);
-      chain(nearby(p, 230)[0], soulPower(5, 28), 8, p);
+    if (soul.form === FORM.THUNDER_BEAST) soulWave(FORM.THUNDER_BEAST, 210, 55);
+    if (soul.form === FORM.THUNDER_PRISON) {
+      soulWave(FORM.THUNDER_PRISON, 195, 38);
+      chain(nearby(p, 230)[0], soulPower(FORM.THUNDER_PRISON, 28), 8, p);
     }
   }
   if (soul.lastDash && t >= soul.lastDash) {
@@ -5104,12 +5114,12 @@ function tickSoulAttacks(dt) {
     soulDashEnd();
   }
   for (const n of soul.attacks) {
-    if (n === 1 || n === 4) continue;
-    const interval = n === 5 ? 2 : n === 6 && p.hp <= p.max / 4 ? 1.5 : 3;
+    if (n === FORM.THUNDER_BEAST || n === FORM.CRIMSON_WING) continue;
+    const interval = n === FORM.THUNDER_PRISON ? 2 : n === FORM.ECLIPSE && p.hp <= p.max / 4 ? 1.5 : 3;
     soul.timers[n] = (soul.timers[n] || 0) + dt;
     if (soul.timers[n] < interval) continue;
-    if (n === 3 || n === 5)
-      soulWave(n, n === 5 ? 255 : 200, n === 5 ? 100 : 120);
+    if (n === FORM.STEEL_TITAN || n === FORM.THUNDER_PRISON)
+      soulWave(n, n === FORM.THUNDER_PRISON ? 255 : 200, n === FORM.THUNDER_PRISON ? 100 : 120);
     else {
       const targets = nearby(p, 350);
       if (!targets.length) {
@@ -5119,12 +5129,12 @@ function tickSoulAttacks(dt) {
       const target = targets.find((e) => e.b) || targets[0];
       area(
         target,
-        n === 6 ? 175 : 85,
-        soulPower(n, n === 6 ? 30 : 12),
+        n === FORM.ECLIPSE ? 175 : 85,
+        soulPower(n, n === FORM.ECLIPSE ? 30 : 12),
         "#ff6824",
       );
-      if (n === 6) {
-        effect(target, forms[6].ink, 125, p);
+      if (n === FORM.ECLIPSE) {
+        effect(target, forms[FORM.ECLIPSE].ink, 125, p);
         heal(p.max * 0.01);
       }
     }
@@ -5202,19 +5212,19 @@ function drawSoulAura() {
     g.restore();
   }
   g.translate(p.x, p.y - 18);
-  if (form === 5 || form === 6) {
-    ring(0, -21, 25, form === 6 ? "#310e24" : "#091d3b");
+  if (form === FORM.THUNDER_PRISON || form === FORM.ECLIPSE) {
+    ring(0, -21, 25, form === FORM.ECLIPSE ? "#310e24" : "#091d3b");
     seal(0, -21, 27, ink, phase * 0.6);
     ring(0, -21, 22, "#ffdb85", false);
   }
-  if (form === 2) seal(0, 34, 31, ink, -phase);
-  if (form === 2 || form === 4 || form === 6) {
+  if (form === FORM.FLAME_LORD) seal(0, 34, 31, ink, -phase);
+  if (form === FORM.FLAME_LORD || form === FORM.CRIMSON_WING || form === FORM.ECLIPSE) {
     for (const side of [-1, 1]) {
       g.save();
       g.scale(side, 1);
       const tilt = Math.sin(phase * 5) * 0.15;
       soulWing(1, tilt, ink);
-      if (form === 6) {
+      if (form === FORM.ECLIPSE) {
         soulWing(0.86, tilt + 0.53, "#c074ff");
         soulWing(0.65, tilt + 1.04, "#ffd689");
       }
@@ -5229,7 +5239,7 @@ function drawSoulArmor(stride) {
     ink = stats.ink;
   g.save();
   g.translate(p.x, p.y - 19);
-  if (form === 2 || form === 6)
+  if (form === FORM.FLAME_LORD || form === FORM.ECLIPSE)
     soulShape(
       [
         [-11, -21],
@@ -5246,7 +5256,7 @@ function drawSoulArmor(stride) {
   for (const side of [-1, 1]) {
     g.save();
     g.scale(side, 1);
-    if (form === 1 || form === 5) {
+    if (form === FORM.THUNDER_BEAST || form === FORM.THUNDER_PRISON) {
       soulShape(
         [
           [6, -21],
@@ -5272,7 +5282,7 @@ function drawSoulArmor(stride) {
         "#effcff",
       );
     }
-    if (form === 3 || form === 5) {
+    if (form === FORM.STEEL_TITAN || form === FORM.THUNDER_PRISON) {
       g.translate(0, side * stride * 3);
       soulShape(
         [
@@ -6282,7 +6292,7 @@ function trophyPage(origin = "title") {
       e.damageText = fx.at(-1);
     }
     function area(a, r, n, col, infect = false) {
-      if (soul.form === 2) r *= 1.15;
+      if (soul.form === FORM.FLAME_LORD) r *= 1.15;
       effect(a, col, r);
       for (let e of nearby(a, r)) {
         if (col === "#ff6824" || col === "#ff6f35") element(e, ELEMENT.FIRE);
@@ -6291,7 +6301,7 @@ function trophyPage(origin = "title") {
       }
     }
     function zone(a, r, bad = false, green = false) {
-      if (!bad && soul.form === 2) r *= 1.15;
+      if (!bad && soul.form === FORM.FLAME_LORD) r *= 1.15;
       zones.push({ x: a.x, y: a.y, r, bad, green, time: bad ? 3 : 2, tick: 0 });
     }
     function chain(e, n, num, origin = p, applyElement = true) {
@@ -6337,7 +6347,7 @@ function trophyPage(origin = "title") {
         l = L[i],
         n = 17 + 6 * l,
         r = 108 + l * 7,
-        reach = soul.form === 2 ? 1.15 : 1,
+        reach = soul.form === FORM.FLAME_LORD ? 1.15 : 1,
         on = awake > 0;
       if (i === SKILL.MOON_RING) {
         for (let j = 0; j < 3; j++)
