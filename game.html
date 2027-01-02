@@ -1158,7 +1158,7 @@
     let ascended, awakeKills, ascents, awakeDuration;
     function awakenKill() {
       if (!awake) {
-        heat = Math.min(100, heat + 4 * (1 + 0.2 * L[SKILL.HEAT] + gearStats[5] / 100));
+        heat = Math.min(100, heat + 4 * (1 + 0.2 * L[SKILL.HEAT] + gearStats[STAT.HEAT] / 100));
         return;
       }
       if (ascended || ++awakeKills < ascendGoal) return;
@@ -1198,7 +1198,7 @@
       applyTraining();
       floorIndex = 0;
       nextBoss = 1;
-      let max = [125, 105, 175][id] + save.perks[PERK.MAX_HP] * 10 + gearStats[1];
+      let max = [125, 105, 175][id] + save.perks[PERK.MAX_HP] * 10 + gearStats[STAT.MAX_HP];
       if (runKind === RUN.ONE_HP) max = 1;
       p = { x: 0, y: 0, hp: max, max, vx: 0, vy: 0, step: 0, pace: 0 };
       face = 1;
@@ -1880,7 +1880,7 @@
             (keys.KeyW || keys.ArrowUp || 0);
       let speed =
         ([151, 172, 133][id] * (soul.stats.move || 1) *
-          (1 + L[SKILL.MOVE] * 0.1 + save.perks[PERK.MOVE] * 0.03 + gearStats[3] / 100) *
+          (1 + L[SKILL.MOVE] * 0.1 + save.perks[PERK.MOVE] * 0.03 + gearStats[STAT.MOVE] / 100) *
           (war ? .85 : 1) * dt) /
         Math.max(stick ? 22 : 1, Math.hypot(u, v));
       // Smooth acceleration and braking independently of the refresh rate.
@@ -2093,7 +2093,7 @@
           (gifts.has(GIFT.RESONANCE) ? 5 : 0) +
           L[SKILL.AWAKENING] * 2 +
           save.perks[PERK.AWAKENING] +
-          gearStats[7];
+          gearStats[STAT.AWAKENING];
         if (unique.has(RELIC.NIGHT_CLOAK)) heal(p.max * 0.15);
         spectacle(id, wake[id]);
       }
@@ -2208,7 +2208,7 @@
       foes = foes.filter((e) => e.hp > 0);
       for (let a of drops) {
         let d = dist(a);
-        if (d < 85 + 25 * L[SKILL.PICKUP] + gearStats[6] || drops.length > 280)
+        if (d < 85 + 25 * L[SKILL.PICKUP] + gearStats[STAT.PICKUP] || drops.length > 280)
           a.pull = true;
         if (a.pull) Object.assign(a, point(a, dt * 460, angle(a, p)));
         if (d < 18) {
@@ -2218,7 +2218,7 @@
             (deals.has(DEAL.UNDYING) ? 0.7 : 1) *
             (1 +
               0.05 * save.perks[PERK.XP] +
-              gearStats[4] / 100 +
+              gearStats[STAT.XP] / 100 +
               [0, 0.05, 0.15, 0.2, 0.25, 0.4][rank]);
           a.n = 0;
         }

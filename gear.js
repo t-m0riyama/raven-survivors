@@ -18,6 +18,17 @@ const itemTypes = [
   "夜羽の外套",
   "破城の指輪",
 ];
+// Numbers of attributes and units, kept in saves: only ever append.
+const STAT = {
+  POWER: 0,
+  MAX_HP: 1,
+  HASTE: 2,
+  MOVE: 3,
+  XP: 4,
+  HEAT: 5,
+  PICKUP: 6,
+  AWAKENING: 7,
+};
 const attributes = [
   "攻撃力",
   "最大HP",
@@ -58,7 +69,7 @@ function outfit(candidate, slot = -1) {
     if (a.set != null) sets[a.set]++;
   }
   sets.forEach((n, i) => {
-    if (n >= 2) stats[[0, 2, 1][i]] += [12, 12, 30][i];
+    if (n >= 2) stats[[STAT.POWER, STAT.HASTE, STAT.MAX_HP][i]] += [12, 12, 30][i];
   });
   return { stats, sets, special };
 }
@@ -82,7 +93,7 @@ function findItem(tier) {
   for (let i = 0; i < moon; i++) grade = Math.max(grade, rollGrade(tier));
   const slot = Math.floor(Math.random() * 3);
   const stats = Array(8).fill(0),
-    base = [0, 1, 5][slot];
+    base = [STAT.POWER, STAT.MAX_HP, STAT.HEAT][slot];
   stats[base] = [4, 12, 8][slot] + grade * [2, 5, 3][slot];
   const pool = attributes.map((_, i) => i).filter((i) => i !== base);
   for (let j = 0; j < grade; j++) {
@@ -132,7 +143,7 @@ function relicStrike(e, n) {
 
 let inventory;
 const gearIcons = ["⚔", "🛡", "💍"],
-  baseIndex = [0, 1, 5];
+  baseIndex = [STAT.POWER, STAT.MAX_HP, STAT.HEAT];
 const setEffects = [
   ["攻撃力 +12%", "大波"],
   ["攻撃速度 +12%", "連鎖雷撃"],

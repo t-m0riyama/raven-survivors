@@ -20,10 +20,10 @@ function training(change = -1, rune = -1) {
 }
 function applyTraining() {
   const { levels, rune } = save.training[id];
-  gearStats[0] += levels[0] * 6;
-  gearStats[1] += levels[1] * 15 + save.village.build[1] * 5;
-  gearStats[7] += levels[2];
-  if (rune === 0) gearStats[[3, 2, 1][id]] += [10, 10, 25][id];
-  if (rune === 1) gearStats[4] += 15;
-  if (rune === 2) gearStats[5] += 20;
+  gearStats[STAT.POWER] += levels[0] * 6;
+  gearStats[STAT.MAX_HP] += levels[1] * 15 + save.village.build[1] * 5;
+  gearStats[STAT.AWAKENING] += levels[2];
+  if (rune === 0) gearStats[[STAT.MOVE, STAT.HASTE, STAT.MAX_HP][id]] += [10, 10, 25][id];
+  if (rune === 1) gearStats[STAT.XP] += 15;
+  if (rune === 2) gearStats[STAT.HEAT] += 20;
 }

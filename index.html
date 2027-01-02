@@ -2101,11 +2101,11 @@ function setAttack(target, n) {
 }
 function smith(a, op, n) {
   if (!a || a.locked) return;
-  const base = [0, 1, 5][itemSlot(a)];
+  const base = [STAT.POWER, STAT.MAX_HP, STAT.HEAT][itemSlot(a)];
   if (op === "up" && save.gold >= smithPrice() && !(a.plus >= 5)) {
     save.gold -= smithPrice();
     a.plus = (a.plus || 0) + 1;
-    a.stats[base] += base === 1 ? 5 : 2;
+    a.stats[base] += base === STAT.MAX_HP ? 5 : 2;
   } else if (op === "roll" && save.gold >= 30 && a.stats[n] && n !== base) {
     save.gold -= 30;
     const options = attributes.map((_, i) => i).filter((i) => !a.stats[i]);
@@ -2125,7 +2125,7 @@ function smith(a, op, n) {
       return;
     save.bag.splice(save.bag.indexOf(v), 1);
     a.grade++;
-    a.stats[base] += base === 1 ? 5 : 2;
+    a.stats[base] += base === STAT.MAX_HP ? 5 : 2;
     const k = a.stats.findIndex((x) => !x);
     a.stats[k] = [4, 12, 4, 4, 6, 8, 20, 2][k];
     a.set ??= id;
@@ -2149,7 +2149,7 @@ function forgeUI(a) {
     body =
       a.plus >= 5
         ? "強化完了（＋5）"
-        : `${stat(b, a.stats[b])} → +${a.stats[b] + (b === 1 ? 5 : 2)}${units[b]} ${pay}<button class="gold" data-smith="up" ${save.gold < cost ? "disabled" : ""}>◆${cost} 強化する</button>`;
+        : `${stat(b, a.stats[b])} → +${a.stats[b] + (b === STAT.MAX_HP ? 5 : 2)}${units[b]} ${pay}<button class="gold" data-smith="up" ${save.gold < cost ? "disabled" : ""}>◆${cost} 強化する</button>`;
   else if (u.tab === 1) {
     const pool = save.bag
       .filter(
@@ -2165,7 +2165,7 @@ function forgeUI(a) {
     body =
       a.grade === 4
         ? "最高レア度です"
-        : `<article>${grades[a.grade]} → ${grades[a.grade + 1]}<small>${stat(b, b === 1 ? 5 : 2)} ／ 追加 ${stat(k, [4, 12, 4, 4, 6, 8, 20, 2][k])}${a.grade === 3 ? " ／ " + signatures[a.type] : ""}</small></article>
+        : `<article>${grades[a.grade]} → ${grades[a.grade + 1]}<small>${stat(b, b === STAT.MAX_HP ? 5 : 2)} ／ 追加 ${stat(k, [4, 12, 4, 4, 6, 8, 20, 2][k])}${a.grade === 3 ? " ／ " + signatures[a.type] : ""}</small></article>
  ${v ? `<article>消費素材 #${v.uid}<br>${details(v)}<p class="loss">この素材は消滅します</p><button data-choice="-1">選び直す</button><button data-smith="confirmFuse">消費して合成</button></article>` : `<small>同部位・同レア度の未使用・保護なしの素材を1点選択</small>${pool.map((x) => `<button data-choice="${x.uid}">#${x.uid} ${details(x)}</button>`).join("") || "使用可能な素材がありません"}`}`;
   } else {
     body = `<small>変更する能力を1つ選択。他の能力は維持されます。</small>${a.stats.map((v, i) => (v && i !== b ? `<button aria-pressed="${i === n}" data-choice="${i}">${stat(i, v)}</button>` : "")).join("") || "追加能力がありません"}
@@ -2213,12 +2213,12 @@ function training(change = -1, rune = -1) {
 }
 function applyTraining() {
   const { levels, rune } = save.training[id];
-  gearStats[0] += levels[0] * 6;
-  gearStats[1] += levels[1] * 15 + save.village.build[1] * 5;
-  gearStats[7] += levels[2];
-  if (rune === 0) gearStats[[3, 2, 1][id]] += [10, 10, 25][id];
-  if (rune === 1) gearStats[4] += 15;
-  if (rune === 2) gearStats[5] += 20;
+  gearStats[STAT.POWER] += levels[0] * 6;
+  gearStats[STAT.MAX_HP] += levels[1] * 15 + save.village.build[1] * 5;
+  gearStats[STAT.AWAKENING] += levels[2];
+  if (rune === 0) gearStats[[STAT.MOVE, STAT.HASTE, STAT.MAX_HP][id]] += [10, 10, 25][id];
+  if (rune === 1) gearStats[STAT.XP] += 15;
+  if (rune === 2) gearStats[STAT.HEAT] += 20;
 }
 
     let runKind = 0,
@@ -2472,7 +2472,7 @@ function attackFactor() {
     (1 +
       0.15 * L[SKILL.POWER] +
       save.perks[PERK.POWER] * 0.05 +
-      gearStats[0] / 100 +
+      gearStats[STAT.POWER] / 100 +
       [0, 0.05, 0.1, 0.15, 0.2, 0.3][rank]) *
     (soul.stats.damage || 1) * (soul.rage ? 1.6 : 1) *
     (deals.has(DEAL.BLOOD) ? 1.8 : 1) *
@@ -2482,7 +2482,7 @@ function attackFactor() {
 function speedFactor() {
   return (
     soulSpeed() * (deals.has(DEAL.DEMON) ? 2 : 1) *
-    (1 + 0.12 * L[SKILL.HASTE] + save.perks[PERK.HASTE] * 0.03 + gearStats[2] / 100)
+    (1 + 0.12 * L[SKILL.HASTE] + save.perks[PERK.HASTE] * 0.03 + gearStats[STAT.HASTE] / 100)
   );
 }
 function growth(x) {
@@ -2587,14 +2587,14 @@ menu.addEventListener("click", (ev) => {
   gifts.add(i);
   if (i === GIFT.IRON_WALL) guardAt = t;
   if (i === GIFT.UNYIELDING) extraLife = true;
-  if (i === GIFT.MIGHT) gearStats[0] += 15;
+  if (i === GIFT.MIGHT) gearStats[STAT.POWER] += 15;
   if (i === GIFT.VITALITY) {
     const before = p.max;
     soul.baseHP += Math.ceil(soul.baseHP * .1);
     p.max = soulMax(soul.baseHP);
     heal(p.max - before);
   }
-  if (i === GIFT.HASTE) gearStats[2] += 10;
+  if (i === GIFT.HASTE) gearStats[STAT.HASTE] += 10;
   rewardNote(blessings[i], true);
   rejoin();
 });
@@ -3875,6 +3875,17 @@ const itemTypes = [
   "夜羽の外套",
   "破城の指輪",
 ];
+// Numbers of attributes and units, kept in saves: only ever append.
+const STAT = {
+  POWER: 0,
+  MAX_HP: 1,
+  HASTE: 2,
+  MOVE: 3,
+  XP: 4,
+  HEAT: 5,
+  PICKUP: 6,
+  AWAKENING: 7,
+};
 const attributes = [
   "攻撃力",
   "最大HP",
@@ -3915,7 +3926,7 @@ function outfit(candidate, slot = -1) {
     if (a.set != null) sets[a.set]++;
   }
   sets.forEach((n, i) => {
-    if (n >= 2) stats[[0, 2, 1][i]] += [12, 12, 30][i];
+    if (n >= 2) stats[[STAT.POWER, STAT.HASTE, STAT.MAX_HP][i]] += [12, 12, 30][i];
   });
   return { stats, sets, special };
 }
@@ -3939,7 +3950,7 @@ function findItem(tier) {
   for (let i = 0; i < moon; i++) grade = Math.max(grade, rollGrade(tier));
   const slot = Math.floor(Math.random() * 3);
   const stats = Array(8).fill(0),
-    base = [0, 1, 5][slot];
+    base = [STAT.POWER, STAT.MAX_HP, STAT.HEAT][slot];
   stats[base] = [4, 12, 8][slot] + grade * [2, 5, 3][slot];
   const pool = attributes.map((_, i) => i).filter((i) => i !== base);
   for (let j = 0; j < grade; j++) {
@@ -3989,7 +4000,7 @@ function relicStrike(e, n) {
 
 let inventory;
 const gearIcons = ["⚔", "🛡", "💍"],
-  baseIndex = [0, 1, 5];
+  baseIndex = [STAT.POWER, STAT.MAX_HP, STAT.HEAT];
 const setEffects = [
   ["攻撃力 +12%", "大波"],
   ["攻撃速度 +12%", "連鎖雷撃"],
@@ -5703,7 +5714,7 @@ function trophyPage(origin = "title") {
     let ascended, awakeKills, ascents, awakeDuration;
     function awakenKill() {
       if (!awake) {
-        heat = Math.min(100, heat + 4 * (1 + 0.2 * L[SKILL.HEAT] + gearStats[5] / 100));
+        heat = Math.min(100, heat + 4 * (1 + 0.2 * L[SKILL.HEAT] + gearStats[STAT.HEAT] / 100));
         return;
       }
       if (ascended || ++awakeKills < ascendGoal) return;
@@ -5743,7 +5754,7 @@ function trophyPage(origin = "title") {
       applyTraining();
       floorIndex = 0;
       nextBoss = 1;
-      let max = [125, 105, 175][id] + save.perks[PERK.MAX_HP] * 10 + gearStats[1];
+      let max = [125, 105, 175][id] + save.perks[PERK.MAX_HP] * 10 + gearStats[STAT.MAX_HP];
       if (runKind === RUN.ONE_HP) max = 1;
       p = { x: 0, y: 0, hp: max, max, vx: 0, vy: 0, step: 0, pace: 0 };
       face = 1;
@@ -6425,7 +6436,7 @@ function trophyPage(origin = "title") {
             (keys.KeyW || keys.ArrowUp || 0);
       let speed =
         ([151, 172, 133][id] * (soul.stats.move || 1) *
-          (1 + L[SKILL.MOVE] * 0.1 + save.perks[PERK.MOVE] * 0.03 + gearStats[3] / 100) *
+          (1 + L[SKILL.MOVE] * 0.1 + save.perks[PERK.MOVE] * 0.03 + gearStats[STAT.MOVE] / 100) *
           (war ? .85 : 1) * dt) /
         Math.max(stick ? 22 : 1, Math.hypot(u, v));
       // Smooth acceleration and braking independently of the refresh rate.
@@ -6638,7 +6649,7 @@ function trophyPage(origin = "title") {
           (gifts.has(GIFT.RESONANCE) ? 5 : 0) +
           L[SKILL.AWAKENING] * 2 +
           save.perks[PERK.AWAKENING] +
-          gearStats[7];
+          gearStats[STAT.AWAKENING];
         if (unique.has(RELIC.NIGHT_CLOAK)) heal(p.max * 0.15);
         spectacle(id, wake[id]);
       }
@@ -6753,7 +6764,7 @@ function trophyPage(origin = "title") {
       foes = foes.filter((e) => e.hp > 0);
       for (let a of drops) {
         let d = dist(a);
-        if (d < 85 + 25 * L[SKILL.PICKUP] + gearStats[6] || drops.length > 280)
+        if (d < 85 + 25 * L[SKILL.PICKUP] + gearStats[STAT.PICKUP] || drops.length > 280)
           a.pull = true;
         if (a.pull) Object.assign(a, point(a, dt * 460, angle(a, p)));
         if (d < 18) {
@@ -6763,7 +6774,7 @@ function trophyPage(origin = "title") {
             (deals.has(DEAL.UNDYING) ? 0.7 : 1) *
             (1 +
               0.05 * save.perks[PERK.XP] +
-              gearStats[4] / 100 +
+              gearStats[STAT.XP] / 100 +
               [0, 0.05, 0.15, 0.2, 0.25, 0.4][rank]);
           a.n = 0;
         }

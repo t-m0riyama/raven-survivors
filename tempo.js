@@ -180,7 +180,7 @@ function attackFactor() {
     (1 +
       0.15 * L[SKILL.POWER] +
       save.perks[PERK.POWER] * 0.05 +
-      gearStats[0] / 100 +
+      gearStats[STAT.POWER] / 100 +
       [0, 0.05, 0.1, 0.15, 0.2, 0.3][rank]) *
     (soul.stats.damage || 1) * (soul.rage ? 1.6 : 1) *
     (deals.has(DEAL.BLOOD) ? 1.8 : 1) *
@@ -190,7 +190,7 @@ function attackFactor() {
 function speedFactor() {
   return (
     soulSpeed() * (deals.has(DEAL.DEMON) ? 2 : 1) *
-    (1 + 0.12 * L[SKILL.HASTE] + save.perks[PERK.HASTE] * 0.03 + gearStats[2] / 100)
+    (1 + 0.12 * L[SKILL.HASTE] + save.perks[PERK.HASTE] * 0.03 + gearStats[STAT.HASTE] / 100)
   );
 }
 function growth(x) {
@@ -295,14 +295,14 @@ menu.addEventListener("click", (ev) => {
   gifts.add(i);
   if (i === GIFT.IRON_WALL) guardAt = t;
   if (i === GIFT.UNYIELDING) extraLife = true;
-  if (i === GIFT.MIGHT) gearStats[0] += 15;
+  if (i === GIFT.MIGHT) gearStats[STAT.POWER] += 15;
   if (i === GIFT.VITALITY) {
     const before = p.max;
     soul.baseHP += Math.ceil(soul.baseHP * .1);
     p.max = soulMax(soul.baseHP);
     heal(p.max - before);
   }
-  if (i === GIFT.HASTE) gearStats[2] += 10;
+  if (i === GIFT.HASTE) gearStats[STAT.HASTE] += 10;
   rewardNote(blessings[i], true);
   rejoin();
 });
