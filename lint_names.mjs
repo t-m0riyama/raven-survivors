@@ -1,0 +1,72 @@
+// ESLint rule used by lint.py: numbered things are written as GIFT.VAMPIRISM, not 6.
+// A misspelt name is undefined, which would silently switch its effect off.
+
+// Where each table of numbers belongs, as source text: list[n], call(n), value === n.
+const INDEX = {
+  L: "SKILL",
+  "save.perks": "PERK",
+  gearStats: "STAT",
+  "save.challenges": "RUN",
+};
+const CALL = {
+  // function: [which argument, table]
+  "gifts.has": [0, "GIFT"],
+  "gifts.add": [0, "GIFT"],
+  "deals.has": [0, "DEAL"],
+  "deals.add": [0, "DEAL"],
+  "unique.has": [0, "RELIC"],
+  element: [1, "ELEMENT"],
+};
+const COMPARE = { runKind: "RUN" };
+const TABLES = new Set([...Object.values(INDEX), ...Object.values(CALL).map((c) => c[1]), ...Object.values(COMPARE)]);
+
+export default {
+  create(context) {
+    const code = context.sourceCode;
+    const textOf = (node) => code.getText(node).replaceAll("?.", ".");
+    const names = {};
+    const uses = [];
+    const places = [];
+    const expect = (node, table) => table && places.push([node, table]);
+
+    function check(node, table) {
+      if (node.type === "ConditionalExpression") {
+        check(node.consequent, table);
+        check(node.alternate, table);
+      } else if (node.type === "MemberExpression" && node.object.type === "ArrayExpression") {
+        for (const item of node.object.elements) check(item, table); // [STAT.MOVE, STAT.HASTE][id]
+      } else if (node.type === "Literal" && typeof node.value === "number")
+        context.report({ node, message: `Write ${node.value} as a name from ${table}.` });
+      else if (node.type === "MemberExpression" && TABLES.has(node.object.name) && node.object.name !== table)
+        context.report({ node, message: `${textOf(node)} is used where ${table} belongs.` });
+    }
+
+    return {
+      VariableDeclarator({ id, init }) {
+        if (TABLES.has(id.name) && init?.type === "ObjectExpression")
+          names[id.name] = new Set(init.properties.map((p) => p.key.name));
+      },
+      MemberExpression(node) {
+        if (TABLES.has(node.object.name)) uses.push(node);
+        else if (node.computed) expect(node.property, INDEX[textOf(node.object)]);
+      },
+      CallExpression(node) {
+        const [position, table] = CALL[textOf(node.callee)] ?? [];
+        if (node.arguments[position]) expect(node.arguments[position], table);
+      },
+      BinaryExpression({ left, right, operator }) {
+        if (!/^[=!<>]/.test(operator) || /^(<<|>>)/.test(operator)) return;
+        expect(right, COMPARE[textOf(left)]);
+        expect(left, COMPARE[textOf(right)]);
+      },
+      "Program:exit"(program) {
+        for (const table of TABLES)
+          if (!names[table]) context.report({ node: program, message: `The table ${table} is not defined.` });
+        for (const node of uses)
+          if (!node.computed && names[node.object.name] && !names[node.object.name].has(node.property.name))
+            context.report({ node, message: `${textOf(node)} is not defined.` });
+        for (const [node, table] of places) check(node, table);
+      },
+    };
+  },
+};

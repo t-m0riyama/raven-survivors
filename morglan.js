@@ -26,7 +26,7 @@ function castJudgment(form) {
     const target = targets[i % targets.length];
     judgment.flames.push({
       target, x: target.x, y: target.y, at: t + 0.3 + i * 0.12,
-      radius: form.radius, power: form.power + 5 * L[0],
+      radius: form.radius, power: form.power + 5 * L[SKILL.WEAPON],
       side: i % 2 ? -1 : 1,
     });
   }

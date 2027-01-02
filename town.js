@@ -43,7 +43,7 @@ function town(i = -1) {
  <button onclick="openWorkshop()">⚒ 鍛冶屋を利用</button><h3>施設を復興</h3>
  ${["鍛冶屋を復興・強化費 −5", "教会・HP ＋5", "宿屋・援護威力 ＋10%"].map((v, j) => `<button onclick="town(${j})" ${a[j] >= 3 || village.wood < 5 * (1 + a[j]) ? "disabled" : ""}>${v}　Lv.${a[j]}<small>${a[j] >= 3 ? "完成" : "復興費 " + 5 * (1 + a[j])}</small></button>`).join("")}
  <details><summary>魔物図鑑</summary>${["骸骨剣士", "蝙蝠", "重装兵", "魔術師", ...kinds.slice(1), ...bosses.slice(1)].map((v, j) => `<p>${village.seen[j] ? v + " ×" + (village.book[j] || 0) + "<br>" + ["扇状斬撃の背後へ", "突進に対して横へ", "衝撃波の外へ", "魔法陣を離れろ", "蘇生前に倒せ", "爆発から離れろ", "背後を狙え", "奇襲に備えろ", "周囲の兵を強化", ...parts.slice(1).map((x) => x + "を予告中に破壊")][j] : "？？？"}</p>`).join("")}</details>
- <button onclick="journalPage(0,-1,-1,'town')">♜ 戦績</button>
+ <button onclick="journalPage(${RUN.NORMAL},-1,-1,'town')">♜ 戦績</button>
  ${trophyButton("town")}
  <details><summary>月蝕の記憶</summary>${stories.map(([ok, v], j) => `<p>${ok ? v : bosses[[0, 1, 3, 4, 2][j]] + "撃破で解放"}</p>`).join("")}</details><button data-nav="home">戻る</button></section>`,
   );

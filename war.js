@@ -55,7 +55,7 @@ function resetWar() {
     peak: 0,
     deaths: 0,
     kills: 0,
-    perks: new Set(),
+    perks: new Set(), // reinforcements taken, as fort * 3 + choice; unrelated to PERK
     heading: -Math.PI / 2,
     think: 0,
     wave: 0,

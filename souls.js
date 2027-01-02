@@ -106,9 +106,9 @@ function resetSouls() {
   p.hp = p.max;
 }
 function soulMax(base) {
-  if (runKind === 5) return 1;
+  if (runKind === RUN.ONE_HP) return 1;
   const full = Math.round(base * (soul.stats.hp || 1));
-  return deals.has(0) ? Math.max(1, Math.floor(full / 2)) : full;
+  return deals.has(DEAL.BLOOD) ? Math.max(1, Math.floor(full / 2)) : full;
 }
 function setSoulForm(slots) {
   soul.slots = slots;
@@ -165,7 +165,7 @@ function soulGallery() {
 }
 function collectSoul(e) {
   learnSoul(e.b);
-  if (runKind === 1 || e.b !== 2) soul.pending.push({ n: e.b, x: e.x, y: e.y });
+  if (runKind === RUN.CORRIDOR || e.b !== 2) soul.pending.push({ n: e.b, x: e.x, y: e.y });
 }
 function soulChoices(n) {
   const slots = soul.slots;
@@ -286,7 +286,7 @@ function soulPower(n, base) {
       ? soul.slots.reduce((s, k) => s + (soul.upgrades[k] || 0), 0)
       : soul.upgrades[n] || 0;
   return (
-    (base + 4 * L[0]) * (1 + 0.2 * level) * (ascended ? 2 : awake ? 1.5 : 1)
+    (base + 4 * L[SKILL.WEAPON]) * (1 + 0.2 * level) * (ascended ? 2 : awake ? 1.5 : 1)
   );
 }
 function soulSpeed() {
@@ -341,7 +341,7 @@ function soulWave(n, radius, power) {
   effect(p, forms[n].ink, radius);
   for (const e of nearby(p, radius)) {
     if (n === 5 || n === 1) {
-      element(e, 1);
+      element(e, ELEMENT.THUNDER);
       if (fx.length < (reduced ? 10 : 48)) effect(p, forms[n].ink, 0, e);
     }
     hit(e, soulPower(n, power));

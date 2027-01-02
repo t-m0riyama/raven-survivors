@@ -9,7 +9,7 @@ function breakPart(e, n) {
   if (e.broken) return;
   // Break by attacking a boss during a telegraphed move.
   if (e.warn > 0 || e.dash > 0) e.fracture = (e.fracture || 0) + n;
-  if (e.fracture >= e.max * (gifts.has(4) ? 0.07 : 0.14)) {
+  if (e.fracture >= e.max * (gifts.has(GIFT.CRUSHER) ? 0.07 : 0.14)) {
     e.broken = true;
     e.exposed = t + 3;
     burst(e, "#ffd674", 26);
@@ -31,7 +31,7 @@ function bossCast(e) {
     }
     if (!e.broken) Object.assign(e, point(p, 135, rand()));
     const count = e.broken ? 1 : e.rage ? 5 : 3;
-    for (let j = 0; runKind !== 2 && j < count && foes.length < (war?120:165); j++) {
+    for (let j = 0; runKind !== RUN.BOSS_RUSH && j < count && foes.length < (war?120:165); j++) {
       const q = point(e, 46, (j * 6.28) / count);
       recruit(4, q.x, q.y);
     }

@@ -1242,6 +1242,24 @@ main[data-view] .setting button[aria-pressed="true"] {
       I[key] = new Image();
       I[key].src = url;
     }
+    // Numbers of items, desc and L. WEAPON is the hero's own; POWER and later are passive.
+    const SKILL = {
+      WEAPON: 0,
+      FEATHER: 1,
+      MOON_RING: 2,
+      WATER_BLADE: 3,
+      THUNDER: 4,
+      HELLFIRE: 5,
+      PLAGUE: 6,
+      POWER: 7,
+      HASTE: 8,
+      MOVE: 9,
+      MAX_HP: 10,
+      ARMOR: 11,
+      PICKUP: 12,
+      HEAT: 13,
+      AWAKENING: 14,
+    };
     const names = ["レイブン", "アイン・ウォルフ", "モルグラン"],
       art = ["h", "a", "m"],
       wake = ["黒翼覚醒", "魔角覚醒", "王冠崩壊"],
@@ -1557,7 +1575,7 @@ main[data-view] .setting button[aria-pressed="true"] {
       } else silence();
     };
     const evolutions = ["月蝕刀・水鏡", "雷皇剣・蒼牙", "冥王の獄炎"],
-      required = [7, 8, 10];
+      required = [SKILL.POWER, SKILL.HASTE, SKILL.MAX_HP];
     const tiers = ["銅", "銀", "金", "伝説"],
       hues = ["#ed995f", "#cfe5ff", "#ffcf49", "#ed95ff"];
     const ranks = ["", "GOOD", "GREAT", "EXCELLENT", "RAMPAGE", "LEGENDARY"];
@@ -1569,6 +1587,18 @@ main[data-view] .setting button[aria-pressed="true"] {
       "金翼の希少種",
       "覇王種",
     ];
+    // Numbers of perks and caps, kept in saves: only ever append.
+    const PERK = {
+      POWER: 0,
+      MAX_HP: 1,
+      HASTE: 2,
+      MOVE: 3,
+      ARMOR: 4,
+      XP: 5,
+      GOLD: 6,
+      AWAKENING: 7,
+      REVIVE: 8,
+    };
     const perks = [
         "攻撃力 +5%",
         "最大HP +10",
@@ -1595,7 +1625,7 @@ main[data-view] .setting button[aria-pressed="true"] {
       normalKills,
       finalLoot;
     function price(i, n = save.perks[i]) {
-      return i === 8 ? 1000 : (n + 1) * 50;
+      return i === PERK.REVIVE ? 1000 : (n + 1) * 50;
     }
     function shop() {
       screen(
@@ -1663,9 +1693,9 @@ main[data-view] .setting button[aria-pressed="true"] {
       shop();
     }
     function earn(n) {
-      baseGold += n * (gifts?.has(14) ? 1.3 : 1) * (deals.has(3) ? 3 : 1);
+      baseGold += n * (gifts?.has(GIFT.GREED) ? 1.3 : 1) * (deals.has(DEAL.GREED) ? 3 : 1);
       const total = Math.floor(
-        (baseGold * moons[moon].gold * (10 + save.perks[6])) / 10,
+        (baseGold * moons[moon].gold * (10 + save.perks[PERK.GOLD])) / 10,
       );
       save.gold += total - earned;
       earned = total;
@@ -1686,7 +1716,7 @@ function dash(x, y) {
   dashAngle = x || y ? Math.atan2(y, x) : face > 0 ? 0 : Math.PI;
   if(war && id===1)war.charge=true;
   dashUntil = t + 0.18;
-  dashReady = t + soulDashTime(gifts.has(10) ? 1.44 : 2.4);
+  dashReady = t + soulDashTime(gifts.has(GIFT.SWIFT_SHADOW) ? 1.44 : 2.4);
   soul.lastDash = dashUntil;
   perfect = false;
   cue("tide", 0.42, 1.35);
@@ -1697,10 +1727,10 @@ function dodge() {
     perfect = true;
     if(war){war.morale+=5;if(id===0)war.counter=true}
     sortie.evade++;
-    if (gifts.has(9))
+    if (gifts.has(GIFT.TIME_CONTROL))
       for (const e of foes) if (!e.b && !e.elite) e.stun = t + 2;
     slowUntil = t + 0.19;
-    dashReady = t + soulDashTime(gifts.has(10) ? 0.45 : 0.75);
+    dashReady = t + soulDashTime(gifts.has(GIFT.SWIFT_SHADOW) ? 0.45 : 0.75);
     if (!soul.rage) soul.corruption = Math.max(0, soul.corruption - 10);
     soul.perfect = true;
     effect(p, "#fce8ab", 60, null, "見切り");
@@ -1709,6 +1739,13 @@ function dodge() {
   }
   return true;
 }
+const ELEMENT = {
+  WATER: 0,
+  THUNDER: 1,
+  FIRE: 2,
+  POISON: 3,
+};
+// Keys are the two ELEMENT numbers, smaller first; element() compares them as text.
 const reactions = {
   "01": "感電",
   "02": "蒸気爆発",
@@ -1719,11 +1756,11 @@ const reactions = {
 };
 function element(e, k) {
   if (e.hp <= 0 || e.cool > t) return;
-  if (sky === 1 && e.mark === undefined && k !== 0) {
-    e.mark = 0;
+  if (sky === 1 && e.mark === undefined && k !== ELEMENT.WATER) {
+    e.mark = ELEMENT.WATER;
     e.expiry = t + 1;
   }
-  if ((sky === 2 && k === 1) || (sky === 3 && k === 2)) hit(e, 5);
+  if ((sky === 2 && k === ELEMENT.THUNDER) || (sky === 3 && k === ELEMENT.FIRE)) hit(e, 5);
   const old = e.mark;
   e.mark = k;
   if (!(e.expiry > t) || old === k) {
@@ -1945,7 +1982,7 @@ function breakPart(e, n) {
   if (e.broken) return;
   // Break by attacking a boss during a telegraphed move.
   if (e.warn > 0 || e.dash > 0) e.fracture = (e.fracture || 0) + n;
-  if (e.fracture >= e.max * (gifts.has(4) ? 0.07 : 0.14)) {
+  if (e.fracture >= e.max * (gifts.has(GIFT.CRUSHER) ? 0.07 : 0.14)) {
     e.broken = true;
     e.exposed = t + 3;
     burst(e, "#ffd674", 26);
@@ -1967,7 +2004,7 @@ function bossCast(e) {
     }
     if (!e.broken) Object.assign(e, point(p, 135, rand()));
     const count = e.broken ? 1 : e.rage ? 5 : 3;
-    for (let j = 0; runKind !== 2 && j < count && foes.length < (war?120:165); j++) {
+    for (let j = 0; runKind !== RUN.BOSS_RUSH && j < count && foes.length < (war?120:165); j++) {
       const q = point(e, 46, (j * 6.28) / count);
       recruit(4, q.x, q.y);
     }
@@ -2071,11 +2108,11 @@ function setAttack(target, n) {
 }
 function smith(a, op, n) {
   if (!a || a.locked) return;
-  const base = [0, 1, 5][itemSlot(a)];
+  const base = [STAT.POWER, STAT.MAX_HP, STAT.HEAT][itemSlot(a)];
   if (op === "up" && save.gold >= smithPrice() && !(a.plus >= 5)) {
     save.gold -= smithPrice();
     a.plus = (a.plus || 0) + 1;
-    a.stats[base] += base === 1 ? 5 : 2;
+    a.stats[base] += base === STAT.MAX_HP ? 5 : 2;
   } else if (op === "roll" && save.gold >= 30 && a.stats[n] && n !== base) {
     save.gold -= 30;
     const options = attributes.map((_, i) => i).filter((i) => !a.stats[i]);
@@ -2095,7 +2132,7 @@ function smith(a, op, n) {
       return;
     save.bag.splice(save.bag.indexOf(v), 1);
     a.grade++;
-    a.stats[base] += base === 1 ? 5 : 2;
+    a.stats[base] += base === STAT.MAX_HP ? 5 : 2;
     const k = a.stats.findIndex((x) => !x);
     a.stats[k] = [4, 12, 4, 4, 6, 8, 20, 2][k];
     a.set ??= id;
@@ -2119,7 +2156,7 @@ function forgeUI(a) {
     body =
       a.plus >= 5
         ? "強化完了（＋5）"
-        : `${stat(b, a.stats[b])} → +${a.stats[b] + (b === 1 ? 5 : 2)}${units[b]} ${pay}<button class="gold" data-smith="up" ${save.gold < cost ? "disabled" : ""}>◆${cost} 強化する</button>`;
+        : `${stat(b, a.stats[b])} → +${a.stats[b] + (b === STAT.MAX_HP ? 5 : 2)}${units[b]} ${pay}<button class="gold" data-smith="up" ${save.gold < cost ? "disabled" : ""}>◆${cost} 強化する</button>`;
   else if (u.tab === 1) {
     const pool = save.bag
       .filter(
@@ -2135,7 +2172,7 @@ function forgeUI(a) {
     body =
       a.grade === 4
         ? "最高レア度です"
-        : `<article>${grades[a.grade]} → ${grades[a.grade + 1]}<small>${stat(b, b === 1 ? 5 : 2)} ／ 追加 ${stat(k, [4, 12, 4, 4, 6, 8, 20, 2][k])}${a.grade === 3 ? " ／ " + signatures[a.type] : ""}</small></article>
+        : `<article>${grades[a.grade]} → ${grades[a.grade + 1]}<small>${stat(b, b === STAT.MAX_HP ? 5 : 2)} ／ 追加 ${stat(k, [4, 12, 4, 4, 6, 8, 20, 2][k])}${a.grade === 3 ? " ／ " + signatures[a.type] : ""}</small></article>
  ${v ? `<article>消費素材 #${v.uid}<br>${details(v)}<p class="loss">この素材は消滅します</p><button data-choice="-1">選び直す</button><button data-smith="confirmFuse">消費して合成</button></article>` : `<small>同部位・同レア度の未使用・保護なしの素材を1点選択</small>${pool.map((x) => `<button data-choice="${x.uid}">#${x.uid} ${details(x)}</button>`).join("") || "使用可能な素材がありません"}`}`;
   } else {
     body = `<small>変更する能力を1つ選択。他の能力は維持されます。</small>${a.stats.map((v, i) => (v && i !== b ? `<button aria-pressed="${i === n}" data-choice="${i}">${stat(i, v)}</button>` : "")).join("") || "追加能力がありません"}
@@ -2183,17 +2220,27 @@ function training(change = -1, rune = -1) {
 }
 function applyTraining() {
   const { levels, rune } = save.training[id];
-  gearStats[0] += levels[0] * 6;
-  gearStats[1] += levels[1] * 15 + save.village.build[1] * 5;
-  gearStats[7] += levels[2];
-  if (rune === 0) gearStats[[3, 2, 1][id]] += [10, 10, 25][id];
-  if (rune === 1) gearStats[4] += 15;
-  if (rune === 2) gearStats[5] += 20;
+  gearStats[STAT.POWER] += levels[0] * 6;
+  gearStats[STAT.MAX_HP] += levels[1] * 15 + save.village.build[1] * 5;
+  gearStats[STAT.AWAKENING] += levels[2];
+  if (rune === 0) gearStats[[STAT.MOVE, STAT.HASTE, STAT.MAX_HP][id]] += [10, 10, 25][id];
+  if (rune === 1) gearStats[STAT.XP] += 15;
+  if (rune === 2) gearStats[STAT.HEAT] += 20;
 }
 
     let runKind = 0,
   floorIndex = 0,
   nextBoss = 1;
+// Numbers of modes, kept in saves: only ever append.
+const RUN = {
+  NORMAL: 0,
+  CORRIDOR: 1,
+  BOSS_RUSH: 2,
+  NO_HEAL: 3,
+  NO_AWAKENING: 4,
+  ONE_HP: 5,
+  WAR: 6,
+};
 const modes = [
   "通常戦",
   "無限回廊",
@@ -2203,18 +2250,18 @@ const modes = [
   "呪い・最大HP1",
   "⚔ 冥界大戦",
 ];
-const WAR=6;
+const WAR = RUN.WAR;
 function warUnlocked(){return save.wins>0 || save.scores.some(s=>s.wins>0)}
 save.challenges ??= modes.map(() => ({ wins: 0, best: 0 }));
 save.challenges[WAR] ??= {wins:0,best:0};
 function routes() {
   screen(
     "hub",
-    `<section class="hub"><h2>戦場を選択</h2><small>難易度　☾ ${moons[moon].name}（タイトルで変更）</small>${modes.map((v, i) => i===WAR&&!warUnlocked() ? '<button disabled>⚔ 冥界大戦<small>通常戦を1回クリアで解放</small></button>' : `<button onclick="prepare(${i},'routes')">${v}<small>${i === 1 ? "最高到達層 " + (combineRecords(1, -1, -1).best.floor?.v ?? "—") : i === 2 && combineRecords(2, -1, -1).best.fast ? "最速 " + valueText("fast", combineRecords(2, -1, -1).best.fast.v) : i ? save.challenges[i].wins + "勝 ・ 最多撃破 " + save.challenges[i].best : "5分後に王が出現"}</small></button>`).join("")}<button data-nav="home">戻る</button></section>`,
+    `<section class="hub"><h2>戦場を選択</h2><small>難易度　☾ ${moons[moon].name}（タイトルで変更）</small>${modes.map((v, i) => i===WAR&&!warUnlocked() ? '<button disabled>⚔ 冥界大戦<small>通常戦を1回クリアで解放</small></button>' : `<button onclick="prepare(${i},'routes')">${v}<small>${i === RUN.CORRIDOR ? "最高到達層 " + (combineRecords(RUN.CORRIDOR, -1, -1).best.floor?.v ?? "—") : i === RUN.BOSS_RUSH && combineRecords(RUN.BOSS_RUSH, -1, -1).best.fast ? "最速 " + valueText("fast", combineRecords(RUN.BOSS_RUSH, -1, -1).best.fast.v) : i ? save.challenges[i].wins + "勝 ・ 最多撃破 " + save.challenges[i].best : "5分後に王が出現"}</small></button>`).join("")}<button data-nav="home">戻る</button></section>`,
   );
 }
 function noHeal() {
-  return runKind === 3;
+  return runKind === RUN.NO_HEAL;
 }
 function heal(n) {
   if (!noHeal()) {
@@ -2228,12 +2275,12 @@ function scaling() {
 }
 function spawning() {
   if(war)return false;
-  return runKind === 1 ? !stage : runKind !== 2 && t < 300;
+  return runKind === RUN.CORRIDOR ? !stage : runKind !== RUN.BOSS_RUSH && t < 300;
 }
 function advanceStages() {
   if(war)return fortTick();
-  if (runKind === 1) return corridor();
-  if (runKind === 2) {
+  if (runKind === RUN.CORRIDOR) return corridor();
+  if (runKind === RUN.BOSS_RUSH) {
     if (stage < 4 && t >= nextBoss && !foes.some((e) => e.b)) {
       enemy([3, 1, 4, 2][stage++]);
       nextBoss = Infinity;
@@ -2273,6 +2320,27 @@ const floorNames = [
   "終末の戦場",
   "冥王の玉座",
 ];
+// Numbers of blessings. MIGHT and later can be taken again and fill up a short offer.
+const GIFT = {
+  BERSERKER: 0,
+  SHADOW_CLONE: 1,
+  EXECUTIONER: 2,
+  GIANT_SLAYER: 3,
+  CRUSHER: 4,
+  CHAIN_BLAST: 5,
+  VAMPIRISM: 6,
+  IRON_WALL: 7,
+  UNYIELDING: 8,
+  TIME_CONTROL: 9,
+  SWIFT_SHADOW: 10,
+  RESONANCE: 11,
+  ULTIMATE: 12,
+  ALLY_BOOST: 13,
+  GREED: 14,
+  MIGHT: 15,
+  VITALITY: 16,
+  HASTE: 17,
+};
 const blessings = [
   "狂戦士の魂",
   "影分身",
@@ -2400,7 +2468,7 @@ function combatReport() {
     sortie.damage +
     "<br>" +
     bossLog.join("<br>") +
-    (runKind === 1
+    (runKind === RUN.CORRIDOR
       ? "<br>第" + (floorIndex + 1) + "層　加護 " + giftNames()
       : "") +
     "</details>"
@@ -2409,19 +2477,19 @@ function combatReport() {
 function attackFactor() {
   return (
     (1 +
-      0.15 * L[7] +
-      save.perks[0] * 0.05 +
-      gearStats[0] / 100 +
+      0.15 * L[SKILL.POWER] +
+      save.perks[PERK.POWER] * 0.05 +
+      gearStats[STAT.POWER] / 100 +
       [0, 0.05, 0.1, 0.15, 0.2, 0.3][rank]) *
     (soul.stats.damage || 1) * (soul.rage ? 1.6 : 1) *
-    (deals.has(0) ? 1.8 : 1) *
-    (gifts.has(0) ? 1 + 0.6 * (1 - Math.max(0, p.hp) / p.max) : 1)
+    (deals.has(DEAL.BLOOD) ? 1.8 : 1) *
+    (gifts.has(GIFT.BERSERKER) ? 1 + 0.6 * (1 - Math.max(0, p.hp) / p.max) : 1)
   );
 }
 function speedFactor() {
   return (
-    soulSpeed() * (deals.has(1) ? 2 : 1) *
-    (1 + 0.12 * L[8] + save.perks[2] * 0.03 + gearStats[2] / 100)
+    soulSpeed() * (deals.has(DEAL.DEMON) ? 2 : 1) *
+    (1 + 0.12 * L[SKILL.HASTE] + save.perks[PERK.HASTE] * 0.03 + gearStats[STAT.HASTE] / 100)
   );
 }
 function growth(x) {
@@ -2430,8 +2498,8 @@ function growth(x) {
   return v[j] + (v[j + 1] - v[j]) * (x * 10 - j);
 }
 function bossHealth(b) {
-  if (runKind === 1) return (floorIndex % 10 === 8 ? 5500 : 9000) * scaling();
-  return [0, 9000, 54000, 14000, 11000][b] * (runKind === 2 ? 0.7 : 1);
+  if (runKind === RUN.CORRIDOR) return (floorIndex % 10 === 8 ? 5500 : 9000) * scaling();
+  return [0, 9000, 54000, 14000, 11000][b] * (runKind === RUN.BOSS_RUSH ? 0.7 : 1);
 }
 function corridor() {
   const age = t - roundAt + 1e-8,
@@ -2492,10 +2560,10 @@ function corridor() {
 }
 function chooseBlessing() {
   const pool = blessings
-    .slice(0, 15)
+    .slice(0, GIFT.MIGHT)
     .map((_, i) => i)
-    .filter((i) => !gifts.has(i) && (i !== 13 || ally));
-  for (let i = 15; pool.length < 3; i++) pool.push(i);
+    .filter((i) => !gifts.has(i) && (i !== GIFT.ALLY_BOOST || ally));
+  for (let i = GIFT.MIGHT; pool.length < 3; i++) pool.push(i);
   const cards = [];
   while (cards.length < 3)
     cards.push(...pool.splice(Math.floor(Math.random() * pool.length), 1));
@@ -2524,16 +2592,16 @@ menu.addEventListener("click", (ev) => {
   if (!b || mode !== "blessing" || !menu.contains(b)) return;
   const i = +b.dataset.gift;
   gifts.add(i);
-  if (i === 7) guardAt = t;
-  if (i === 8) extraLife = true;
-  if (i === 15) gearStats[0] += 15;
-  if (i === 16) {
+  if (i === GIFT.IRON_WALL) guardAt = t;
+  if (i === GIFT.UNYIELDING) extraLife = true;
+  if (i === GIFT.MIGHT) gearStats[STAT.POWER] += 15;
+  if (i === GIFT.VITALITY) {
     const before = p.max;
     soul.baseHP += Math.ceil(soul.baseHP * .1);
     p.max = soulMax(soul.baseHP);
     heal(p.max - before);
   }
-  if (i === 17) gearStats[2] += 10;
+  if (i === GIFT.HASTE) gearStats[STAT.HASTE] += 10;
   rewardNote(blessings[i], true);
   rejoin();
 });
@@ -2625,7 +2693,7 @@ save.guided ??= !!(save.wins || save.best || save.time);
 let guide = null;
 function resetGuide() {
   guide =
-    runKind === 0 && save.guided !== true
+    runKind === RUN.NORMAL && save.guided !== true
       ? { step: 0, since: 0, x: p.x, y: p.y }
       : null;
 }
@@ -2715,7 +2783,7 @@ function resetWar() {
     peak: 0,
     deaths: 0,
     kills: 0,
-    perks: new Set(),
+    perks: new Set(), // reinforcements taken, as fort * 3 + choice; unrelated to PERK
     heading: -Math.PI / 2,
     think: 0,
     wave: 0,
@@ -3653,7 +3721,7 @@ function town(i = -1) {
  <button onclick="openWorkshop()">⚒ 鍛冶屋を利用</button><h3>施設を復興</h3>
  ${["鍛冶屋を復興・強化費 −5", "教会・HP ＋5", "宿屋・援護威力 ＋10%"].map((v, j) => `<button onclick="town(${j})" ${a[j] >= 3 || village.wood < 5 * (1 + a[j]) ? "disabled" : ""}>${v}　Lv.${a[j]}<small>${a[j] >= 3 ? "完成" : "復興費 " + 5 * (1 + a[j])}</small></button>`).join("")}
  <details><summary>魔物図鑑</summary>${["骸骨剣士", "蝙蝠", "重装兵", "魔術師", ...kinds.slice(1), ...bosses.slice(1)].map((v, j) => `<p>${village.seen[j] ? v + " ×" + (village.book[j] || 0) + "<br>" + ["扇状斬撃の背後へ", "突進に対して横へ", "衝撃波の外へ", "魔法陣を離れろ", "蘇生前に倒せ", "爆発から離れろ", "背後を狙え", "奇襲に備えろ", "周囲の兵を強化", ...parts.slice(1).map((x) => x + "を予告中に破壊")][j] : "？？？"}</p>`).join("")}</details>
- <button onclick="journalPage(0,-1,-1,'town')">♜ 戦績</button>
+ <button onclick="journalPage(${RUN.NORMAL},-1,-1,'town')">♜ 戦績</button>
  ${trophyButton("town")}
  <details><summary>月蝕の記憶</summary>${stories.map(([ok, v], j) => `<p>${ok ? v : bosses[[0, 1, 3, 4, 2][j]] + "撃破で解放"}</p>`).join("")}</details><button data-nav="home">戻る</button></section>`,
   );
@@ -3798,6 +3866,15 @@ function drawOmens() {
 const grades = ["コモン", "レア", "エピック", "レジェンダリー", "ミシック"];
 const gradeInk = ["#e1ddda", "#75caff", "#d3a0ff", "#ffcd62", "#ff8585"];
 const gearSlots = ["武器", "防具", "指輪"];
+// Numbers of itemTypes and signatures, kept in saves: only ever append.
+// The first three are the weapons of the heroes with the same number.
+const RELIC = {
+  MOON_SWORD: 0,
+  THUNDER_RAPIER: 1,
+  HELLFIRE_CORE: 2,
+  NIGHT_CLOAK: 3,
+  SIEGE_RING: 4,
+};
 const itemTypes = [
   "水月の剣",
   "蒼雷のレイピア",
@@ -3805,6 +3882,17 @@ const itemTypes = [
   "夜羽の外套",
   "破城の指輪",
 ];
+// Numbers of attributes and units, kept in saves: only ever append.
+const STAT = {
+  POWER: 0,
+  MAX_HP: 1,
+  HASTE: 2,
+  MOVE: 3,
+  XP: 4,
+  HEAT: 5,
+  PICKUP: 6,
+  AWAKENING: 7,
+};
 const attributes = [
   "攻撃力",
   "最大HP",
@@ -3845,7 +3933,7 @@ function outfit(candidate, slot = -1) {
     if (a.set != null) sets[a.set]++;
   }
   sets.forEach((n, i) => {
-    if (n >= 2) stats[[0, 2, 1][i]] += [12, 12, 30][i];
+    if (n >= 2) stats[[STAT.POWER, STAT.HASTE, STAT.MAX_HP][i]] += [12, 12, 30][i];
   });
   return { stats, sets, special };
 }
@@ -3869,7 +3957,7 @@ function findItem(tier) {
   for (let i = 0; i < moon; i++) grade = Math.max(grade, rollGrade(tier));
   const slot = Math.floor(Math.random() * 3);
   const stats = Array(8).fill(0),
-    base = [0, 1, 5][slot];
+    base = [STAT.POWER, STAT.MAX_HP, STAT.HEAT][slot];
   stats[base] = [4, 12, 8][slot] + grade * [2, 5, 3][slot];
   const pool = attributes.map((_, i) => i).filter((i) => i !== base);
   for (let j = 0; j < grade; j++) {
@@ -3909,6 +3997,7 @@ function details(a) {
   );
 }
 function relicStrike(e, n) {
+  // A weapon has the number of its hero, so id serves as both here.
   if (!unique.has(id) || swings % [10, 5, 6][id]) return;
   if (id === 0) area(p, 235, n * 2, colors[0]);
   if (id === 1) chain(e, n * 1.4, 8);
@@ -3918,7 +4007,7 @@ function relicStrike(e, n) {
 
 let inventory;
 const gearIcons = ["⚔", "🛡", "💍"],
-  baseIndex = [0, 1, 5];
+  baseIndex = [STAT.POWER, STAT.MAX_HP, STAT.HEAT];
 const setEffects = [
   ["攻撃力 +12%", "大波"],
   ["攻撃速度 +12%", "連鎖雷撃"],
@@ -4214,6 +4303,13 @@ menu.addEventListener("click", (ev) => {
 });
 
     // All pact state belongs to a single expedition.
+// Numbers of bargains.
+const DEAL = {
+  BLOOD: 0,
+  DEMON: 1,
+  UNDYING: 2,
+  GREED: 3,
+};
 const bargains = [
   [
     "血の契約",
@@ -4260,7 +4356,7 @@ function tickPacts() {
   }
 }
 function pactLabel(i) {
-  return bargains[i][0] + (i === 2 && secondLife ? "（使用済）" : "");
+  return bargains[i][0] + (i === DEAL.UNDYING && secondLife ? "（使用済）" : "");
 }
 function pactSummary(verbose = false) {
   return [...deals]
@@ -4298,11 +4394,11 @@ function signPact(i) {
   mapAt = -1;
   if (i >= 0) {
     deals.add(i);
-    if (i === 0) {
+    if (i === DEAL.BLOOD) {
       p.max = soulMax(soul.baseHP);
       p.hp = Math.min(p.hp, p.max);
     }
-    if (i === 1) drainAt = t + 1;
+    if (i === DEAL.DEMON) drainAt = t + 1;
     burst(p, bargains[i][3], 38);
     cue("thunder", 0.52, 0.7, 0, "pact");
     cue("steel", 0.32, 0.75, 0.1, "oath");
@@ -4357,7 +4453,7 @@ function castJudgment(form) {
     const target = targets[i % targets.length];
     judgment.flames.push({
       target, x: target.x, y: target.y, at: t + 0.3 + i * 0.12,
-      radius: form.radius, power: form.power + 5 * L[0],
+      radius: form.radius, power: form.power + 5 * L[SKILL.WEAPON],
       side: i % 2 ? -1 : 1,
     });
   }
@@ -4504,18 +4600,18 @@ function aid(dt) {
     }
   }
   if (!target) return;
-  a.wait = (awake ? 1.2 : 1.8) * (gifts.has(13) ? 0.65 : 1);
+  a.wait = (awake ? 1.2 : 1.8) * (gifts.has(GIFT.ALLY_BOOST) ? 0.65 : 1);
   a.dir = target.x >= a.x ? 1 : -1;
   a.strike = t;
   const power =
-    (15 + 4 * L[0]) * (1 + 0.1 * village.build[2]) * (ascended ? 1.5 : 1);
+    (15 + 4 * L[SKILL.WEAPON]) * (1 + 0.1 * village.build[2]) * (ascended ? 1.5 : 1);
   if (n === 0) {
     const dir = angle(a, target);
     effect(a, colors[n], 0, point(a, 310, dir));
     for (const e of nearby(a, 310)) {
       const theta = angle(a, e) - dir;
       if (Math.cos(theta) > 0 && Math.abs(Math.sin(theta) * dist(a, e)) < 23) {
-        element(e, 0);
+        element(e, ELEMENT.WATER);
         hit(e, power);
       }
     }
@@ -4710,9 +4806,9 @@ function resetSouls() {
   p.hp = p.max;
 }
 function soulMax(base) {
-  if (runKind === 5) return 1;
+  if (runKind === RUN.ONE_HP) return 1;
   const full = Math.round(base * (soul.stats.hp || 1));
-  return deals.has(0) ? Math.max(1, Math.floor(full / 2)) : full;
+  return deals.has(DEAL.BLOOD) ? Math.max(1, Math.floor(full / 2)) : full;
 }
 function setSoulForm(slots) {
   soul.slots = slots;
@@ -4769,7 +4865,7 @@ function soulGallery() {
 }
 function collectSoul(e) {
   learnSoul(e.b);
-  if (runKind === 1 || e.b !== 2) soul.pending.push({ n: e.b, x: e.x, y: e.y });
+  if (runKind === RUN.CORRIDOR || e.b !== 2) soul.pending.push({ n: e.b, x: e.x, y: e.y });
 }
 function soulChoices(n) {
   const slots = soul.slots;
@@ -4890,7 +4986,7 @@ function soulPower(n, base) {
       ? soul.slots.reduce((s, k) => s + (soul.upgrades[k] || 0), 0)
       : soul.upgrades[n] || 0;
   return (
-    (base + 4 * L[0]) * (1 + 0.2 * level) * (ascended ? 2 : awake ? 1.5 : 1)
+    (base + 4 * L[SKILL.WEAPON]) * (1 + 0.2 * level) * (ascended ? 2 : awake ? 1.5 : 1)
   );
 }
 function soulSpeed() {
@@ -4945,7 +5041,7 @@ function soulWave(n, radius, power) {
   effect(p, forms[n].ink, radius);
   for (const e of nearby(p, radius)) {
     if (n === 5 || n === 1) {
-      element(e, 1);
+      element(e, ELEMENT.THUNDER);
       if (fx.length < (reduced ? 10 : 48)) effect(p, forms[n].ink, 0, e);
     }
     hit(e, soulPower(n, power));
@@ -5253,16 +5349,16 @@ save.journal ??= {
 };
 const journal = save.journal;
 if (!journal.shortFloors) {
-  const cells = Object.values(journal.cells).filter((c) => c.k === 1);
+  const cells = Object.values(journal.cells).filter((c) => c.k === RUN.CORRIDOR);
   journal.shortFloors = {
     cells,
-    history: journal.history.filter((r) => r.k === 1),
-    score: save.challenges[1],
+    history: journal.history.filter((r) => r.k === RUN.CORRIDOR),
+    score: save.challenges[RUN.CORRIDOR],
   };
-  journal.history = journal.history.filter((r) => r.k !== 1);
+  journal.history = journal.history.filter((r) => r.k !== RUN.CORRIDOR);
   for (const [key, c] of Object.entries(journal.cells))
-    if (c.k === 1) delete journal.cells[key];
-  save.challenges[1] = { wins: 0, best: 0 };
+    if (c.k === RUN.CORRIDOR) delete journal.cells[key];
+  save.challenges[RUN.CORRIDOR] = { wins: 0, best: 0 };
 }
 const medals = ["銅", "銀", "金", "伝説"],
   prizes = [50, 100, 250, 500];
@@ -5373,7 +5469,7 @@ function finishJournal(win) {
     evade,
     trueWake: ascents,
     link: ally?.count || 0,
-    floor: runKind === 1 ? floorIndex + 1 : 0,
+    floor: runKind === RUN.CORRIDOR ? floorIndex + 1 : 0,
     fast: win ? time : 0,
   };
   cell.runs++;
@@ -5441,26 +5537,26 @@ function previousScores(k, m, h) {
   const old = journal.shortFloors;
   const oldFloor = Math.max(0, ...old.cells.map((c) => c.best.floor?.v || 0));
   return (
-    (k === 1 && (oldFloor || old.score.best)
+    (k === RUN.CORRIDOR && (oldFloor || old.score.best)
       ? `<small>旧5分制　最高到達層 ${oldFloor || "—"}　最多撃破 ${old.score.best}</small>`
       : "") +
     rows
       .map((v, i) =>
         (!k && m >= 0 && m !== i) || !(v.wins || v.best || v.time || v.record)
           ? ""
-          : `<small>旧記録（${k ? "難易度不明" : moons[i].name}・主人公不明）<br>${k === 1 ? "" : v.wins + "勝　"}最多撃破 ${v.best}${k ? "" : "　生存 " + clock(v.time) + "　コンボ " + v.record}</small>`,
+          : `<small>旧記録（${k ? "難易度不明" : moons[i].name}・主人公不明）<br>${k === RUN.CORRIDOR ? "" : v.wins + "勝　"}最多撃破 ${v.best}${k ? "" : "　生存 " + clock(v.time) + "　コンボ " + v.record}</small>`,
       )
       .join("")
   );
 }
-function journalPage(k = 0, m = -1, h = -1, origin = "title") {
+function journalPage(k = RUN.NORMAL, m = -1, h = -1, origin = "title") {
   const a = combineRecords(k, m, h);
   const select = (title, values, n, action) =>
     `<label>${title} <select aria-label="${title}" onchange="${action}">${["すべて", ...values].map((v, i) => `<option value="${i - 1}" ${n === i - 1 ? "selected" : ""}>${v}</option>`).join("")}</select></label>`;
   const rows = Object.entries(metrics)
     .map(([key, label]) => {
       if (k!==WAR && key in warMetrics) return "";
-      if ((key === "floor" && k !== 1) || (key === "fast" && k === 1))
+      if ((key === "floor" && k !== RUN.CORRIDOR) || (key === "fast" && k === RUN.CORRIDOR))
         return "";
       const best = a.best[key];
       const total = counters.includes(key)
@@ -5487,11 +5583,11 @@ function journalPage(k = 0, m = -1, h = -1, origin = "title") {
    `journalPage(${k},+this.value,${h},'${origin}')`,
  )}
  ${select("主人公", names, h, `journalPage(${k},${m},+this.value,'${origin}')`)}
- <p>挑戦 ${a.runs}回${k === 1 ? "" : `　${a.wins}勝　勝率 ${a.runs ? ((100 * a.wins) / a.runs).toFixed(1) + "%" : "—"}`}</p>
+ <p>挑戦 ${a.runs}回${k === RUN.CORRIDOR ? "" : `　${a.wins}勝　勝率 ${a.runs ? ((100 * a.wins) / a.runs).toFixed(1) + "%" : "—"}`}</p>
  <small>次の目標　${nextGoal(k)}</small>
  <button class="gold" ${(k===WAR&&!warUnlocked()) || (m >= 0 && !availableMoon(m)) || (h >= 0 && !save.open[h]) ? "disabled" : ""} onclick="runKind=${k};moon=${m < 0 ? moon : m};origin='title';selectHero(${h < 0 ? "lastHero()" : h})">${k===WAR&&!warUnlocked()?"通常戦を1回クリアで解放":"この戦場に挑戦"}</button>
  <details open><summary>自己ベスト ・ 項目を押して詳細</summary>${rows}${previousScores(k, m, h)}</details>
- <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === 1 ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${k===WAR?warReport(r):""}${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
+ <details><summary>プレイ履歴 ・ 直近20戦から抽出</summary>${history.map((r) => `<details><summary>${k === RUN.CORRIDOR ? r.floor + "層" : r.win ? "勝利" : "敗北"}　${clock(r.time / 1000)}　撃破 ${r.kills}</summary><small>${who(r)}</small>${k===WAR?warReport(r):""}${r.gear.map((g, i) => `<p>${gearSlots[i]}　${details(g)}</p>`).join("")}</details>`).join("") || "該当する戦闘はありません"}</details>
  <button ${origin === "town" ? 'onclick="town()"' : 'data-nav="home"'}>戻る</button></section>`,
   );
   menu.scrollTop = 0;
@@ -5517,7 +5613,7 @@ function commonTrophies() {
       record: "最高 " + save.record + "コンボ" },
     { name: "王殺し", goal: "モルグランを倒す", won: save.open[2] },
     { name: "試練突破", goal: "呪いを1種類クリア",
-      won: save.challenges.slice(3,6).some((x) => x.wins) },
+      won: save.challenges.slice(RUN.NO_HEAL, RUN.WAR).some((x) => x.wins) },
   ];
 }
 
@@ -5608,7 +5704,7 @@ function trophyPage(origin = "title") {
           <button onclick="routes()">戦場選択</button><button aria-label="難易度　${moons[moon].name}" onclick="moonMenu()">${moons[moon].name}　⇄</button>
         </nav>
         <div class="crest"><small>◆　月 蝕 の 残 響　◆</small><h1>RAVEN<span>SURVIVORS</span></h1></div>
-        <div class="launch"><button class="gold" onclick="prepare(0,'title')">戦闘開始</button>
+        <div class="launch"><button class="gold" onclick="prepare(${RUN.NORMAL},'title')">戦闘開始</button>
         <button onclick="shop()">能力強化　｜　◆ ${save.gold}</button><div class="pairrow">${trophyButton("title")}<button onclick="settingsPage()">⚙ 設定</button></div><small>${moonStats(moon)}</small></div>`,
       );
     }
@@ -5625,7 +5721,7 @@ function trophyPage(origin = "title") {
     let ascended, awakeKills, ascents, awakeDuration;
     function awakenKill() {
       if (!awake) {
-        heat = Math.min(100, heat + 4 * (1 + 0.2 * L[13] + gearStats[5] / 100));
+        heat = Math.min(100, heat + 4 * (1 + 0.2 * L[SKILL.HEAT] + gearStats[STAT.HEAT] / 100));
         return;
       }
       if (ascended || ++awakeKills < ascendGoal) return;
@@ -5665,8 +5761,8 @@ function trophyPage(origin = "title") {
       applyTraining();
       floorIndex = 0;
       nextBoss = 1;
-      let max = [125, 105, 175][id] + save.perks[1] * 10 + gearStats[1];
-      if (runKind === 5) max = 1;
+      let max = [125, 105, 175][id] + save.perks[PERK.MAX_HP] * 10 + gearStats[STAT.MAX_HP];
+      if (runKind === RUN.ONE_HP) max = 1;
       p = { x: 0, y: 0, hp: max, max, vx: 0, vy: 0, step: 0, pace: 0 };
       face = 1;
       bolts = [];
@@ -5681,7 +5777,7 @@ function trophyPage(origin = "title") {
       shake = 0;
       banner = null;
       L = Array(15).fill(0);
-      L[0] = lv = 1;
+      L[SKILL.WEAPON] = lv = 1;
       cd = Array(7).fill(0);
       swings =
         stage =
@@ -5726,7 +5822,7 @@ function trophyPage(origin = "title") {
     function confirmQuit() {
       screen(
         "pause",
-        `<h2>戦闘を中断しますか？</h2><small>この戦闘は戦歴に残りません。<br>獲得した金貨と装備は残ります。${runKind === 1 ? "<br>突破済みの最高到達層も残ります。" : ""}</small><button data-back onclick="resume()">戦闘に戻る</button><button class="quiet" data-nav="home">中断してタイトルへ</button>`,
+        `<h2>戦闘を中断しますか？</h2><small>この戦闘は戦歴に残りません。<br>獲得した金貨と装備は残ります。${runKind === RUN.CORRIDOR ? "<br>突破済みの最高到達層も残ります。" : ""}</small><button data-back onclick="resume()">戦闘に戻る</button><button class="quiet" data-nav="home">中断してタイトルへ</button>`,
       );
     }
     $("#pause").onclick = pauseGame;
@@ -5825,9 +5921,9 @@ function trophyPage(origin = "title") {
       cue("thunder", 0.37, 0.65, 0.12);
     }
     const weapons = [
-      [1, 2, 3],
-      [2, 4],
-      [5, 6],
+      [SKILL.FEATHER, SKILL.MOON_RING, SKILL.WATER_BLADE],
+      [SKILL.MOON_RING, SKILL.THUNDER],
+      [SKILL.HELLFIRE, SKILL.PLAGUE],
     ];
     function weaponName() {
       return evolved ? evolutions[id] : skills[id];
@@ -5835,21 +5931,21 @@ function trophyPage(origin = "title") {
     function choices() {
       return L.map((_, i) => i).filter(
         (i) =>
-          !(runKind === 5 && i === 10) &&
-          !(runKind === 4 && i >= 13) &&
-          (!i || i > 6 || weapons[id].includes(i)) &&
+          !(runKind === RUN.ONE_HP && i === SKILL.MAX_HP) &&
+          !(runKind === RUN.NO_AWAKENING && i >= SKILL.HEAT) &&
+          (!i || i > SKILL.PLAGUE || weapons[id].includes(i)) &&
           L[i] < (i ? 5 : 8),
       );
     }
     // Passive skills add a fixed amount per level: show the total before and after.
     const gains = {
-      7: ["全攻撃 +", 15, "%"],
-      8: ["攻撃頻度 +", 12, "%"],
-      9: ["移動速度 +", 10, "%"],
-      11: ["被ダメージ −", 1, ""],
-      12: ["回収距離 +", 25, ""],
-      13: ["蓄積速度 +", 20, "%"],
-      14: ["覚醒 +", 2, "秒"],
+      [SKILL.POWER]: ["全攻撃 +", 15, "%"],
+      [SKILL.HASTE]: ["攻撃頻度 +", 12, "%"],
+      [SKILL.MOVE]: ["移動速度 +", 10, "%"],
+      [SKILL.ARMOR]: ["被ダメージ −", 1, ""],
+      [SKILL.PICKUP]: ["回収距離 +", 25, ""],
+      [SKILL.HEAT]: ["蓄積速度 +", 20, "%"],
+      [SKILL.AWAKENING]: ["覚醒 +", 2, "秒"],
     };
     function gainText(i) {
       if (!gains[i]) return "";
@@ -5862,7 +5958,7 @@ function trophyPage(origin = "title") {
     function upgradeTag(i) {
       if (i < 0) return "";
       const evolving =
-        !evolved && (i ? i === required[id] && L[i] < 2 : L[0] < 6);
+        !evolved && (i ? i === required[id] && L[i] < 2 : L[SKILL.WEAPON] < 6);
       return (
         (L[i] ? "" : '<i class="tag">NEW</i>') +
         (evolving ? '<i class="tag evolve">進化</i>' : "")
@@ -5888,7 +5984,7 @@ function trophyPage(origin = "title") {
             " への進化<br>" +
             skills[id] +
             " " +
-            L[0] +
+            L[SKILL.WEAPON] +
             "/6　" +
             items[req] +
             " " +
@@ -5900,14 +5996,14 @@ function trophyPage(origin = "title") {
           j === 0 &&
           lv % 3 === 0 &&
           !evolved &&
-          pool.includes(L[0] < 6 ? 0 : req);
+          pool.includes(L[SKILL.WEAPON] < 6 ? SKILL.WEAPON : req);
         const i = force
-          ? L[0] < 6
-            ? 0
+          ? L[SKILL.WEAPON] < 6
+            ? SKILL.WEAPON
             : req
           : (pool[Math.floor(Math.random() * pool.length)] ?? -1);
         if (i >= 0) pool.splice(pool.indexOf(i), 1);
-        html += `<button class="card" onclick="choose(${i})">✦　${i < 0 ? (noHeal() ? "金貨＋5" : "回復") : (items[i] || weaponName()) + "　Lv." + (L[i] + 1)}${upgradeTag(i)}<small>${i < 0 && noHeal() ? "戦闘報酬" : i === 10 ? (noHeal() ? "最大HP +" : "最大HPと現在HP +") + hpGain() : gainText(i) || desc[i] || "HP +40"}</small></button>`;
+        html += `<button class="card" onclick="choose(${i})">✦　${i < 0 ? (noHeal() ? "金貨＋5" : "回復") : (items[i] || weaponName()) + "　Lv." + (L[i] + 1)}${upgradeTag(i)}<small>${i < 0 && noHeal() ? "戦闘報酬" : i === SKILL.MAX_HP ? (noHeal() ? "最大HP +" : "最大HPと現在HP +") + hpGain() : gainText(i) || desc[i] || "HP +40"}</small></button>`;
       }
       html += "</div>";
       screen("up", html);
@@ -5928,7 +6024,7 @@ function trophyPage(origin = "title") {
         return "回復";
       }
       L[i]++;
-      if (i === 10) {
+      if (i === SKILL.MAX_HP) {
         const gain = hpGain();
         soul.baseHP += 25;
         p.max += gain;
@@ -5937,7 +6033,7 @@ function trophyPage(origin = "title") {
       return (items[i] || weaponName()) + " Lv." + L[i];
     }
     function evolve() {
-      if (evolved || L[0] < 6 || L[required[id]] < 2) return false;
+      if (evolved || L[SKILL.WEAPON] < 6 || L[required[id]] < 2) return false;
       evolved = true;
       rewardNote("武器進化　" + weaponName(), true);
       burst(p, colors[id], 35);
@@ -6028,7 +6124,7 @@ function trophyPage(origin = "title") {
             max: e.max / 18,
           });
         }
-      if (e.elite || (!war && runKind !== 1 && e.b && e.b !== 2))
+      if (e.elite || (!war && runKind !== RUN.CORRIDOR && e.b && e.b !== 2))
         chests.push({
           x: e.x,
           y: e.y,
@@ -6136,13 +6232,13 @@ function trophyPage(origin = "title") {
       if(e.building)return siegeHit(e,n,false);
       n *= attackFactor();
       if (e.b) n *= [1, 0.74, 0.9][id];
-      if (gifts.has(3) && (e.b || e.elite)) n *= 1.4;
+      if (gifts.has(GIFT.GIANT_SLAYER) && (e.b || e.elite)) n *= 1.4;
       if (e.exposed > t) n *= 1.5;
-      if (unique.has(4) && (e.b || e.elite)) n *= 1.25;
+      if (unique.has(RELIC.SIEGE_RING) && (e.b || e.elite)) n *= 1.25;
       if (e.role === 3 && Math.cos(angle(e, p) - e.guard) > 0.3) n *= 0.38;
       if (e.b) breakPart(e, n);
       sortie.damage = Math.max(sortie.damage, Math.ceil(n));
-      if (gifts.has(2) && !e.b && !e.elite && e.hp - n <= 0.15 * e.max)
+      if (gifts.has(GIFT.EXECUTIONER) && !e.b && !e.elite && e.hp - n <= 0.15 * e.max)
         n = Math.max(n, e.hp);
       totalDamage += Math.min(e.hp, n);
       e.hp -= n;
@@ -6162,7 +6258,7 @@ function trophyPage(origin = "title") {
       if (soul.form === 2) r *= 1.15;
       effect(a, col, r);
       for (let e of nearby(a, r)) {
-        if (col === "#ff6824" || col === "#ff6f35") element(e, 2);
+        if (col === "#ff6824" || col === "#ff6f35") element(e, ELEMENT.FIRE);
         hit(e, n);
         if (infect) e.poison = 3;
       }
@@ -6176,7 +6272,7 @@ function trophyPage(origin = "title") {
         seen = new Set();
       while (e && num--) {
         effect(prev, "#408fff", 0, e);
-        if (applyElement) element(e, 1);
+        if (applyElement) element(e, ELEMENT.THUNDER);
         hit(e, n);
         seen.add(e);
         prev = e;
@@ -6196,7 +6292,7 @@ function trophyPage(origin = "title") {
       if (source?.elite) n = Math.round(n * 1.5);
       if (source?.elite === 1) source.hp = Math.min(source.max, source.hp + n);
       if (soul.stats.armor || soul.rage) n = Math.round(n * (soul.stats.armor || 1) * (soul.rage ? 1.5 : 1));
-      p.hp -= Math.max(1, n - L[11] - save.perks[4]);
+      p.hp -= Math.max(1, n - L[SKILL.ARMOR] - save.perks[PERK.ARMOR]);
       inv = 0.55;
       cue("kick", 0.72, 0.8, 0, "hurt");
       cue("steel", 0.22, 0.72, 0.025, "armor");
@@ -6206,7 +6302,7 @@ function trophyPage(origin = "title") {
         "#ff7265",
         48,
         null,
-        "−" + Math.max(1, n - L[11] - save.perks[4]),
+        "−" + Math.max(1, n - L[SKILL.ARMOR] - save.perks[PERK.ARMOR]),
       );
     }
     function attack(i, e) {
@@ -6216,17 +6312,17 @@ function trophyPage(origin = "title") {
         r = 108 + l * 7,
         reach = soul.form === 2 ? 1.15 : 1,
         on = awake > 0;
-      if (i === 2) {
+      if (i === SKILL.MOON_RING) {
         for (let j = 0; j < 3; j++)
           area(point(p, 68, t * 3 + j * 2.094), 21, l * 3 + 3, "#f6d696");
         return;
       }
       if (!e) return false;
-      if (i === 1) {
+      if (i === SKILL.FEATHER) {
         for (let v of nearby(p, 330).slice(0, l + 1))
           feathers.push({ ...p, target: v, life: 1.5 });
       }
-      if (i === 3 || (!i && id === 0 && (on || evolved))) {
+      if (i === SKILL.WATER_BLADE || (!i && id === 0 && (on || evolved))) {
         for (const direction of !i && ascended
           ? [a, a - 0.48, a + 0.48]
           : [a]) {
@@ -6237,14 +6333,14 @@ function trophyPage(origin = "title") {
               Math.cos(angle(p, v) - direction) > 0 &&
               Math.abs(Math.sin(angle(p, v) - direction) * dist(v)) < 27
             ) {
-              element(v, 0);
+              element(v, ELEMENT.WATER);
               hit(v, n);
             }
         }
       }
-      if (i === 4) chain(e, n, l + 1);
-      if (i === 5) zone(e, 54 + l * 6);
-      if (i === 6) zone(e, 60 + l * 6, false, true);
+      if (i === SKILL.THUNDER) chain(e, n, l + 1);
+      if (i === SKILL.HELLFIRE) zone(e, 54 + l * 6);
+      if (i === SKILL.PLAGUE) zone(e, 60 + l * 6, false, true);
       if (i) return;
       if (
         dist(e) > (id === 2 ? 300 : r + (on ? 60 : 0)) * reach &&
@@ -6254,7 +6350,7 @@ function trophyPage(origin = "title") {
       face = Math.cos(a) > 0 ? 1 : -1;
       swings++;
       soulStrike(e);
-      if (gifts.has(1)) {
+      if (gifts.has(GIFT.SHADOW_CLONE)) {
         hit(e, n * 0.3);
         effect(p, "#bfbfff", 0, e);
       }
@@ -6314,12 +6410,12 @@ function trophyPage(origin = "title") {
       tickCorruption(dt);
       guideTick();
       if (id === 2) drainSovereign();
-      if (!war && runKind !== 2) {
+      if (!war && runKind !== RUN.BOSS_RUSH) {
         tickPacts();
         siteTick(dt);
       }
       if (t - lastKill > 3) combo = rank = 0;
-      if (!war && runKind !== 1 && runKind !== 2 && t >= nextElite && nextElite < 300) {
+      if (!war && runKind !== RUN.CORRIDOR && runKind !== RUN.BOSS_RUSH && t >= nextElite && nextElite < 300) {
         if (nextElite !== 150) {
           const r = Math.random();
           elite(r < 0.3 ? 1 : r < 0.55 ? 2 : r < 0.8 ? 3 : r < 0.95 ? 4 : 5);
@@ -6347,7 +6443,7 @@ function trophyPage(origin = "title") {
             (keys.KeyW || keys.ArrowUp || 0);
       let speed =
         ([151, 172, 133][id] * (soul.stats.move || 1) *
-          (1 + L[9] * 0.1 + save.perks[3] * 0.03 + gearStats[3] / 100) *
+          (1 + L[SKILL.MOVE] * 0.1 + save.perks[PERK.MOVE] * 0.03 + gearStats[STAT.MOVE] / 100) *
           (war ? .85 : 1) * dt) /
         Math.max(stick ? 22 : 1, Math.hypot(u, v));
       // Smooth acceleration and braking independently of the refresh rate.
@@ -6380,10 +6476,10 @@ function trophyPage(origin = "title") {
       if ((spawn -= dt) <= 0 && spawning() && foes.length < 160) {
         enemy();
         spawn =
-          (runKind === 1 && t - roundAt >= 15 && t - roundAt < 30
+          (runKind === RUN.CORRIDOR && t - roundAt >= 15 && t - roundAt < 30
             ? 0.36
             : 0.56) /
-          (deals.has(3) ? 1.5 : 1) /
+          (deals.has(DEAL.GREED) ? 1.5 : 1) /
           (1 + Math.min(t, 300) / 62) /
           (t > 270 ? 1.5 : 1);
       }
@@ -6535,7 +6631,7 @@ function trophyPage(origin = "title") {
         if ((awake -= dt) <= 0) {
           awake = 0;
           spectacle(id, ascended ? grandArts[id] : ult[id], false, true);
-          const boost = (ascended ? 1.75 : 1) * (gifts.has(12) ? 1.75 : 1);
+          const boost = (ascended ? 1.75 : 1) * (gifts.has(GIFT.ULTIMATE) ? 1.75 : 1);
           const finisher = [97, 290, ascended ? 580 : 435][id];
           for (let j = 0; j < (id === 0 ? 3 : 1); j++)
             area(
@@ -6551,20 +6647,20 @@ function trophyPage(origin = "title") {
           ascended = false;
           awakeKills = 0;
         }
-      } else if (runKind !== 4 && heat >= 100) {
+      } else if (runKind !== RUN.NO_AWAKENING && heat >= 100) {
         heat = 0;
         awakeKills = 0;
         sortie.wake++;
         awakeDuration = awake =
           15 +
-          (gifts.has(11) ? 5 : 0) +
-          L[14] * 2 +
-          save.perks[7] +
-          gearStats[7];
-        if (unique.has(3)) heal(p.max * 0.15);
+          (gifts.has(GIFT.RESONANCE) ? 5 : 0) +
+          L[SKILL.AWAKENING] * 2 +
+          save.perks[PERK.AWAKENING] +
+          gearStats[STAT.AWAKENING];
+        if (unique.has(RELIC.NIGHT_CLOAK)) heal(p.max * 0.15);
         spectacle(id, wake[id]);
       }
-      for (let i = 0; i < 7; i++)
+      for (let i = 0; i < SKILL.POWER; i++)
         if (L[i] && (cd[i] -= dt) <= 0) {
           let delay = i
             ? [0, 0.8, 0.18, 1, 1.25, 1.8, 2][i]
@@ -6590,8 +6686,8 @@ function trophyPage(origin = "title") {
             if (dist(z) < z.r) hurt(z.caster ? mobDamage(8) : 12, z.caster);
           } else
             for (let e of nearby(z, z.r)) {
-              element(e, z.green ? 3 : 2);
-              hit(e, 6 + (z.green ? L[6] : L[5]) * 2);
+              element(e, z.green ? ELEMENT.POISON : ELEMENT.FIRE);
+              hit(e, 6 + (z.green ? L[SKILL.PLAGUE] : L[SKILL.HELLFIRE]) * 2);
               if (z.green) e.poison = 3;
             }
         }
@@ -6625,9 +6721,9 @@ function trophyPage(origin = "title") {
           burst(e, e.poison > 0 ? "#baff64" : "#ffb050", e.b ? 42 : 5);
           effect(e, "#ffa949", 19);
           kills++;
-          if (gifts.has(6) && kills % 20 === 0) heal(0.03 * p.max);
+          if (gifts.has(GIFT.VAMPIRISM) && kills % 20 === 0) heal(0.03 * p.max);
           if (
-            gifts.has(5) &&
+            gifts.has(GIFT.CHAIN_BLAST) &&
             !e.b &&
             !e.elite &&
             !e.blast &&
@@ -6643,13 +6739,13 @@ function trophyPage(origin = "title") {
           logKill(e);
           soulKill();
           if(war)warKill(e);
-          if (runKind !== 4) awakenKill();
+          if (runKind !== RUN.NO_AWAKENING) awakenKill();
           drops.push({ x: e.x, y: e.y, n: e.b ? 25 : 1 });
           if (e.b) {
             sortie.boss++;
             collectSoul(e);
             bossLog.push(
-              (runKind === 1 ? "第" + (floorIndex + 1) + "層 " : "") +
+              (runKind === RUN.CORRIDOR ? "第" + (floorIndex + 1) + "層 " : "") +
                 warBossName(e.b) +
                 " " +
                 (t - e.born).toFixed(1) +
@@ -6658,12 +6754,12 @@ function trophyPage(origin = "title") {
             if (e.b <= 2) save.open[e.b] = true;
             persist();
             announce(warBossName(e.b) + "　撃破");
-            if (runKind === 2) {
+            if (runKind === RUN.BOSS_RUSH) {
               nextBoss = t + 3;
               xp += 35;
             }
             if (war)war.defeated=true;
-            else if (runKind === 1) {
+            else if (runKind === RUN.CORRIDOR) {
               pendingChoice = true;
             } else if (e.b === 2) {
               loot(3, true);
@@ -6675,17 +6771,17 @@ function trophyPage(origin = "title") {
       foes = foes.filter((e) => e.hp > 0);
       for (let a of drops) {
         let d = dist(a);
-        if (d < 85 + 25 * L[12] + gearStats[6] || drops.length > 280)
+        if (d < 85 + 25 * L[SKILL.PICKUP] + gearStats[STAT.PICKUP] || drops.length > 280)
           a.pull = true;
         if (a.pull) Object.assign(a, point(a, dt * 460, angle(a, p)));
         if (d < 18) {
           xp +=
             a.n *
-            (gifts.has(14) ? 1.3 : 1) *
-            (deals.has(2) ? 0.7 : 1) *
+            (gifts.has(GIFT.GREED) ? 1.3 : 1) *
+            (deals.has(DEAL.UNDYING) ? 0.7 : 1) *
             (1 +
-              0.05 * save.perks[5] +
-              gearStats[4] / 100 +
+              0.05 * save.perks[PERK.XP] +
+              gearStats[STAT.XP] / 100 +
               [0, 0.05, 0.15, 0.2, 0.25, 0.4][rank]);
           a.n = 0;
         }
@@ -6698,12 +6794,12 @@ function trophyPage(origin = "title") {
         p.hp = p.max * 0.3;
         inv = 2;
         announce("不屈");
-      } else if (p.hp <= 0 && deals.has(2) && !secondLife) {
+      } else if (p.hp <= 0 && deals.has(DEAL.UNDYING) && !secondLife) {
         secondLife = true;
         p.hp = p.max / 2;
         inv = 2;
         announce("不死の契約　復活");
-      } else if (p.hp <= 0 && save.perks[8] && !revived) {
+      } else if (p.hp <= 0 && save.perks[PERK.REVIVE] && !revived) {
         revived = true;
         p.hp = p.max / 2;
         inv = 2;
@@ -7246,7 +7342,7 @@ function trophyPage(origin = "title") {
         );
         hudText(
           "◆ " +
-            (runKind === 1
+            (runKind === RUN.CORRIDOR
               ? "第" +
                 (floorIndex + 1) +
                 "層 " +
@@ -7265,7 +7361,7 @@ function trophyPage(origin = "title") {
           w - 176,
         );
         hudText(
-          L.slice(0, 7)
+          L.slice(0, SKILL.POWER)
             .map((l, i) => (l ? (items[i] || weaponName()) + " " + l : ""))
             .filter(Boolean)
             .join("　"),
@@ -7294,7 +7390,7 @@ function trophyPage(origin = "title") {
               : " " +
                 Math.floor(
                   (((e.fracture || 0) / e.max) * 100) /
-                    (gifts.has(4) ? 0.07 : 0.14),
+                    (gifts.has(GIFT.CRUSHER) ? 0.07 : 0.14),
                 ) +
                 "%"),
           x,
@@ -7543,7 +7639,7 @@ function trophyPage(origin = "title") {
         ].includes(mode),
         bg = home
           ? "bg"
-          : war ? ["quarry","bg","throne"][war.fort.i] : runKind === 1
+          : war ? ["quarry","bg","throne"][war.fort.i] : runKind === RUN.CORRIDOR
             ? [
                 "quarry",
                 "bg",
@@ -7852,7 +7948,7 @@ function trophyPage(origin = "title") {
       } else drawBlade();
       g.restore();
       g.restore();
-      if (L[2])
+      if (L[SKILL.MOON_RING])
         for (let j = 0; j < 3; j++) {
           let a = point(p, 68, t * 3 + j * 2.094);
           text("☽", a.x, a.y, 22);

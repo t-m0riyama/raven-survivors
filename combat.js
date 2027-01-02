@@ -13,7 +13,7 @@ function dash(x, y) {
   dashAngle = x || y ? Math.atan2(y, x) : face > 0 ? 0 : Math.PI;
   if(war && id===1)war.charge=true;
   dashUntil = t + 0.18;
-  dashReady = t + soulDashTime(gifts.has(10) ? 1.44 : 2.4);
+  dashReady = t + soulDashTime(gifts.has(GIFT.SWIFT_SHADOW) ? 1.44 : 2.4);
   soul.lastDash = dashUntil;
   perfect = false;
   cue("tide", 0.42, 1.35);
@@ -24,10 +24,10 @@ function dodge() {
     perfect = true;
     if(war){war.morale+=5;if(id===0)war.counter=true}
     sortie.evade++;
-    if (gifts.has(9))
+    if (gifts.has(GIFT.TIME_CONTROL))
       for (const e of foes) if (!e.b && !e.elite) e.stun = t + 2;
     slowUntil = t + 0.19;
-    dashReady = t + soulDashTime(gifts.has(10) ? 0.45 : 0.75);
+    dashReady = t + soulDashTime(gifts.has(GIFT.SWIFT_SHADOW) ? 0.45 : 0.75);
     if (!soul.rage) soul.corruption = Math.max(0, soul.corruption - 10);
     soul.perfect = true;
     effect(p, "#fce8ab", 60, null, "見切り");
@@ -36,6 +36,13 @@ function dodge() {
   }
   return true;
 }
+const ELEMENT = {
+  WATER: 0,
+  THUNDER: 1,
+  FIRE: 2,
+  POISON: 3,
+};
+// Keys are the two ELEMENT numbers, smaller first; element() compares them as text.
 const reactions = {
   "01": "感電",
   "02": "蒸気爆発",
@@ -46,11 +53,11 @@ const reactions = {
 };
 function element(e, k) {
   if (e.hp <= 0 || e.cool > t) return;
-  if (sky === 1 && e.mark === undefined && k !== 0) {
-    e.mark = 0;
+  if (sky === 1 && e.mark === undefined && k !== ELEMENT.WATER) {
+    e.mark = ELEMENT.WATER;
     e.expiry = t + 1;
   }
-  if ((sky === 2 && k === 1) || (sky === 3 && k === 2)) hit(e, 5);
+  if ((sky === 2 && k === ELEMENT.THUNDER) || (sky === 3 && k === ELEMENT.FIRE)) hit(e, 5);
   const old = e.mark;
   e.mark = k;
   if (!(e.expiry > t) || old === k) {

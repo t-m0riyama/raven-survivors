@@ -91,18 +91,18 @@ function aid(dt) {
     }
   }
   if (!target) return;
-  a.wait = (awake ? 1.2 : 1.8) * (gifts.has(13) ? 0.65 : 1);
+  a.wait = (awake ? 1.2 : 1.8) * (gifts.has(GIFT.ALLY_BOOST) ? 0.65 : 1);
   a.dir = target.x >= a.x ? 1 : -1;
   a.strike = t;
   const power =
-    (15 + 4 * L[0]) * (1 + 0.1 * village.build[2]) * (ascended ? 1.5 : 1);
+    (15 + 4 * L[SKILL.WEAPON]) * (1 + 0.1 * village.build[2]) * (ascended ? 1.5 : 1);
   if (n === 0) {
     const dir = angle(a, target);
     effect(a, colors[n], 0, point(a, 310, dir));
     for (const e of nearby(a, 310)) {
       const theta = angle(a, e) - dir;
       if (Math.cos(theta) > 0 && Math.abs(Math.sin(theta) * dist(a, e)) < 23) {
-        element(e, 0);
+        element(e, ELEMENT.WATER);
         hit(e, power);
       }
     }

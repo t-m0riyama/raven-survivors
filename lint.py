@@ -20,6 +20,7 @@ CONFIG = {
         **{rule: "error" for rule in ("no-undef", "no-const-assign", "no-dupe-keys", "no-unreachable", "no-self-assign")},
         # Of two functions with one name, the later silently wins, whichever files they are in.
         "no-redeclare": ["error", {"builtinGlobals": False}],
+        "raven/names": "error",
     },
 }
 
@@ -45,7 +46,11 @@ def origin(number):
 with tempfile.TemporaryDirectory() as folder:
     work = Path(folder)
     (work / "game.js").write_text(script, encoding="utf-8")
-    (work / "eslint.config.mjs").write_text("export default [" + json.dumps(CONFIG) + "]")
+    (work / "names.mjs").write_text((root / "lint_names.mjs").read_text(encoding="utf-8"), encoding="utf-8")
+    (work / "eslint.config.mjs").write_text(
+        'import names from "./names.mjs";\n'
+        "export default [{ plugins: { raven: { rules: { names } } } }, " + json.dumps(CONFIG) + "]"
+    )
     run = subprocess.run(["npx", "--yes", ESLINT, "game.js", "-f", "json"], cwd=work, capture_output=True, text=True)
 if run.returncode not in (0, 1):
     sys.exit(run.stderr or run.stdout)
