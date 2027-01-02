@@ -78,7 +78,7 @@ with sync_playwright() as pw:
 - 主なグローバル変数: `p`(主人公の状態)、`t`(経過秒)、`foes`(敵)、`L`(強化レベル。0 が固有武器)、`id`(主人公 0〜2)、`moon`(難易度 0〜2)、`runKind`(戦場 0〜6、`WAR = 6`)、`war`(冥界大戦以外では `null`)。
 - `runKind` と `war` による分岐は `game.html` と多くのモジュールに散っている。戦場のルールを変えるときは、全体を検索して漏れを防ぐ。
 - ボス番号(`BOSS`)は 1 ウォルフ、2 モルグラン、3 ガルド、4 ヴェスパー。魂の基本形態(`FORM`)の番号も同じ。主人公の `id`(`HERO`。1 ウォルフ、2 モルグラン)とは別の体系だが、`save.open[e.b]` のように同じ値であることを使う箇所がある。
-- 戦場や加護などの番号は、定数で書く。定義は名称の配列の隣(`MOB` だけは `moves` の隣)にある(`RUN`、`GIFT`、`DEAL`、`RELIC`、`SKILL`、`PERK`、`STAT`、`ELEMENT`、`HERO`、`BOSS`、`FORM`、`ELITE`、`ROLE`、`MOB`、`TROOP`、`FORMATION`)。値が同じでも別の体系の定数を使わない。`lint.py` が綴りと、`lint_names.mjs` に登録した置き場所(`gifts.has()` には `GIFT` など)を検査する。`k` や `i` のような変数は、1つの変数を2種類の番号と比べたときだけ検出できる。
+- 戦場や加護などの番号は、定数で書く。定義は名称の配列の隣(`MOB` だけは `moves` の隣)にある(`RUN`、`GIFT`、`DEAL`、`RELIC`、`SKILL`、`PERK`、`STAT`、`ELEMENT`、`HERO`、`BOSS`、`FORM`、`ELITE`、`ROLE`、`MOB`、`TROOP`、`FORMATION`)。値が同じでも別の体系の定数を使わない。`lint.py` が綴りと、`lint_names.mjs` に登録した置き場所(`gifts.has()` には `GIFT` など)を検査する。`k` や `i` のような変数は、比較、添字、引数、初期値から、2種類の番号に使われていると分かるときだけ検出できる。意図した共用なら、行末に `// eslint-disable-line raven/names` を付ける。
 - 攻撃の対象は、`update()` ごとに作り直す空間インデックス `grid` から `nearby()` で探す。冥界大戦の建物は `grid` にだけ入れ、`foes` には入れない(撃破数、経験値、魂を発生させないため)。
 
 ## セーブデータの互換性

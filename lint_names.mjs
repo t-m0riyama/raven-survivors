@@ -61,9 +61,10 @@ export default {
     };
 
     // k, n and i mean something else in every function, so no list can name their
-    // table. But one variable should never stand for numbers from two of them.
+    // table. But one variable should rarely stand for numbers from two of them. Where
+    // it does on purpose, end the line with: // eslint-disable-line raven/names
     function clue(node, table) {
-      if (node.type !== "Identifier" || VALUE[node.name]) return;
+      if (!table || node.type !== "Identifier" || VALUE[node.name]) return;
       let scope = code.getScope(node);
       while (scope && !scope.set.has(node.name)) scope = scope.upper;
       const variable = scope?.set.get(node.name);
@@ -90,7 +91,7 @@ export default {
       VariableDeclarator({ id, init }) {
         if (TABLES.has(id.name) && init?.type === "ObjectExpression")
           names[id.name] = new Set(init.properties.map((p) => p.key.name));
-        else if (init && tableOf(init)) clue(id, tableOf(init));
+        else if (init) clue(id, tableOf(init));
       },
       MemberExpression(node) {
         if (TABLES.has(node.object.name)) uses.push(node);
@@ -104,7 +105,8 @@ export default {
         if (!/^[=!<>]/.test(operator) || /^(<<|>>)/.test(operator)) return;
         expect(right, VALUE[textOf(left)]);
         expect(left, VALUE[textOf(right)]);
-        for (const [a, b] of [[left, right], [right, left]]) if (tableOf(b) && !VALUE[textOf(b)]) clue(a, tableOf(b));
+        clue(left, tableOf(right));
+        clue(right, tableOf(left));
       },
       AssignmentExpression({ left, right, operator }) {
         if (operator === "=") expect(right, VALUE[textOf(left)]);
@@ -118,7 +120,7 @@ export default {
         for (const [node, table] of places) check(node, table);
         for (const found of clues.values()) {
           const other = found.find(([, table]) => table !== found[0][1]);
-          if (other) context.report({ node: other[0], message: `${other[0].name} stands for both ${found[0][1]} and ${other[1]} here.` });
+          if (other) context.report({ node: other[0], message: `${other[0].name} stands for both ${found[0][1]} and ${other[1]}. If on purpose, add: // eslint-disable-line raven/names` });
         }
       },
     };
