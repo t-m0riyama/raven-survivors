@@ -67,10 +67,10 @@ with sync_playwright() as pw:
 ## 実行時の構造
 
 - `game.html` の `frame()` が `mode === "run"` の間だけ `update(dt)` を最大1/60秒刻みで呼び、`draw()` は毎フレーム呼ぶ。`update()` と `draw()` が中心で、各モジュールはそこから呼ばれるフックを持つ。
-- `game.html` には、HTML、共有の状態、入力、画面遷移、`start()` と `end()`、描画、`frame()` がある。戦闘は `battle.js`、強化と宝箱は `upgrade.js`、音は `audio.js`、画面のスタイルは `base.css` と、その後に読み込む `ui.css`。
+- `game.html` には、HTML、共有の状態、入力、画面遷移、`start()` と `end()`、`frame()` がある。戦闘は `battle.js`、強化と宝箱は `upgrade.js`、音は `audio.js`、戦場の描画は `scene.js`、HUD は `hud.js`、描画の共通部品は `paint.js`、画面のスタイルは `base.css` と、その後に読み込む `ui.css`。
 - 共有の状態の宣言は `game.html`(`p`、`foes`、`zones`、`fx`、`chests` など)と `battle.js`(`bolts`、`feathers`、`grid`、`sparks`、`banner`、`ascended` など)に分かれている。
 - `update()`(`battle.js`)は処理の順番を並べた目次で、中身は `movePlayer()`、`updateFoes()`、`resolveDeaths()` などにある。後の処理は前の処理の結果を読むので、順番を変えない。`foes` と `zones` はループ中に増えるため、`forEach` や複製ではなく `for...of` で元の配列を回す。
-- `draw()` と `drawHUD()` も描画の順番を並べた目次。`lineWidth` などの Canvas の設定は次の処理へ引き継がれるので、順番や `save` / `restore` を変えると見た目が変わる。
+- `draw()`(`scene.js`)と `drawHUD()`(`hud.js`)も描画の順番を並べた目次。`lineWidth` などの Canvas の設定は次の処理へ引き継がれるので、順番や `save` / `restore` を変えると見た目が変わる。
 - 画面遷移は `screen(mode, html)` に集約されている。`run` 以外のモードにすれば戦闘は止まる。
 - `mode` は増やさない。`draw()` は未知の mode を戦闘中とみなし、出撃前は `p` がないため例外になって描画ループごと止まる。タイトル側の画面は `hub`、戦闘中の画面は `pause` を流用する。
 - 座標系は2つある。戦場は `S` / `W` / `H`(敵の出現距離に影響するので変えない)と `text()`、HUD は `U` / `hud` と `hudText()`。HUD の描画は `drawHUD()` から呼ぶ。
