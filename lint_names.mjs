@@ -1,12 +1,15 @@
 // ESLint rule used by lint.py: numbered things are written as GIFT.VAMPIRISM, not 6.
 // A misspelt name is undefined, which would silently switch its effect off.
 
-// Where each table of numbers belongs, as source text: list[n], call(n), value === n.
+// Where each table of numbers belongs, as source text: list[n], call(n), value === n or value = n.
 const INDEX = {
   L: "SKILL",
   "save.perks": "PERK",
   gearStats: "STAT",
   "save.challenges": "RUN",
+  "save.open": "HERO",
+  colors: "HERO",
+  forms: "FORM",
 };
 const CALL = {
   // function: [which argument, table]
@@ -16,9 +19,30 @@ const CALL = {
   "deals.add": [0, "DEAL"],
   "unique.has": [0, "RELIC"],
   element: [1, "ELEMENT"],
+  enemy: [0, "BOSS"],
+  elite: [0, "ELITE"],
+  recruit: [0, "ROLE"],
+  addTroops: [0, "TROOP"],
+  "soul.attacks.includes": [0, "FORM"],
+  soulWave: [0, "FORM"],
+  soulPower: [0, "FORM"],
 };
-const COMPARE = { runKind: "RUN" };
-const TABLES = new Set([...Object.values(INDEX), ...Object.values(CALL).map((c) => c[1]), ...Object.values(COMPARE)]);
+const VALUE = {
+  runKind: "RUN",
+  id: "HERO",
+  hero: "HERO",
+  "e.b": "BOSS",
+  "e.elite": "ELITE",
+  "source.elite": "ELITE",
+  "e.role": "ROLE",
+  role: "ROLE",
+  "e.k": "MOB",
+  "q.k": "TROOP",
+  "soul.form": "FORM",
+  form: "FORM",
+  "war.formation": "FORMATION",
+};
+const TABLES = new Set([...Object.values(INDEX), ...Object.values(CALL).map((c) => c[1]), ...Object.values(VALUE)]);
 
 export default {
   create(context) {
@@ -56,8 +80,11 @@ export default {
       },
       BinaryExpression({ left, right, operator }) {
         if (!/^[=!<>]/.test(operator) || /^(<<|>>)/.test(operator)) return;
-        expect(right, COMPARE[textOf(left)]);
-        expect(left, COMPARE[textOf(right)]);
+        expect(right, VALUE[textOf(left)]);
+        expect(left, VALUE[textOf(right)]);
+      },
+      AssignmentExpression({ left, right, operator }) {
+        if (operator === "=") expect(right, VALUE[textOf(left)]);
       },
       "Program:exit"(program) {
         for (const table of TABLES)

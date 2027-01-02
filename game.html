@@ -1137,7 +1137,7 @@
     applyVolume();
     // Where "back" on the hero screen leads, and who is shown there first.
     let origin = "title";
-    const lastHero = () => (save.open[save.hero] ? save.hero : 0);
+    const lastHero = () => (save.open[save.hero] ? save.hero : HERO.RAVEN);
     function prepare(kind, from) {
       runKind = kind;
       origin = from;
@@ -1589,7 +1589,7 @@
     let bolts = [];
     const difficulty = () => war ? warDifficulty() : Math.min(1, t / 300);
     const mobDamage = (n) => Math.round(n * (1 + difficulty()));
-    // Numbers of moves: how an enemy looks and attacks (k). Every boss has the last one.
+    // How an enemy looks and attacks (k), in the order of moves. Bosses are BOSS here and have no entry there.
     const MOB = {
       SKELETON: 0,
       BAT: 1,

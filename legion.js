@@ -1,4 +1,4 @@
-// Numbers of kinds, the special enemies; undefined is an ordinary MOB.
+// Numbers of kinds, the special enemies. Others have no role.
 const ROLE = {
   NECROMANCER: 1,
   BOMBER: 2,

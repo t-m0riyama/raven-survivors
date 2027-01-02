@@ -140,7 +140,7 @@ function soulButton() {
   return `<button class="soul-pick" onclick="soulGallery()">☽ 魂の系譜　${forms[n]?.name || "魂なし"}　›</button>`;
 }
 function portrait(n) {
-  return `<span class="soul-art" style="background-position:${((n - 1) % 3) * 50}% ${n > 3 ? 100 : 0}%"></span>`;
+  return `<span class="soul-art" style="background-position:${((n - 1) % 3) * 50}% ${n > FORM.STEEL_TITAN ? 100 : 0}%"></span>`;
 }
 function soulGallery() {
   function card(n) {
@@ -169,7 +169,7 @@ function soulGallery() {
     <details><summary>侵食と暴走について</summary><small>変身中は毎秒＋1、通常融合は＋1.5、特殊融合は＋2。見切りで侵食−10。100%で8秒間暴走し、与ダメージ＋60%・攻速＋30%・被ダメージ＋50%。</small></details>
     <h3>基本形態</h3><div class="souls">${basicSouls.map(card).join("")}</div>
     <h3>特殊融合</h3><div class="souls">${card(FORM.THUNDER_PRISON)}${card(FORM.ECLIPSE)}</div>
-    </div><footer><button data-equip-soul="0">魂を外す</button><button data-nav="select">戻る</button></footer>
+    </div><footer><button data-equip-soul="${FORM.NONE}">魂を外す</button><button data-nav="select">戻る</button></footer>
   </section>`,
   );
 }

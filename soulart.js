@@ -218,7 +218,7 @@ function drawSoulHUD() {
   g.drawImage(
     atlas,
     ((form - 1) % 3) * w,
-    form > 3 ? w : 0,
+    form > FORM.STEEL_TITAN ? w : 0,
     w,
     w,
     -142,
