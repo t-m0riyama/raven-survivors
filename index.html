@@ -1897,33 +1897,41 @@ function drawField() {
   }
 }
 
-    const kinds = ["", "死霊術師", "火薬鬼", "盾兵", "暗殺者", "司令官"];
+    // Numbers of kinds, the special enemies; undefined is an ordinary MOB.
+const ROLE = {
+  NECROMANCER: 1,
+  BOMBER: 2,
+  SHIELD: 3,
+  ASSASSIN: 4,
+  COMMANDER: 5,
+};
+const kinds = ["", "死霊術師", "火薬鬼", "盾兵", "暗殺者", "司令官"];
 let nextWave, corpses, leaders;
 function resetWave() {
   nextWave = 24;
   corpses = [];
   leaders = [];
 }
-function recruit(k, x, y) {
+function recruit(role, x, y) {
   enemy();
   const e = foes.at(-1);
   Object.assign(e, {
-    role: k,
+    role,
     x,
     y,
-    k: [0, 3, 0, 2, 1, 2][k],
-    s: [0, 52, 85, 41, 94, 45][k],
+    k: [0, 3, 0, 2, 1, 2][role],
+    s: [0, 52, 85, 41, 94, 45][role],
     spell: t + 2,
   });
   e.hp = e.max =
-    (k === 5 ? 180 : k === 1 ? 95 : 52) *
+    (role === ROLE.COMMANDER ? 180 : role === ROLE.NECROMANCER ? 95 : 52) *
     growth(difficulty()) *
     moons[moon].hp *
     scaling();
   return e;
 }
 function waveTick() {
-  leaders = foes.filter((e) => e.role === 5 && e.hp > 0);
+  leaders = foes.filter((e) => e.role === ROLE.COMMANDER && e.hp > 0);
   if (t < nextWave || !spawning()) return;
   const wave = Math.floor(t / 24);
   nextWave = (wave + 1) * 24;
@@ -1935,11 +1943,11 @@ function waveTick() {
   announce(wave % 2 ? "包囲陣　司令官を討て" : "突撃陣　死霊術師を狙え");
 }
 function tactics(e, d) {
-  if (e.role === 3 && (!e.turn || e.turn < t)) {
+  if (e.role === ROLE.SHIELD && (!e.turn || e.turn < t)) {
     e.guard = angle(e, p);
     e.turn = t + 1.5;
   }
-  if (e.role === 1 && e.spell < t && corpses.length && foes.length < (war?119:165)) {
+  if (e.role === ROLE.NECROMANCER && e.spell < t && corpses.length && foes.length < (war?119:165)) {
     const body = corpses.pop();
     e.spell = t + 4;
     enemy();
@@ -1947,7 +1955,7 @@ function tactics(e, d) {
     effect(e, "#bd78ff", 0, body);
   }
   if (e.master && e.master.hp <= 0) e.hp = 0;
-  if (e.role === 2 && d < 75 && !e.fuse) {
+  if (e.role === ROLE.BOMBER && d < 75 && !e.fuse) {
     e.fuse = t + 0.88;
     e.warn = 0;
   }
@@ -1958,7 +1966,7 @@ function tactics(e, d) {
     if (d < 96) hurt(mobDamage(14), e);
     for (const q of foes) if (q !== e && dist(q, e) < 96) hit(q, 80);
   }
-  if (e.role === 4 && e.spell < t && d < 240 && !e.warn) {
+  if (e.role === ROLE.ASSASSIN && e.spell < t && d < 240 && !e.warn) {
     e.spell = t + 6;
     Object.assign(e, point(p, 95, Math.atan2(p.vy, p.vx) + Math.PI));
     e.warn = 0.8;
@@ -1969,9 +1977,9 @@ function tactics(e, d) {
 }
 function drawRole(e) {
   const { x, y, role } = e;
-  if (role === 5) ring(x, y, 135, "#ffb84658", false);
+  if (role === ROLE.COMMANDER) ring(x, y, 135, "#ffb84658", false);
   if (e.fuse) ring(x, y, 96, "#ff531457");
-  if (role === 3) {
+  if (role === ROLE.SHIELD) {
     const q = point(e, 19, e.guard);
     text("⬟", q.x, q.y + 5, 19, "#d5dfef");
   }
@@ -2028,7 +2036,7 @@ function bossCast(e) {
     const count = e.broken ? 1 : e.rage ? 5 : 3;
     for (let j = 0; runKind !== RUN.BOSS_RUSH && j < count && foes.length < (war?120:165); j++) {
       const q = point(e, 46, (j * 6.28) / count);
-      recruit(4, q.x, q.y);
+      recruit(ROLE.ASSASSIN, q.x, q.y);
     }
   }
 }
@@ -2342,6 +2350,18 @@ const floorNames = [
   "終末の戦場",
   "冥王の玉座",
 ];
+const floorRoles = [
+  ROLE.SHIELD,
+  ROLE.ASSASSIN,
+  ROLE.BOMBER,
+  ROLE.NECROMANCER,
+  ROLE.COMMANDER,
+  ROLE.ASSASSIN,
+  ROLE.NECROMANCER,
+  ROLE.BOMBER,
+  ROLE.COMMANDER,
+  ROLE.SHIELD,
+];
 // Numbers of blessings. MIGHT and later can be taken again and fill up a short offer.
 const GIFT = {
   BERSERKER: 0,
@@ -2585,7 +2605,7 @@ function corridor() {
   for (let j = 0; j < count && foes.length < 160; j++) {
     const q = point(p, 245, (j * 2 * Math.PI) / count);
     if ((step >= 2 || floorIndex > 0) && j % 3 === 0)
-      recruit([3, 4, 2, 1, 5, 4, 1, 2, 5, 3][k], q.x, q.y);
+      recruit(floorRoles[k], q.x, q.y);
     else {
       enemy();
       Object.assign(foes.at(-1), q);
@@ -2876,7 +2896,11 @@ function warSpawn() {
   war.wave = t + 14;
   war.raid++;
   for (let j = 0; j < 8 + lane * 2 && foes.length < 119; j++) {
-    const role = j === 0 ? 5 : lane === 0 ? 3 : [1, 4, 3, 2][j % 4];
+    const role = j === 0
+        ? ROLE.COMMANDER
+        : lane === 0
+          ? ROLE.SHIELD
+          : [ROLE.NECROMANCER, ROLE.ASSASSIN, ROLE.SHIELD, ROLE.BOMBER][j % 4];
     const e = recruit(
       role,
       p.x + ((j % 7) - 3) * 40,
@@ -3170,9 +3194,9 @@ function warKill(e) {
   if (e.armyKill) war.kills++;
   war.stock = Math.min(
     120,
-    war.stock + (e.b ? 50 : e.elite ? 10 : e.role === 5 ? 20 : e.role ? 3 : 1),
+    war.stock + (e.b ? 50 : e.elite ? 10 : e.role === ROLE.COMMANDER ? 20 : e.role ? 3 : 1),
   );
-  war.morale += 0.5 + (e.role === 5 ? 15 : 0);
+  war.morale += 0.5 + (e.role === ROLE.COMMANDER ? 15 : 0);
   if (id === HERO.MORGLAN && kills % 10 === 0) {
     if (troopCount() < war.units.length * 6) reviveTroops(1);
     else war.stock = Math.min(120, war.stock + 1);
@@ -3245,7 +3269,7 @@ function planSquads() {
             : 45
           : e.b
             ? 80
-            : e.role === 5
+            : e.role === ROLE.COMMANDER
               ? 40
               : 0);
       if (score < best) {
@@ -3311,7 +3335,7 @@ function troopHit(e, n) {
     return;
   }
   if (
-    e.role === 3 &&
+    e.role === ROLE.SHIELD &&
     Math.cos(angle(e, p) - e.guard) > 0.3 &&
     war.formation !== 2
   )
@@ -6280,7 +6304,7 @@ function trophyPage(origin = "title") {
       if (gifts.has(GIFT.GIANT_SLAYER) && (e.b || e.elite)) n *= 1.4;
       if (e.exposed > t) n *= 1.5;
       if (unique.has(RELIC.SIEGE_RING) && (e.b || e.elite)) n *= 1.25;
-      if (e.role === 3 && Math.cos(angle(e, p) - e.guard) > 0.3) n *= 0.38;
+      if (e.role === ROLE.SHIELD && Math.cos(angle(e, p) - e.guard) > 0.3) n *= 0.38;
       if (e.b) breakPart(e, n);
       sortie.damage = Math.max(sortie.damage, Math.ceil(n));
       if (gifts.has(GIFT.EXECUTIONER) && !e.b && !e.elite && e.hp - n <= 0.15 * e.max)
@@ -7872,7 +7896,7 @@ function trophyPage(origin = "title") {
           x + dir * (lunge * 10 - recoil * 6),
           y + beat * (k === 1 ? 5 : 2),
         );
-        if (e.role === 4 && e.spell - t < 1.3 && e.spell > t)
+        if (e.role === ROLE.ASSASSIN && e.spell - t < 1.3 && e.spell > t)
           g.globalAlpha = 0.2;
         g.rotate(0.09 * beat + dir * 0.27 * lunge);
         g.translate(-x, -y);

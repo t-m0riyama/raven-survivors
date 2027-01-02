@@ -41,7 +41,7 @@ function bossCast(e) {
     const count = e.broken ? 1 : e.rage ? 5 : 3;
     for (let j = 0; runKind !== RUN.BOSS_RUSH && j < count && foes.length < (war?120:165); j++) {
       const q = point(e, 46, (j * 6.28) / count);
-      recruit(4, q.x, q.y);
+      recruit(ROLE.ASSASSIN, q.x, q.y);
     }
   }
 }

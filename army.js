@@ -122,9 +122,9 @@ function warKill(e) {
   if (e.armyKill) war.kills++;
   war.stock = Math.min(
     120,
-    war.stock + (e.b ? 50 : e.elite ? 10 : e.role === 5 ? 20 : e.role ? 3 : 1),
+    war.stock + (e.b ? 50 : e.elite ? 10 : e.role === ROLE.COMMANDER ? 20 : e.role ? 3 : 1),
   );
-  war.morale += 0.5 + (e.role === 5 ? 15 : 0);
+  war.morale += 0.5 + (e.role === ROLE.COMMANDER ? 15 : 0);
   if (id === HERO.MORGLAN && kills % 10 === 0) {
     if (troopCount() < war.units.length * 6) reviveTroops(1);
     else war.stock = Math.min(120, war.stock + 1);
@@ -197,7 +197,7 @@ function planSquads() {
             : 45
           : e.b
             ? 80
-            : e.role === 5
+            : e.role === ROLE.COMMANDER
               ? 40
               : 0);
       if (score < best) {
@@ -263,7 +263,7 @@ function troopHit(e, n) {
     return;
   }
   if (
-    e.role === 3 &&
+    e.role === ROLE.SHIELD &&
     Math.cos(angle(e, p) - e.guard) > 0.3 &&
     war.formation !== 2
   )

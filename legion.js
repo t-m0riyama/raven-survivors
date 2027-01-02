@@ -1,3 +1,11 @@
+// Numbers of kinds, the special enemies; undefined is an ordinary MOB.
+const ROLE = {
+  NECROMANCER: 1,
+  BOMBER: 2,
+  SHIELD: 3,
+  ASSASSIN: 4,
+  COMMANDER: 5,
+};
 const kinds = ["", "死霊術師", "火薬鬼", "盾兵", "暗殺者", "司令官"];
 let nextWave, corpses, leaders;
 function resetWave() {
@@ -5,26 +13,26 @@ function resetWave() {
   corpses = [];
   leaders = [];
 }
-function recruit(k, x, y) {
+function recruit(role, x, y) {
   enemy();
   const e = foes.at(-1);
   Object.assign(e, {
-    role: k,
+    role,
     x,
     y,
-    k: [0, 3, 0, 2, 1, 2][k],
-    s: [0, 52, 85, 41, 94, 45][k],
+    k: [0, 3, 0, 2, 1, 2][role],
+    s: [0, 52, 85, 41, 94, 45][role],
     spell: t + 2,
   });
   e.hp = e.max =
-    (k === 5 ? 180 : k === 1 ? 95 : 52) *
+    (role === ROLE.COMMANDER ? 180 : role === ROLE.NECROMANCER ? 95 : 52) *
     growth(difficulty()) *
     moons[moon].hp *
     scaling();
   return e;
 }
 function waveTick() {
-  leaders = foes.filter((e) => e.role === 5 && e.hp > 0);
+  leaders = foes.filter((e) => e.role === ROLE.COMMANDER && e.hp > 0);
   if (t < nextWave || !spawning()) return;
   const wave = Math.floor(t / 24);
   nextWave = (wave + 1) * 24;
@@ -36,11 +44,11 @@ function waveTick() {
   announce(wave % 2 ? "包囲陣　司令官を討て" : "突撃陣　死霊術師を狙え");
 }
 function tactics(e, d) {
-  if (e.role === 3 && (!e.turn || e.turn < t)) {
+  if (e.role === ROLE.SHIELD && (!e.turn || e.turn < t)) {
     e.guard = angle(e, p);
     e.turn = t + 1.5;
   }
-  if (e.role === 1 && e.spell < t && corpses.length && foes.length < (war?119:165)) {
+  if (e.role === ROLE.NECROMANCER && e.spell < t && corpses.length && foes.length < (war?119:165)) {
     const body = corpses.pop();
     e.spell = t + 4;
     enemy();
@@ -48,7 +56,7 @@ function tactics(e, d) {
     effect(e, "#bd78ff", 0, body);
   }
   if (e.master && e.master.hp <= 0) e.hp = 0;
-  if (e.role === 2 && d < 75 && !e.fuse) {
+  if (e.role === ROLE.BOMBER && d < 75 && !e.fuse) {
     e.fuse = t + 0.88;
     e.warn = 0;
   }
@@ -59,7 +67,7 @@ function tactics(e, d) {
     if (d < 96) hurt(mobDamage(14), e);
     for (const q of foes) if (q !== e && dist(q, e) < 96) hit(q, 80);
   }
-  if (e.role === 4 && e.spell < t && d < 240 && !e.warn) {
+  if (e.role === ROLE.ASSASSIN && e.spell < t && d < 240 && !e.warn) {
     e.spell = t + 6;
     Object.assign(e, point(p, 95, Math.atan2(p.vy, p.vx) + Math.PI));
     e.warn = 0.8;
@@ -70,9 +78,9 @@ function tactics(e, d) {
 }
 function drawRole(e) {
   const { x, y, role } = e;
-  if (role === 5) ring(x, y, 135, "#ffb84658", false);
+  if (role === ROLE.COMMANDER) ring(x, y, 135, "#ffb84658", false);
   if (e.fuse) ring(x, y, 96, "#ff531457");
-  if (role === 3) {
+  if (role === ROLE.SHIELD) {
     const q = point(e, 19, e.guard);
     text("⬟", q.x, q.y + 5, 19, "#d5dfef");
   }

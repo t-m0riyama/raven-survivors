@@ -21,6 +21,18 @@ const floorNames = [
   "終末の戦場",
   "冥王の玉座",
 ];
+const floorRoles = [
+  ROLE.SHIELD,
+  ROLE.ASSASSIN,
+  ROLE.BOMBER,
+  ROLE.NECROMANCER,
+  ROLE.COMMANDER,
+  ROLE.ASSASSIN,
+  ROLE.NECROMANCER,
+  ROLE.BOMBER,
+  ROLE.COMMANDER,
+  ROLE.SHIELD,
+];
 // Numbers of blessings. MIGHT and later can be taken again and fill up a short offer.
 const GIFT = {
   BERSERKER: 0,
@@ -264,7 +276,7 @@ function corridor() {
   for (let j = 0; j < count && foes.length < 160; j++) {
     const q = point(p, 245, (j * 2 * Math.PI) / count);
     if ((step >= 2 || floorIndex > 0) && j % 3 === 0)
-      recruit([3, 4, 2, 1, 5, 4, 1, 2, 5, 3][k], q.x, q.y);
+      recruit(floorRoles[k], q.x, q.y);
     else {
       enemy();
       Object.assign(foes.at(-1), q);

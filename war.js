@@ -114,7 +114,11 @@ function warSpawn() {
   war.wave = t + 14;
   war.raid++;
   for (let j = 0; j < 8 + lane * 2 && foes.length < 119; j++) {
-    const role = j === 0 ? 5 : lane === 0 ? 3 : [1, 4, 3, 2][j % 4];
+    const role = j === 0
+        ? ROLE.COMMANDER
+        : lane === 0
+          ? ROLE.SHIELD
+          : [ROLE.NECROMANCER, ROLE.ASSASSIN, ROLE.SHIELD, ROLE.BOMBER][j % 4];
     const e = recruit(
       role,
       p.x + ((j % 7) - 3) * 40,
