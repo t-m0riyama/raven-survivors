@@ -30,17 +30,21 @@ start = page.index("<script>") + len("<script>")
 script = page[start : page.index("</script>", start)]
 script = re.sub(r"data:\w+/\w+;base64,[\w+/=]+", "data:", script)
 
-# Point at the source file: modules are pasted in whole, so their lines are unique enough.
-sources = [p for p in (root / "game.html", *sorted(root.glob("*.js"))) if p.name != "index.html"]
-
-
-def origin(number):
-    line = script.splitlines()[number - 1]
-    for path in sources:
-        lines = path.read_text(encoding="utf-8").splitlines()
-        if line in lines:
-            return f"{path.name}:{lines.index(line) + 1}"
-    return f"script:{number}"
+# Where each line of the script came from, in the order build.py pasted the files.
+origins = []
+source = (root / "game.html").read_text(encoding="utf-8").split("\n")
+first = next(i for i, line in enumerate(source) if "<script>" in line)
+last = next(i for i, line in enumerate(source) if "</script>" in line)
+for number, line in enumerate(source[first : last + 1], first + 1):
+    module = re.fullmatch(r"\s*/\*([A-Z]+)\*/", line)
+    if module:
+        name = module[1].lower() + ".js"
+        count = len((root / name).read_text(encoding="utf-8").split("\n"))
+        origins += [f"{name}:{n + 1}" for n in range(count)]
+    else:
+        origins.append(f"game.html:{number}")
+if len(origins) != len(script.split("\n")):
+    sys.exit("index.html does not match its sources. Did you run build.py?")
 
 
 with tempfile.TemporaryDirectory() as folder:
@@ -56,7 +60,7 @@ if run.returncode not in (0, 1):
     sys.exit(run.stderr or run.stdout)
 messages = json.loads(run.stdout)[0]["messages"]
 for m in messages:
-    print(f"{origin(m['line'])}: {m['message']} ({m['ruleId']})")
+    print(f"{origins[m['line'] - 1]}: {m['message']} ({m['ruleId']})")
 if messages:
     sys.exit(1)
 print("lint ok")
