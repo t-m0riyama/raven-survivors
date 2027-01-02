@@ -74,12 +74,9 @@ function bar(x, y, w, h, q, col) {
   box(x, y, w, h, "#09131b");
   box(x, y, w * Math.min(1, Math.max(0, q)), h, col);
 }
-// Also shrinks the trailing bar a little: call it once per enemy and frame.
 function enemyBar(e, x, y, w, h, color) {
-  const q = e.hp / e.max;
-  e.shadowHP = Math.max(q, (e.shadowHP ?? 1) - 0.012);
-  bar(x, y, w, h, e.shadowHP, "#e4b36e");
-  box(x, y, w * Math.max(0, q), h, color);
+  bar(x, y, w, h, e.shadowHP ?? 1, "#e4b36e");
+  box(x, y, w * Math.max(0, e.hp / e.max), h, color);
 }
 function glow(x, y, r, color) {
   const grad = g.createRadialGradient(x, y, 0, x, y, r);

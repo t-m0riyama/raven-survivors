@@ -391,6 +391,7 @@ function update(dt) {
   moveFeathers(dt, closest);
   tickZones(dt);
   if (resolveDeaths(dt)) return;
+  trailHealth(dt);
   collectDrops(dt);
   fx = fx.filter((a) => (a.life -= dt) > 0).slice(-180);
   const chest = chests.findIndex((a) => dist(a) < 47);
@@ -820,6 +821,11 @@ function rewardBoss(e) {
     return true;
   }
   return false;
+}
+// The pale bar behind a health bar, which catches up after a blow.
+function trailHealth(dt) {
+  for (const e of foes)
+    if (e.b || e.elite) e.shadowHP = Math.max(e.hp / e.max, (e.shadowHP ?? 1) - dt * 0.72);
 }
 function collectDrops(dt) {
   for (let a of drops) {

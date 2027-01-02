@@ -842,6 +842,24 @@ with sync_playwright() as pw:
             }''',[victim,first])
             expected={"boss":[2,1,2,False,"absorb"],"minion":[2,0,2,False,"run"],"undying":[1,0,1,True,"run"]}[victim]
             assert result==expected,(victim,first,result)
+    # The trailing health bar follows battle time, not the number of frames drawn.
+    trails=page.evaluate('''()=>{
+      const plain=bar
+      const trail=(draws)=>{
+        save.sound=false;id=0;moon=0;runKind=0;start();foes=[];enemy(BOSS.WOLF);elite(ELITE.UNDYING)
+        inv=99;spawn=nextElite=nextWave=1e9;cd.fill(99)
+        for(const e of foes)Object.assign(e,{x:p.x+150,y:p.y,hp:e.max*.1,timer:9,rage:true,finalPhase:true})
+        let widths
+        bar=(x,y,w,h,q,color)=>{if(color==="#e4b36e")widths.push(q);plain(x,y,w,h,q,color)}
+        const paint=()=>{for(let i=0;i<draws;i++){widths=[];draw()}return widths}
+        paint();for(let i=0;i<30;i++){update(1/60);paint()}
+        const moving=paint();pauseGame();for(let i=0;i<30;i++)paint()
+        return [moving,paint()]
+      }
+      try{return [trail(1),trail(5)]}finally{bar=plain}
+    }''')
+    assert trails[0]==trails[1] and trails[0][0]==trails[0][1],trails
+    assert len(trails[0][0])==2 and all(abs(q-.64)<.001 for q in trails[0][0]),trails
     page.evaluate("save.sound=true;persist();title()")
     sound=page.locator("#sound")
     assert sound.inner_text()=="音ON" and sound.get_attribute("aria-pressed")=="true"

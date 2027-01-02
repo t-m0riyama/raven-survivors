@@ -6532,6 +6532,7 @@ function update(dt) {
   moveFeathers(dt, closest);
   tickZones(dt);
   if (resolveDeaths(dt)) return;
+  trailHealth(dt);
   collectDrops(dt);
   fx = fx.filter((a) => (a.life -= dt) > 0).slice(-180);
   const chest = chests.findIndex((a) => dist(a) < 47);
@@ -6962,6 +6963,11 @@ function rewardBoss(e) {
   }
   return false;
 }
+// The pale bar behind a health bar, which catches up after a blow.
+function trailHealth(dt) {
+  for (const e of foes)
+    if (e.b || e.elite) e.shadowHP = Math.max(e.hp / e.max, (e.shadowHP ?? 1) - dt * 0.72);
+}
 function collectDrops(dt) {
   for (let a of drops) {
     let d = dist(a);
@@ -7127,12 +7133,9 @@ function bar(x, y, w, h, q, col) {
   box(x, y, w, h, "#09131b");
   box(x, y, w * Math.min(1, Math.max(0, q)), h, col);
 }
-// Also shrinks the trailing bar a little: call it once per enemy and frame.
 function enemyBar(e, x, y, w, h, color) {
-  const q = e.hp / e.max;
-  e.shadowHP = Math.max(q, (e.shadowHP ?? 1) - 0.012);
-  bar(x, y, w, h, e.shadowHP, "#e4b36e");
-  box(x, y, w * Math.max(0, q), h, color);
+  bar(x, y, w, h, e.shadowHP ?? 1, "#e4b36e");
+  box(x, y, w * Math.max(0, e.hp / e.max), h, color);
 }
 function glow(x, y, r, color) {
   const grad = g.createRadialGradient(x, y, 0, x, y, r);
