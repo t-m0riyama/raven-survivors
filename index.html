@@ -1919,7 +1919,7 @@ function recruit(role, x, y) {
     role,
     x,
     y,
-    k: [0, 3, 0, 2, 1, 2][role],
+    k: [0, MOB.MAGE, MOB.SKELETON, MOB.ARMORED, MOB.BAT, MOB.ARMORED][role],
     s: [0, 52, 85, 41, 94, 45][role],
     spell: t + 2,
   });
@@ -2909,7 +2909,7 @@ function warSpawn() {
     if (lane && j % 4 === 1) {
       e.rider = true;
       e.s = 122;
-      e.k = 1;
+      e.k = MOB.BAT;
     }
     warLimit(e);
   }
@@ -6166,7 +6166,7 @@ function trophyPage(origin = "title") {
       e.max *= type === ELITE.OVERLORD ? 12 : 6;
       e.hp = e.max;
       if (type === ELITE.OVERLORD) {
-        e.k = 2;
+        e.k = MOB.ARMORED;
         e.s = 35;
       }
       if (type === ELITE.GOLDEN_WING) e.s = 109;
@@ -6207,6 +6207,14 @@ function trophyPage(origin = "title") {
     let bolts = [];
     const difficulty = () => war ? warDifficulty() : Math.min(1, t / 300);
     const mobDamage = (n) => Math.round(n * (1 + difficulty()));
+    // Numbers of moves: how an enemy looks and attacks (k). Every boss has the last one.
+    const MOB = {
+      SKELETON: 0,
+      BAT: 1,
+      ARMORED: 2,
+      MAGE: 3,
+      BOSS: 4,
+    };
     const moves = [
       { range: 65, wind: 0.46, delay: 1.65 },
       { range: 165, wind: 0.56, delay: 3.4 },
@@ -6216,13 +6224,13 @@ function trophyPage(origin = "title") {
     function mobAttack(e, d, a) {
       const power = difficulty();
       e.strike = t;
-      if (e.k === 0) {
+      if (e.k === MOB.SKELETON) {
         effect(e, "#ff8760", 68, point(e, 68, e.dir), "", 1.12);
         if (d < 68 && Math.cos(a - e.dir) > Math.cos(1.12))
           hurt(mobDamage(9), e);
-      } else if (e.k === 1) {
+      } else if (e.k === MOB.BAT) {
         e.dash = 0.42;
-      } else if (e.k === 2) {
+      } else if (e.k === MOB.ARMORED) {
         effect(e, "#ff9c39", 104);
         burst(e, "#ffae51", 16);
         friendly(e, 104);
@@ -6247,7 +6255,7 @@ function trophyPage(origin = "title") {
     }
     function enemy(b = 0) {
       let k = b
-          ? 4
+          ? MOB.BOSS
           : Math.floor(
               Math.random() * (war ? Math.min(4,2+war.taken) : t > 210 ? 4 : t > 90 ? 3 : t > 45 ? 2 : 1),
             ),
@@ -6312,7 +6320,7 @@ function trophyPage(origin = "title") {
       totalDamage += Math.min(e.hp, n);
       e.hp -= n;
       e.flash = t + 0.14;
-      cue(e.k === 2 ? "kick" : "punch", 0.17, 1.15, 0.034, "hit", 0.14);
+      cue(e.k === MOB.ARMORED ? "kick" : "punch", 0.17, 1.15, 0.034, "hit", 0.14);
       if (!visible(e.x, e.y, 50)) return;
       if (e.lastHit === t) {
         e.damageText.txt += Math.ceil(n);
@@ -6649,7 +6657,7 @@ function trophyPage(origin = "title") {
           e.warn = moves[e.k].wind;
           e.dir = a;
           e.target = { x: p.x, y: p.y };
-          e.volley = e.k === 3 && !e.volley;
+          e.volley = e.k === MOB.MAGE && !e.volley;
           e.timer =
             moves[e.k].delay *
             (1 - Math.min(0.35, 0.26 * difficulty() + 0.015 * floorIndex));
@@ -6664,7 +6672,7 @@ function trophyPage(origin = "title") {
           e.dir = a;
           e.target = { ...p };
           e.timer = e.finalPhase ? 1 : rage ? 1.3 : 2.3;
-        } else if (d > (e.k === 3 ? 133 : 12))
+        } else if (d > (e.k === MOB.MAGE ? 133 : 12))
           Object.assign(
             e,
             point(
@@ -7152,17 +7160,17 @@ function trophyPage(origin = "title") {
       g.lineWidth = 1.5;
       g.strokeStyle = "#ffb497";
       g.fillStyle = "#ff372f4a";
-      if (e.k === 0) {
+      if (e.k === MOB.SKELETON) {
         g.beginPath();
         g.moveTo(0, 0);
         g.arc(0, 0, 68, -1.12, 1.12);
         g.closePath();
         g.fill();
         g.stroke();
-      } else if (e.k === 1) {
+      } else if (e.k === MOB.BAT) {
         box(0, -16, 195, 32, "#fe263c42");
         box(0, -1, 195 * pct, 2, "#ff915a");
-      } else if (e.k === 2) {
+      } else if (e.k === MOB.ARMORED) {
         ring(0, 0, 104, "#ff502232");
         ring(0, 0, 104, "#ffa068", false);
         ring(0, 0, 104 * pct, "#ffdeb5", false);
@@ -7885,7 +7893,7 @@ function trophyPage(origin = "title") {
         if (!visible(x, y, b ? 88 : 34)) continue;
         if (e.role) drawRole(e);
         if(e.rider)g.drawImage(troopTile(4,2),x-22,y-24,44,54);
-        const beat = Math.sin(t * (k === 1 ? 19 : 9) + e.max);
+        const beat = Math.sin(t * (k === MOB.BAT ? 19 : 9) + e.max);
         const recoil = Math.max(0, ((e.flash || 0) - t) / 0.14);
         const lunge = Math.sin(
           Math.PI * Math.min(1, (t - (e.strike ?? -1)) / 0.25),
@@ -7894,7 +7902,7 @@ function trophyPage(origin = "title") {
         g.save();
         g.translate(
           x + dir * (lunge * 10 - recoil * 6),
-          y + beat * (k === 1 ? 5 : 2),
+          y + beat * (k === MOB.BAT ? 5 : 2),
         );
         if (e.role === ROLE.ASSASSIN && e.spell - t < 1.3 && e.spell > t)
           g.globalAlpha = 0.2;

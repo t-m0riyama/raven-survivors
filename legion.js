@@ -20,7 +20,7 @@ function recruit(role, x, y) {
     role,
     x,
     y,
-    k: [0, 3, 0, 2, 1, 2][role],
+    k: [0, MOB.MAGE, MOB.SKELETON, MOB.ARMORED, MOB.BAT, MOB.ARMORED][role],
     s: [0, 52, 85, 41, 94, 45][role],
     spell: t + 2,
   });

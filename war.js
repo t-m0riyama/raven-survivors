@@ -127,7 +127,7 @@ function warSpawn() {
     if (lane && j % 4 === 1) {
       e.rider = true;
       e.s = 122;
-      e.k = 1;
+      e.k = MOB.BAT;
     }
     warLimit(e);
   }
