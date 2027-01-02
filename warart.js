@@ -27,7 +27,7 @@ function warBrief() {
   ];
   const roster = divisions.map((unit, k) => {
     const n = war.units.reduce((s, q) => s + (q.k === k ? q.count : 0), 0);
-    return (id === 2 ? unit.undead : unit.name) + " " + n;
+    return (id === HERO.MORGLAN ? unit.undead : unit.name) + " " + n;
   });
   return `<small>⚑ ${banners[id]}　${formations[war.formation]}<br>${roster.join(" ・ ")}<br>魂の加護　${effects[soul.form]}<br>円陣で守備、鋒矢で攻城、鶴翼で側面展開<br>士気100で「${orders[id]}」発動</small>${warReport()}`;
 }
@@ -168,7 +168,7 @@ function troopTile(k, leader) {
     ctx.translate(16, 25);
     const gold = standardColors[leader],
       cloth = ["#222334", "#145590", "#552478"][leader],
-      steel = leader === 2 ? "#d9c8bb" : "#bddfea";
+      steel = leader === HERO.MORGLAN ? "#d9c8bb" : "#bddfea";
     function path(color, ...points) {
       ctx.beginPath();
       for (const [x, y] of points) ctx.lineTo(x, y);
@@ -182,7 +182,7 @@ function troopTile(k, leader) {
       ctx.fillStyle = col;
       ctx.fillRect(x, y, w, h);
     };
-    if (k === 4) {
+    if (k === TROOP.CAVALRY) {
       path(
         cloth,
         [-14, 1],
@@ -204,13 +204,13 @@ function troopTile(k, leader) {
     rect(-4, -11, 8, 3, "#0b1021");
     rect(-2, -10, 1, 1, gold);
     rect(2, -10, 1, 1, gold);
-    if (k === 3) path(cloth, [-7, -11], [0, -23], [6, -11]);
+    if (k === TROOP.MAGE) path(cloth, [-7, -11], [0, -23], [6, -11]);
     else rect(-1, -19, 2, 6, gold);
-    if (k === 0) {
+    if (k === TROOP.SHIELD) {
       path(gold, [-10, -5], [0, -7], [2, 2], [-4, 8], [-10, 3]);
       rect(-7, -3, 5, 6, cloth);
     }
-    if (k === 2) {
+    if (k === TROOP.BOW) {
       ctx.strokeStyle = gold;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -218,7 +218,7 @@ function troopTile(k, leader) {
       ctx.stroke();
     } else {
       rect(8, -16, 2, 17, gold);
-      if (k === 3) path("#ba86ff", [5, -17], [9, -23], [13, -17], [9, -13]);
+      if (k === TROOP.MAGE) path("#ba86ff", [5, -17], [9, -23], [13, -17], [9, -13]);
       else path(steel, [7, -6], [8, -19], [10, -23], [11, -6]);
     }
   });

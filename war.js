@@ -4,6 +4,12 @@ const fortDistance = 10600;
 const fortNames = ["鉄壁城", "黒翼城", "冥王城"];
 const banners = ["黒羽騎士団", "蒼雷騎兵団", "不死の冥王軍"];
 const orders = ["黒羽総攻撃", "雷神突撃", "死者の行進"];
+// Numbers of formations and of the data-formation buttons.
+const FORMATION = {
+  CIRCLE: 0,
+  ARROW: 1,
+  CRANE: 2,
+};
 const formations = ["円陣", "鋒矢", "鶴翼"];
 const reinforcements = [
   [
@@ -19,7 +25,7 @@ const reinforcements = [
 ];
 let war = null;
 function warBossName(b) {
-  return war && id === 2 && b === 2 ? "月蝕の影・モルグラン" : bosses[b];
+  return war && id === HERO.MORGLAN && b === BOSS.MORGLAN ? "月蝕の影・モルグラン" : bosses[b];
 }
 function makeFort(i) {
   const y = -fortDistance * (i + 1);
@@ -47,7 +53,7 @@ function resetWar() {
     stock: 0,
     reserve: 0,
     cycle: 0,
-    formation: 0,
+    formation: FORMATION.CIRCLE,
     ready: 0,
     morale: 0,
     orders: 0,
@@ -67,8 +73,8 @@ function resetWar() {
     charge: false,
     glory: 0,
   };
-  addTroops(0, 6);
-  addTroops(1, 6);
+  addTroops(TROOP.SHIELD, 6);
+  addTroops(TROOP.SWORD, 6);
   announce(banners[id] + "　北へ進軍");
 }
 function warGoal() {
@@ -114,7 +120,11 @@ function warSpawn() {
   war.wave = t + 14;
   war.raid++;
   for (let j = 0; j < 8 + lane * 2 && foes.length < 119; j++) {
-    const role = j === 0 ? 5 : lane === 0 ? 3 : [1, 4, 3, 2][j % 4];
+    const role = j === 0
+        ? ROLE.COMMANDER
+        : lane === 0
+          ? ROLE.SHIELD
+          : [ROLE.NECROMANCER, ROLE.ASSASSIN, ROLE.SHIELD, ROLE.BOMBER][j % 4];
     const e = recruit(
       role,
       p.x + ((j % 7) - 3) * 40,
@@ -123,7 +133,7 @@ function warSpawn() {
     if (lane && j % 4 === 1) {
       e.rider = true;
       e.s = 122;
-      e.k = 1;
+      e.k = MOB.BAT;
     }
     warLimit(e);
   }
@@ -207,7 +217,7 @@ function releaseGuard() {
   f.guard = true;
   // Reserve a place for the guard even if a splitting elite filled the last slot.
   if (foes.length >= 120) foes.pop();
-  enemy([3, 4, 2][f.i]);
+  enemy([BOSS.GALD, BOSS.VESPER, BOSS.MORGLAN][f.i]);
   const e = foes.at(-1);
   Object.assign(e, { x: 0, y: f.y - 65 });
   e.hp = e.max = Math.round([14500, 31000, 73000][f.i] * moons[moon].hp);
@@ -226,7 +236,7 @@ function captureFort() {
   corpses = [];
   war.shots = [];
   for (const q of war.units) q.target = null;
-  if (id === 2) judgment.flames = [];
+  if (id === HERO.MORGLAN) judgment.flames = [];
   for (const d of drops) d.pull = true;
   for (const c of chests) Object.assign(c, { x: p.x, y: p.y });
   mapAt = -1;
@@ -259,8 +269,8 @@ menu.addEventListener("click", (ev) => {
   } else
     addTroops(
       [
-        [0, 2, 4],
-        [1, 3],
+        [TROOP.SHIELD, TROOP.BOW, TROOP.CAVALRY],
+        [TROOP.SWORD, TROOP.MAGE],
       ][i][n],
       12,
     );

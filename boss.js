@@ -1,9 +1,17 @@
+// Numbers of bosses, kept in saves and shared with the basic forms (FORM). The first two
+// become playable and have the same number as a HERO.
+const BOSS = {
+  WOLF: 1,
+  MORGLAN: 2,
+  GALD: 3,
+  VESPER: 4,
+};
 const bosses = ["", "アイン・ウォルフ", "モルグラン", "ガルド", "ヴェスパー"];
 const bossArt = ["", "a", "m", "golem", "vampire"];
 const phases = ["", "魔角覚醒", "王冠崩壊", "溶岩化", "吸血女王"];
 const parts = ["", "魔角", "王冠", "岩の拳", "翼"];
 function middleBoss() {
-  return !save.open[1] ? 1 : [1, 3, 4][Math.floor(Math.random() * 3)];
+  return !save.open[HERO.WOLF] ? BOSS.WOLF : [BOSS.WOLF, BOSS.GALD, BOSS.VESPER][Math.floor(Math.random() * 3)];
 }
 function breakPart(e, n) {
   if (e.broken) return;
@@ -17,7 +25,7 @@ function breakPart(e, n) {
   }
 }
 function bossCast(e) {
-  if (e.b === 3) {
+  if (e.b === BOSS.GALD) {
     const r = e.broken ? 70 : 105;
     if (dist(e.target) < r) hurt(23, e);
     effect(e.target, "#ff9b5c", r);
@@ -33,7 +41,7 @@ function bossCast(e) {
     const count = e.broken ? 1 : e.rage ? 5 : 3;
     for (let j = 0; runKind !== RUN.BOSS_RUSH && j < count && foes.length < (war?120:165); j++) {
       const q = point(e, 46, (j * 6.28) / count);
-      recruit(4, q.x, q.y);
+      recruit(ROLE.ASSASSIN, q.x, q.y);
     }
   }
 }

@@ -21,6 +21,18 @@ const floorNames = [
   "終末の戦場",
   "冥王の玉座",
 ];
+const floorRoles = [
+  ROLE.SHIELD,
+  ROLE.ASSASSIN,
+  ROLE.BOMBER,
+  ROLE.NECROMANCER,
+  ROLE.COMMANDER,
+  ROLE.ASSASSIN,
+  ROLE.NECROMANCER,
+  ROLE.BOMBER,
+  ROLE.COMMANDER,
+  ROLE.SHIELD,
+];
 // Numbers of blessings. MIGHT and later can be taken again and fill up a short offer.
 const GIFT = {
   BERSERKER: 0,
@@ -211,11 +223,23 @@ function corridor() {
   const step = roundStep++;
   if (step === 5) {
     stage = 1;
-    for (const b of [[1], [4], [3], [2], [1], [3], [4], [2], [3, 1], [2]][k]) {
+    const guards = [
+      [BOSS.WOLF],
+      [BOSS.VESPER],
+      [BOSS.GALD],
+      [BOSS.MORGLAN],
+      [BOSS.WOLF],
+      [BOSS.GALD],
+      [BOSS.VESPER],
+      [BOSS.MORGLAN],
+      [BOSS.GALD, BOSS.WOLF],
+      [BOSS.MORGLAN],
+    ];
+    for (const b of guards[k]) {
       enemy(b);
       const e = foes.at(-1);
       if (k >= 4) e.champion = true;
-      if (k === 8 && b === 1)
+      if (k === 8 && b === BOSS.WOLF)
         Object.assign(e, point(p, 180, angle(p, foes.at(-2)) + Math.PI));
     }
     return;
@@ -241,7 +265,7 @@ function corridor() {
     );
     if (theme === 6)
       for (let j = 0; j < 4; j++) corpses.push(point(p, 135, j * 1.57));
-    if ([1, 4, 8].includes(theme)) elite(theme === 8 ? 5 : 1);
+    if ([1, 4, 8].includes(theme)) elite(theme === 8 ? ELITE.OVERLORD : ELITE.BLOOD_MOON);
     if ([3, 7].includes(theme))
       for (let i = 0; i < 6; i++)
         zone(point(p, 145, (i * Math.PI) / 3), 55, true, theme === 3);
@@ -252,7 +276,7 @@ function corridor() {
   for (let j = 0; j < count && foes.length < 160; j++) {
     const q = point(p, 245, (j * 2 * Math.PI) / count);
     if ((step >= 2 || floorIndex > 0) && j % 3 === 0)
-      recruit([3, 4, 2, 1, 5, 4, 1, 2, 5, 3][k], q.x, q.y);
+      recruit(floorRoles[k], q.x, q.y);
     else {
       enemy();
       Object.assign(foes.at(-1), q);
@@ -321,7 +345,7 @@ function nextFloor() {
   zones = [];
   omens = [];
   soul.bats = [];
-  if (id === 2) judgment.flames = [];
+  if (id === HERO.MORGLAN) judgment.flames = [];
   feathers = [];
   graceUntil = t + 1.5;
   for (const d of drops) d.pull = true;

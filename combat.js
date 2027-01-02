@@ -11,7 +11,7 @@ function resetCombat() {
 function dash(x, y) {
   if (mode !== "run" || t < dashReady) return;
   dashAngle = x || y ? Math.atan2(y, x) : face > 0 ? 0 : Math.PI;
-  if(war && id===1)war.charge=true;
+  if(war && id===HERO.WOLF)war.charge=true;
   dashUntil = t + 0.18;
   dashReady = t + soulDashTime(gifts.has(GIFT.SWIFT_SHADOW) ? 1.44 : 2.4);
   soul.lastDash = dashUntil;
@@ -22,7 +22,7 @@ function dodge() {
   if (t >= dashUntil) return false;
   if (!perfect) {
     perfect = true;
-    if(war){war.morale+=5;if(id===0)war.counter=true}
+    if(war){war.morale+=5;if(id===HERO.RAVEN)war.counter=true}
     sortie.evade++;
     if (gifts.has(GIFT.TIME_CONTROL))
       for (const e of foes) if (!e.b && !e.elite) e.stun = t + 2;

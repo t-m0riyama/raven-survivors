@@ -657,6 +657,12 @@
       HEAT: 13,
       AWAKENING: 14,
     };
+    // Numbers of names, art and colors (id holds one), kept in saves. Bosses have their own: BOSS.
+    const HERO = {
+      RAVEN: 0,
+      WOLF: 1,
+      MORGLAN: 2,
+    };
     const names = ["レイブン", "アイン・ウォルフ", "モルグラン"],
       art = ["h", "a", "m"],
       wake = ["黒翼覚醒", "魔角覚醒", "王冠崩壊"],
@@ -800,10 +806,10 @@
       recent.clear();
     }
     function weaponSound() {
-      if (id === 0) {
+      if (id === HERO.RAVEN) {
         cue("tide", 0.34, awake ? 1.02 : 1.65);
         cue("steel", 0.115, 1.14, 0.055);
-      } else if (id === 1) {
+      } else if (id === HERO.WOLF) {
         cue("steel", 0.16, 1.54);
         cue("tide", 0.15, 2.15);
         if (awake) cue("thunder", 0.23, 1.36, 0.035, "bolt", 0.65);
@@ -816,7 +822,7 @@
       H,
       S,
       mode,
-      id = 0,
+      id = HERO.RAVEN,
       p,
       t,
       foes,
@@ -976,6 +982,14 @@
     const tiers = ["銅", "銀", "金", "伝説"],
       hues = ["#ed995f", "#cfe5ff", "#ffcf49", "#ed95ff"];
     const ranks = ["", "GOOD", "GREAT", "EXCELLENT", "RAMPAGE", "LEGENDARY"];
+    // Numbers of eliteNames; 0 or undefined is an ordinary enemy.
+    const ELITE = {
+      BLOOD_MOON: 1,
+      SPLITTER: 2,
+      UNDYING: 3,
+      GOLDEN_WING: 4,
+      OVERLORD: 5,
+    };
     const eliteNames = [
       "",
       "血月種",
@@ -1123,7 +1137,7 @@
     applyVolume();
     // Where "back" on the hero screen leads, and who is shown there first.
     let origin = "title";
-    const lastHero = () => (save.open[save.hero] ? save.hero : 0);
+    const lastHero = () => (save.open[save.hero] ? save.hero : HERO.RAVEN);
     function prepare(kind, from) {
       runKind = kind;
       origin = from;
@@ -1133,7 +1147,7 @@
       origin = "title";
       war = null;
       persist();
-      id = 0;
+      id = HERO.RAVEN;
       screen(
         "title",
         `<nav class="topnav" aria-label="メニュー">
@@ -1228,7 +1242,7 @@
         cut =
         notice =
           0;
-      if (id === 2) resetJudgment();
+      if (id === HERO.MORGLAN) resetJudgment();
       resetSouls();
       summon();
       resetWar();
@@ -1348,7 +1362,7 @@
       persist();
       screen(
         "end",
-        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${war?warReport():""}${soulSummary()}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${id === 2 ? "<br>冥王の裁き　" + judgment.casts + "回" : partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">同じ戦場に再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ戻る</button>`,
+        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${war?warReport():""}${soulSummary()}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${id === HERO.MORGLAN ? "<br>冥王の裁き　" + judgment.casts + "回" : partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">同じ戦場に再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ戻る</button>`,
       );
       if (menu.querySelector(".award")) {
         cue("tide", 0.55, 1.4, 0.3);
@@ -1531,13 +1545,13 @@
       enemy();
       const e = foes.at(-1);
       e.elite = type;
-      e.max *= type === 5 ? 12 : 6;
+      e.max *= type === ELITE.OVERLORD ? 12 : 6;
       e.hp = e.max;
-      if (type === 5) {
-        e.k = 2;
+      if (type === ELITE.OVERLORD) {
+        e.k = MOB.ARMORED;
         e.s = 35;
       }
-      if (type === 4) e.s = 109;
+      if (type === ELITE.GOLDEN_WING) e.s = 109;
       announce(eliteNames[type] + "　出現");
     }
     function tally(e) {
@@ -1551,7 +1565,7 @@
       }
       rank = next;
       if (!e.b && !e.elite && ++normalKills % 10 === 0) earn(1);
-      if (e.elite === 2)
+      if (e.elite === ELITE.SPLITTER)
         for (let j = 0; j < 3 && (!war || foes.length<120); j++) {
           enemy();
           Object.assign(foes.at(-1), point(e, 32, j * 2.094), {
@@ -1561,7 +1575,7 @@
             max: e.max / 18,
           });
         }
-      if (e.elite || (!war && runKind !== RUN.CORRIDOR && e.b && e.b !== 2))
+      if (e.elite || (!war && runKind !== RUN.CORRIDOR && e.b && e.b !== BOSS.MORGLAN))
         chests.push({
           x: e.x,
           y: e.y,
@@ -1575,6 +1589,14 @@
     let bolts = [];
     const difficulty = () => war ? warDifficulty() : Math.min(1, t / 300);
     const mobDamage = (n) => Math.round(n * (1 + difficulty()));
+    // How an enemy looks and attacks (k), in the order of moves. Bosses are BOSS here and have no entry there.
+    const MOB = {
+      SKELETON: 0,
+      BAT: 1,
+      ARMORED: 2,
+      MAGE: 3,
+      BOSS: 4,
+    };
     const moves = [
       { range: 65, wind: 0.46, delay: 1.65 },
       { range: 165, wind: 0.56, delay: 3.4 },
@@ -1584,13 +1606,13 @@
     function mobAttack(e, d, a) {
       const power = difficulty();
       e.strike = t;
-      if (e.k === 0) {
+      if (e.k === MOB.SKELETON) {
         effect(e, "#ff8760", 68, point(e, 68, e.dir), "", 1.12);
         if (d < 68 && Math.cos(a - e.dir) > Math.cos(1.12))
           hurt(mobDamage(9), e);
-      } else if (e.k === 1) {
+      } else if (e.k === MOB.BAT) {
         e.dash = 0.42;
-      } else if (e.k === 2) {
+      } else if (e.k === MOB.ARMORED) {
         effect(e, "#ff9c39", 104);
         burst(e, "#ffae51", 16);
         friendly(e, 104);
@@ -1615,7 +1637,7 @@
     }
     function enemy(b = 0) {
       let k = b
-          ? 4
+          ? MOB.BOSS
           : Math.floor(
               Math.random() * (war ? Math.min(4,2+war.taken) : t > 210 ? 4 : t > 90 ? 3 : t > 45 ? 2 : 1),
             ),
@@ -1672,7 +1694,7 @@
       if (gifts.has(GIFT.GIANT_SLAYER) && (e.b || e.elite)) n *= 1.4;
       if (e.exposed > t) n *= 1.5;
       if (unique.has(RELIC.SIEGE_RING) && (e.b || e.elite)) n *= 1.25;
-      if (e.role === 3 && Math.cos(angle(e, p) - e.guard) > 0.3) n *= 0.38;
+      if (e.role === ROLE.SHIELD && Math.cos(angle(e, p) - e.guard) > 0.3) n *= 0.38;
       if (e.b) breakPart(e, n);
       sortie.damage = Math.max(sortie.damage, Math.ceil(n));
       if (gifts.has(GIFT.EXECUTIONER) && !e.b && !e.elite && e.hp - n <= 0.15 * e.max)
@@ -1680,7 +1702,7 @@
       totalDamage += Math.min(e.hp, n);
       e.hp -= n;
       e.flash = t + 0.14;
-      cue(e.k === 2 ? "kick" : "punch", 0.17, 1.15, 0.034, "hit", 0.14);
+      cue(e.k === MOB.ARMORED ? "kick" : "punch", 0.17, 1.15, 0.034, "hit", 0.14);
       if (!visible(e.x, e.y, 50)) return;
       if (e.lastHit === t) {
         e.damageText.txt += Math.ceil(n);
@@ -1692,7 +1714,7 @@
       e.damageText = fx.at(-1);
     }
     function area(a, r, n, col, infect = false) {
-      if (soul.form === 2) r *= 1.15;
+      if (soul.form === FORM.FLAME_LORD) r *= 1.15;
       effect(a, col, r);
       for (let e of nearby(a, r)) {
         if (col === "#ff6824" || col === "#ff6f35") element(e, ELEMENT.FIRE);
@@ -1701,7 +1723,7 @@
       }
     }
     function zone(a, r, bad = false, green = false) {
-      if (!bad && soul.form === 2) r *= 1.15;
+      if (!bad && soul.form === FORM.FLAME_LORD) r *= 1.15;
       zones.push({ x: a.x, y: a.y, r, bad, green, time: bad ? 3 : 2, tick: 0 });
     }
     function chain(e, n, num, origin = p, applyElement = true) {
@@ -1727,7 +1749,7 @@
       n = Math.round(n * moons[moon].power * 1.1 ** floorIndex);
       if (source?.commanded) n *= 1.3;
       if (source?.elite) n = Math.round(n * 1.5);
-      if (source?.elite === 1) source.hp = Math.min(source.max, source.hp + n);
+      if (source?.elite === ELITE.BLOOD_MOON) source.hp = Math.min(source.max, source.hp + n);
       if (soul.stats.armor || soul.rage) n = Math.round(n * (soul.stats.armor || 1) * (soul.rage ? 1.5 : 1));
       p.hp -= Math.max(1, n - L[SKILL.ARMOR] - save.perks[PERK.ARMOR]);
       inv = 0.55;
@@ -1747,7 +1769,7 @@
         l = L[i],
         n = 17 + 6 * l,
         r = 108 + l * 7,
-        reach = soul.form === 2 ? 1.15 : 1,
+        reach = soul.form === FORM.FLAME_LORD ? 1.15 : 1,
         on = awake > 0;
       if (i === SKILL.MOON_RING) {
         for (let j = 0; j < 3; j++)
@@ -1759,12 +1781,12 @@
         for (let v of nearby(p, 330).slice(0, l + 1))
           feathers.push({ ...p, target: v, life: 1.5 });
       }
-      if (i === SKILL.WATER_BLADE || (!i && id === 0 && (on || evolved))) {
+      if (i === SKILL.WATER_BLADE || (!i && id === HERO.RAVEN && (on || evolved))) {
         for (const direction of !i && ascended
           ? [a, a - 0.48, a + 0.48]
           : [a]) {
           let end = point(p, 350 * reach, direction);
-          effect(p, colors[0], 0, end);
+          effect(p, colors[HERO.RAVEN], 0, end);
           for (let v of nearby(p, 350 * reach))
             if (
               Math.cos(angle(p, v) - direction) > 0 &&
@@ -1780,8 +1802,8 @@
       if (i === SKILL.PLAGUE) zone(e, 60 + l * 6, false, true);
       if (i) return;
       if (
-        dist(e) > (id === 2 ? 300 : r + (on ? 60 : 0)) * reach &&
-        !((on || evolved) && id === 0)
+        dist(e) > (id === HERO.MORGLAN ? 300 : r + (on ? 60 : 0)) * reach &&
+        !((on || evolved) && id === HERO.RAVEN)
       )
         return false;
       face = Math.cos(a) > 0 ? 1 : -1;
@@ -1796,12 +1818,12 @@
       p.strike = t;
       p.aim = a;
       burst(
-        id === 2 ? e : point(p, 29, a),
-        on ? colors[id] : id === 2 ? "#ff701a" : "#ffedc2",
+        id === HERO.MORGLAN ? e : point(p, 29, a),
+        on ? colors[id] : id === HERO.MORGLAN ? "#ff701a" : "#ffedc2",
         on ? 16 : 8,
       );
       weaponSound();
-      if (id === 2) {
+      if (id === HERO.MORGLAN) {
         effect(p, "#ff6824", 0, e);
         area(
           e,
@@ -1820,8 +1842,8 @@
           }
       } else {
         let radius = (r + (on ? 60 : 0)) * reach,
-          width = id === 0 ? 1.55 : 0.36,
-          multi = id === 0 ? 2 : swings % 3 === 0 ? 3 : 1;
+          width = id === HERO.RAVEN ? 1.55 : 0.36,
+          multi = id === HERO.RAVEN ? 2 : swings % 3 === 0 ? 3 : 1;
         for (let j = 0; j < multi; j++)
           effect(
             p,
@@ -1833,10 +1855,10 @@
           );
         for (let v of nearby(p, radius))
           if (Math.cos(angle(p, v) - a) > Math.cos(width))
-            hit(v, n * multi * (id === 0 ? 0.68 : 0.75));
-        if (id === 1 && (on || evolved))
+            hit(v, n * multi * (id === HERO.RAVEN ? 0.68 : 0.75));
+        if (id === HERO.WOLF && (on || evolved))
           chain(e, n, ascended ? 10 : on ? 6 : 5);
-        if (!id && p.hp < p.max * 0.3) {
+        if (id === HERO.RAVEN && p.hp < p.max * 0.3) {
           heal(5);
           effect(p, "#9cff84", 24, null, "吸命斬");
         }
@@ -1846,7 +1868,7 @@
       t += dt;
       tickCorruption(dt);
       guideTick();
-      if (id === 2) drainSovereign();
+      if (id === HERO.MORGLAN) drainSovereign();
       if (!war && runKind !== RUN.BOSS_RUSH) {
         tickPacts();
         siteTick(dt);
@@ -1855,7 +1877,17 @@
       if (!war && runKind !== RUN.CORRIDOR && runKind !== RUN.BOSS_RUSH && t >= nextElite && nextElite < 300) {
         if (nextElite !== 150) {
           const r = Math.random();
-          elite(r < 0.3 ? 1 : r < 0.55 ? 2 : r < 0.8 ? 3 : r < 0.95 ? 4 : 5);
+          elite(
+            r < 0.3
+              ? ELITE.BLOOD_MOON
+              : r < 0.55
+                ? ELITE.SPLITTER
+                : r < 0.8
+                  ? ELITE.UNDYING
+                  : r < 0.95
+                    ? ELITE.GOLDEN_WING
+                    : ELITE.OVERLORD,
+          );
         }
         nextElite += 30;
       }
@@ -1950,7 +1982,7 @@
           e.growth = difficulty();
         }
         if (e.stun > t || e.fuse || (war && engageSquad(e,dt))) {
-        } else if (e.elite === 4 && d < 175) {
+        } else if (e.elite === ELITE.GOLDEN_WING && d < 175) {
           Object.assign(e, point(e, -dt * e.s, a));
         } else if (e.dash > 0) {
           e.dash -= dt;
@@ -1968,20 +2000,20 @@
             else {
               e.strike = t;
               cue(
-                e.b === 1 ? "tide" : "thunder",
+                e.b === BOSS.WOLF ? "tide" : "thunder",
                 e.b ? 0.4 : 0.15,
-                e.b === 1 ? 1.25 : 0.94,
+                e.b === BOSS.WOLF ? 1.25 : 0.94,
                 0,
                 "enemy",
                 0.42,
               );
-              if (e.b !== 1) effect(e, "#ff5938", 0, e.target);
-              if (e.b >= 3) bossCast(e);
-              else if (e.b === 1) {
+              if (e.b !== BOSS.WOLF) effect(e, "#ff5938", 0, e.target);
+              if (e.b >= BOSS.GALD) bossCast(e);
+              else if (e.b === BOSS.WOLF) {
                 e.dash = e.broken ? 0.24 : 0.47;
                 for (let j = -1; j <= 1; j++) {
                   let tip = point(e, 92, e.dir + j * 0.45);
-                  effect(e, rage ? colors[1] : "#ffffff", 92, tip, "", 0.35);
+                  effect(e, rage ? colors[HERO.WOLF] : "#ffffff", 92, tip, "", 0.35);
                 }
                 if (d < 92 && Math.cos(a - e.dir) > 0.65) hurt(18);
                 if (rage && !e.broken) zone(e.target, 55, true);
@@ -2007,22 +2039,22 @@
           e.warn = moves[e.k].wind;
           e.dir = a;
           e.target = { x: p.x, y: p.y };
-          e.volley = e.k === 3 && !e.volley;
+          e.volley = e.k === MOB.MAGE && !e.volley;
           e.timer =
             moves[e.k].delay *
             (1 - Math.min(0.35, 0.26 * difficulty() + 0.015 * floorIndex));
         } else if (e.b && (e.timer -= dt) <= 0 && d < 310) {
           if (e.finalPhase || e.champion) markStrike(1.3, 60, 15, true);
           e.warn = 0.92;
-          if (e.b === 1 && moon === 2) e.repeat = true;
-          if (e.b === 2 && moon) {
+          if (e.b === BOSS.WOLF && moon === 2) e.repeat = true;
+          if (e.b === BOSS.MORGLAN && moon) {
             markStrike(0.72, 58, 16);
             markStrike(1.49, 64, 18);
           }
           e.dir = a;
           e.target = { ...p };
           e.timer = e.finalPhase ? 1 : rage ? 1.3 : 2.3;
-        } else if (d > (e.k === 3 ? 133 : 12))
+        } else if (d > (e.k === MOB.MAGE ? 133 : 12))
           Object.assign(
             e,
             point(
@@ -2062,7 +2094,7 @@
       }
       if(war){closest=indexBuildings(closest,min);armyTick(dt)}
       tickSoulAttacks(dt);
-      if (id === 2) tickJudgment(dt);
+      if (id === HERO.MORGLAN) tickJudgment(dt);
       else aid(dt);
       if (awake > 0) {
         if ((awake -= dt) <= 0) {
@@ -2070,16 +2102,16 @@
           spectacle(id, ascended ? grandArts[id] : ult[id], false, true);
           const boost = (ascended ? 1.75 : 1) * (gifts.has(GIFT.ULTIMATE) ? 1.75 : 1);
           const finisher = [97, 290, ascended ? 580 : 435][id];
-          for (let j = 0; j < (id === 0 ? 3 : 1); j++)
+          for (let j = 0; j < (id === HERO.RAVEN ? 3 : 1); j++)
             area(
               p,
               (ascended ? 530 : 450) - j * 55,
               finisher * boost,
               colors[id],
-              id === 2,
+              id === HERO.MORGLAN,
             );
-          if (id === 2) zone(p, ascended ? 480 : 370, false, true);
-          if (id === 1 && closest) chain(closest, 120 * boost, 18);
+          if (id === HERO.MORGLAN) zone(p, ascended ? 480 : 370, false, true);
+          if (id === HERO.WOLF && closest) chain(closest, 120 * boost, 18);
           linkedFinish(boost);
           ascended = false;
           awakeKills = 0;
@@ -2143,7 +2175,7 @@
               }
           }
         }
-        if (e.hp <= 0 && e.elite === 3 && !e.returned) {
+        if (e.hp <= 0 && e.elite === ELITE.UNDYING && !e.returned) {
           e.armyKill = false;
           e.returned = true;
           e.hp = e.max / 2;
@@ -2188,7 +2220,8 @@
                 (t - e.born).toFixed(1) +
                 "秒",
             );
-            if (e.b <= 2) save.open[e.b] = true;
+            // These two bosses have the same number as the hero they unlock.
+            if (e.b <= BOSS.MORGLAN) save.open[e.b] = true;
             persist();
             announce(warBossName(e.b) + "　撃破");
             if (runKind === RUN.BOSS_RUSH) {
@@ -2198,7 +2231,7 @@
             if (war)war.defeated=true;
             else if (runKind === RUN.CORRIDOR) {
               pendingChoice = true;
-            } else if (e.b === 2) {
+            } else if (e.b === BOSS.MORGLAN) {
               loot(3, true);
               return end(true);
             }
@@ -2346,6 +2379,7 @@
         });
       }
     }
+    // For a hostile banner, hero is the number of a boss.
     function spectacle(hero, label, hostile = false, finish = false) {
       banner = {
         hero,
@@ -2361,7 +2395,7 @@
       shake = finish ? 0.26 : 0.16;
       burst(p, tint, 38);
       cue("thunder", 0.54, finish ? 0.72 : 1, 0, "drama");
-      cue(hero === 0 ? "tide" : "steel", 0.42, 0.74, 0.09, "drama2");
+      cue(hero === HERO.RAVEN ? "tide" : "steel", 0.42, 0.74, 0.09, "drama2");
       announce((hostile ? warBossName(hero) + "　" : "") + label);
     }
     function glow(x, y, r, color) {
@@ -2508,17 +2542,17 @@
       g.lineWidth = 1.5;
       g.strokeStyle = "#ffb497";
       g.fillStyle = "#ff372f4a";
-      if (e.k === 0) {
+      if (e.k === MOB.SKELETON) {
         g.beginPath();
         g.moveTo(0, 0);
         g.arc(0, 0, 68, -1.12, 1.12);
         g.closePath();
         g.fill();
         g.stroke();
-      } else if (e.k === 1) {
+      } else if (e.k === MOB.BAT) {
         box(0, -16, 195, 32, "#fe263c42");
         box(0, -1, 195 * pct, 2, "#ff915a");
-      } else if (e.k === 2) {
+      } else if (e.k === MOB.ARMORED) {
         ring(0, 0, 104, "#ff502232");
         ring(0, 0, 104, "#ffa068", false);
         ring(0, 0, 104 * pct, "#ffdeb5", false);
@@ -2673,7 +2707,7 @@
       g.save();
       g.setTransform(U * hud.d, 0, 0, U * hud.d, hud.x * U * hud.d, hud.y * U * hud.d);
       box(-hud.x, -hud.y, innerWidth / U, 75 + hud.y, "#080712be");
-      bar(12, 12, 122, 15, p.hp / p.max, id === 2 && p.hp <= p.max / 4 ? "#ff2338" : "#ad2942");
+      bar(12, 12, 122, 15, p.hp / p.max, id === HERO.MORGLAN && p.hp <= p.max / 4 ? "#ff2338" : "#ad2942");
       hudText(Math.ceil(p.hp) + " / " + p.max, 73, 24, 12, "white", 118);
       bar(
         12,
@@ -2722,7 +2756,7 @@
       [...deals].forEach((i, j) =>
         hudText(pactLabel(i), w - 52, row(2 + j), 12, bargains[i][3], 96),
       );
-      if (id === 2) drawSovereignHUD();
+      if (id === HERO.MORGLAN) drawSovereignHUD();
       if (ally) {
         const ready = ally.charge === linkGoal;
         box(6, 225, 108, 32, "#090c18c9");
@@ -2813,7 +2847,7 @@
       const targets = foes.filter((e) => e.b),
         columns = wide ? Math.max(1, targets.length) : 1,
         span = wide ? Math.min(300, (w - 280) / columns - 16) : w - 112;
-      let y = id === 2 && !wide ? 112 : 94;
+      let y = id === HERO.MORGLAN && !wide ? 112 : 94;
       targets.forEach((e, i) => {
         const x = wide
           ? mid + (i - (columns - 1) / 2) * (span + 16)
@@ -2865,12 +2899,12 @@
         seal(0, 0, 48 + age * 220, "#ffcc677a", -age * 1.8);
       }
       g.globalCompositeOperation = "lighter";
-      for (let j = 0; j < (hero === 0 ? 3 : 9); j++) {
-        const u = (age - j * (hero === 0 ? 0.18 : 0.055)) / 0.55;
+      for (let j = 0; j < (hero === HERO.RAVEN ? 3 : 9); j++) {
+        const u = (age - j * (hero === HERO.RAVEN ? 0.18 : 0.055)) / 0.55;
         if (u <= 0 || u >= 1) continue;
         g.save();
         g.globalAlpha = Math.sin(u * Math.PI) * 0.86;
-        if (hero === 0) {
+        if (hero === HERO.RAVEN) {
           const r = 45 + u * 265;
           g.rotate(j * 2.094 + u * 0.93);
           g.beginPath();
@@ -2897,7 +2931,7 @@
           const dx = Math.sin(j * 2.4) * (75 + j * 16),
             dy = Math.cos(j * 2.4) * (70 + j * 17);
           g.translate(dx, dy);
-          if (hero === 1) {
+          if (hero === HERO.WOLF) {
             g.beginPath();
             g.moveTo(0, 0);
             for (let h = 1; h < 20; h++)
@@ -2942,18 +2976,18 @@
         180,
         (ctx) => ctx.drawImage(source, 0, 0, ctx.canvas.width, 180),
       ));
-      const h = id === 2 ? 76 : 72,
+      const h = id === HERO.MORGLAN ? 76 : 72,
         w = (h * img.width) / img.height;
       g.save();
       g.translate(p.x, p.y + 23);
-      g.scale(id === 0 ? face : -face, 1);
-      if (id === 2) {
+      g.scale(id === HERO.RAVEN ? face : -face, 1);
+      if (id === HERO.MORGLAN) {
         g.translate(-stride * 2, Math.sin(t * 3) * 2);
         g.rotate(0.04 * stride);
         g.drawImage(img, -w / 2, -h, w, h);
       } else {
         // Separate left and right boot pivots below the coat.
-        const split = id === 0 ? 0.78 : 0.84;
+        const split = id === HERO.RAVEN ? 0.78 : 0.84;
         const sh = img.height * split,
           leg = h * (1 - split);
         for (const side of [-1, 1]) {
@@ -2979,7 +3013,7 @@
       g.restore();
     }
     function drawBlade() {
-      const rapier = id === 1,
+      const rapier = id === HERO.WOLF,
         katana = !rapier && awake > 0;
       const length = rapier ? 56 : katana ? 53 : 45;
       const steel = g.createLinearGradient(-3, 0, 3, 0);
@@ -3209,12 +3243,12 @@
         let { x, y, k, b } = e;
         if (!b && e.warn > 0) warning(e);
         else if (e.warn > 0) {
-          if (b === 2 && !e.broken)
+          if (b === BOSS.MORGLAN && !e.broken)
             for (let j = 0; j < (e.rage ? 8 : 4); j++) {
               let q = point(e, 130, (j * Math.PI) / (e.rage ? 4 : 2));
               ring(q.x, q.y, 42, "#ff6754", false);
             }
-          if (b === 1) {
+          if (b === BOSS.WOLF) {
             g.save();
             g.translate(x, y);
             g.rotate(e.dir);
@@ -3224,11 +3258,11 @@
             ring(
               e.target.x,
               e.target.y,
-              b === 3
+              b === BOSS.GALD
                 ? e.broken
                   ? 70
                   : 105
-                : b === 4
+                : b === BOSS.VESPER
                   ? 58
                   : b && e.rage
                     ? 84
@@ -3240,8 +3274,8 @@
         }
         if (!visible(x, y, b ? 88 : 34)) continue;
         if (e.role) drawRole(e);
-        if(e.rider)g.drawImage(troopTile(4,2),x-22,y-24,44,54);
-        const beat = Math.sin(t * (k === 1 ? 19 : 9) + e.max);
+        if(e.rider)g.drawImage(troopTile(TROOP.CAVALRY, HERO.MORGLAN),x-22,y-24,44,54);
+        const beat = Math.sin(t * (k === MOB.BAT ? 19 : 9) + e.max);
         const recoil = Math.max(0, ((e.flash || 0) - t) / 0.14);
         const lunge = Math.sin(
           Math.PI * Math.min(1, (t - (e.strike ?? -1)) / 0.25),
@@ -3250,9 +3284,9 @@
         g.save();
         g.translate(
           x + dir * (lunge * 10 - recoil * 6),
-          y + beat * (k === 1 ? 5 : 2),
+          y + beat * (k === MOB.BAT ? 5 : 2),
         );
-        if (e.role === 4 && e.spell - t < 1.3 && e.spell > t)
+        if (e.role === ROLE.ASSASSIN && e.spell - t < 1.3 && e.spell > t)
           g.globalAlpha = 0.2;
         g.rotate(0.09 * beat + dir * 0.27 * lunge);
         g.translate(-x, -y);
@@ -3264,9 +3298,10 @@
           seal(0, 0, 52, e.rage ? "#ffb749" : "#fc536a", t * 0.85);
           g.restore();
           ring(x, y, 37, e.rage ? "#ff41098a" : "#fe124250");
-          sprite(b === 3 && e.rage ? "lava" : bossArt[b], x, y - 10, 94);
+          sprite(b === BOSS.GALD && e.rage ? "lava" : bossArt[b], x, y - 10, 94);
           if (e.rage)
-            text(b === 1 ? "ϟ" : "♨", x, y - 54, 28, colors[b] || "#ffaa64");
+            // colors are for heroes: later bosses have none.
+            text(b === BOSS.WOLF ? "ϟ" : "♨", x, y - 54, 28, colors[b] || "#ffaa64");
         } else {
           const tile = e.rider ? null : mobTile(k),
             size = [49, 46, 60, 52][k];
@@ -3285,7 +3320,7 @@
             ring(0, 0, 32, c, false);
           }
           const sz =
-            size * (e.small ? 0.66 : e.elite === 5 ? 1.8 : e.elite ? 1.35 : 1);
+            size * (e.small ? 0.66 : e.elite === ELITE.OVERLORD ? 1.8 : e.elite ? 1.35 : 1);
           if (tile) g.drawImage(tile, -sz / 2, -sz * 0.59, sz, sz);
           if (e.warn > 0) ring(0, -size * 0.57, 3, "#ff916d");
           g.scale(dir > 0 ? -1 : 1, 1);
@@ -3307,7 +3342,7 @@
           text(eliteNames[e.elite], e.x, e.y - 55, 12, "#ffdf99");
           enemyBar(e, e.x - 25, e.y - 50, 50, 4, "#ff5983");
         }
-      if (id === 2) drawJudgment();
+      if (id === HERO.MORGLAN) drawJudgment();
       if(war)drawTroops();
       drawSoulAura();
       drawOmens();
@@ -3323,7 +3358,7 @@
       g.restore();
       g.save();
       g.translate(
-        p.x + slash * face * (id === 1 ? 13 : 5),
+        p.x + slash * face * (id === HERO.WOLF ? 13 : 5),
         p.y - Math.abs(stride) * 3.4 + Math.sin(t * 2.8) * (1 - p.pace),
       );
       g.rotate(
@@ -3336,8 +3371,8 @@
       let col = colors[id];
       ring(p.x, p.y, 22, awake ? col : "#92deff", false);
       if (awake) {
-        if (id === 1) sprite("pact", p.x, p.y - 42, 50);
-        if (!id)
+        if (id === HERO.WOLF) sprite("pact", p.x, p.y - 42, 50);
+        if (id === HERO.RAVEN)
           for (let s of [-1, 1])
             for (let j = 0; j < 6; j++) {
               g.save();
@@ -3368,11 +3403,11 @@
       );
       g.rotate(
         progress < 1
-          ? p.aim + Math.PI / 2 + (id === 0 ? face * (progress - 0.5) * 3 : 0)
+          ? p.aim + Math.PI / 2 + (id === HERO.RAVEN ? face * (progress - 0.5) * 3 : 0)
           : face * (0.87 - stride * 0.18),
       );
-      if (id !== 2) g.translate(0, -6 - (id === 1 ? slash * 6 : 0));
-      if (id === 2) {
+      if (id !== HERO.MORGLAN) g.translate(0, -6 - (id === HERO.WOLF ? slash * 6 : 0));
+      if (id === HERO.MORGLAN) {
         glow(0, -10, 24, "#ff6000de");
         ring(0, -10, 6, "#ffcf6e");
         for (let i = 0; i < 6; i++)
@@ -3442,7 +3477,7 @@
             g.strokeStyle = "#fffbf2";
           } else {
             g.moveTo(f.x, f.y);
-            if (f.col === colors[1])
+            if (f.col === colors[HERO.WOLF])
               for (let j = 1; j < 6; j++)
                 g.lineTo(
                   f.x + ((f.b.x - f.x) * j) / 6 + Math.sin(j * 4) * 10,
@@ -3450,7 +3485,7 @@
                 );
             g.lineTo(f.b.x, f.b.y);
           }
-          if (f.col === colors[1]) {
+          if (f.col === colors[HERO.WOLF]) {
             g.strokeStyle = "#095fff77";
             g.lineWidth = 7;
             g.stroke();
@@ -3458,7 +3493,7 @@
             g.lineWidth = 2;
           }
           g.stroke();
-          if (f.col === colors[0])
+          if (f.col === colors[HERO.RAVEN])
             for (let j = 0; j < 12; j++) {
               let q = point(f, f.r + j * 2, a + Math.sin(j) * f.arc);
               ring(q.x, q.y, 2, f.col);
