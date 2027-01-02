@@ -4,6 +4,12 @@ const fortDistance = 10600;
 const fortNames = ["鉄壁城", "黒翼城", "冥王城"];
 const banners = ["黒羽騎士団", "蒼雷騎兵団", "不死の冥王軍"];
 const orders = ["黒羽総攻撃", "雷神突撃", "死者の行進"];
+// Numbers of formations and of the data-formation buttons.
+const FORMATION = {
+  CIRCLE: 0,
+  ARROW: 1,
+  CRANE: 2,
+};
 const formations = ["円陣", "鋒矢", "鶴翼"];
 const reinforcements = [
   [
@@ -47,7 +53,7 @@ function resetWar() {
     stock: 0,
     reserve: 0,
     cycle: 0,
-    formation: 0,
+    formation: FORMATION.CIRCLE,
     ready: 0,
     morale: 0,
     orders: 0,

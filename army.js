@@ -106,11 +106,11 @@ function healTroops(ratio) {
 }
 function wound(q, damage) {
   const defense =
-    war.formation === 0
+    war.formation === FORMATION.CIRCLE
       ? id === HERO.RAVEN
         ? 0.55
         : 0.65
-      : war.formation === 1
+      : war.formation === FORMATION.ARROW
         ? 1.15
         : 1;
   q.hp = Math.max(
@@ -166,12 +166,12 @@ function formationSlot(q, i) {
     front = q.k < TROOP.BOW || q.k === TROOP.CAVALRY,
     side = i % 2 ? 1 : -1;
   let x, y;
-  if (war.formation === 0) {
+  if (war.formation === FORMATION.CIRCLE) {
     const radius = q.k === TROOP.SHIELD ? 130 : front ? 95 : 52;
     const dir = i * 2.39996;
     x = radius * Math.cos(dir);
     y = radius * Math.sin(dir);
-  } else if (war.formation === 1) {
+  } else if (war.formation === FORMATION.ARROW) {
     x = (front ? 152 : 0) - Math.floor(i / 2) * 16;
     y = side * (15 + Math.floor(i / 2) * 13);
   } else {
@@ -193,14 +193,14 @@ function planSquads() {
     const ranged = q.k === TROOP.BOW || q.k === TROOP.MAGE;
     q.range =
       divisions[q.k].range *
-      (ranged && war.formation === 2 ? 1.3 : 1) *
+      (ranged && war.formation === FORMATION.CRANE ? 1.3 : 1) *
       (q.k === TROOP.BOW && war.perks.has(1) ? 1.2 : 1);
     let best = Infinity;
     for (const e of nearby(q, ranged ? q.range : 175)) {
       const score =
         dist(q, e) -
         (e.building
-          ? war.formation === 1
+          ? war.formation === FORMATION.ARROW
             ? 220
             : 45
           : e.b
@@ -218,9 +218,9 @@ function planSquads() {
       !ranged &&
       e &&
       dist(e) < 235 &&
-      dist(e, slot) < (war.formation === 0 ? 95 : 205)
+      dist(e, slot) < (war.formation === FORMATION.CIRCLE ? 95 : 205)
     ) {
-      const flank = war.formation === 2 ? (i % 2 ? 1 : -1) * 1.4 : 0;
+      const flank = war.formation === FORMATION.CRANE ? (i % 2 ? 1 : -1) * 1.4 : 0;
       q.goal = point(e, 30, angle(e, p) + flank);
     }
   });
@@ -255,7 +255,7 @@ function engageSquad(e, dt) {
 function interceptBolt(b) {
   for (const q of war.units)
     if (q.count && dist(b, q) < 19) {
-      if (q.k !== TROOP.SHIELD || war.formation !== 0) wound(q, 12);
+      if (q.k !== TROOP.SHIELD || war.formation !== FORMATION.CIRCLE) wound(q, 12);
       return true;
     }
   return false;
@@ -265,7 +265,7 @@ function troopHit(e, n) {
   if (e.building) {
     siegeHit(
       e,
-      n * (war.formation === 1 && e === war.fort.gate ? 1.5 : 1),
+      n * (war.formation === FORMATION.ARROW && e === war.fort.gate ? 1.5 : 1),
       true,
     );
     return;
@@ -273,7 +273,7 @@ function troopHit(e, n) {
   if (
     e.role === ROLE.SHIELD &&
     Math.cos(angle(e, p) - e.guard) > 0.3 &&
-    war.formation !== 2
+    war.formation !== FORMATION.CRANE
   )
     n *= 0.38;
   if (e.b) breakPart(e, n);
@@ -287,7 +287,7 @@ function strikeSquad(q, e, charge = false) {
     unit = divisions[k];
   const power =
     ((unit.damage * q.count) / 6) *
-    (war.formation === 1 ? 1.25 : 1) *
+    (war.formation === FORMATION.ARROW ? 1.25 : 1) *
     (war.perks.has(3) ? 1.15 : 1) *
     (id === HERO.WOLF && k === TROOP.CAVALRY ? 1.3 : 1) *
     (id === HERO.MORGLAN && t < war.until ? 1.4 : 1) *
