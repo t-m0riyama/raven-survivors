@@ -1587,6 +1587,18 @@ main[data-view] .setting button[aria-pressed="true"] {
       "金翼の希少種",
       "覇王種",
     ];
+    // Numbers of perks and caps, kept in saves: only ever append.
+    const PERK = {
+      POWER: 0,
+      MAX_HP: 1,
+      HASTE: 2,
+      MOVE: 3,
+      ARMOR: 4,
+      XP: 5,
+      GOLD: 6,
+      AWAKENING: 7,
+      REVIVE: 8,
+    };
     const perks = [
         "攻撃力 +5%",
         "最大HP +10",
@@ -1613,7 +1625,7 @@ main[data-view] .setting button[aria-pressed="true"] {
       normalKills,
       finalLoot;
     function price(i, n = save.perks[i]) {
-      return i === 8 ? 1000 : (n + 1) * 50;
+      return i === PERK.REVIVE ? 1000 : (n + 1) * 50;
     }
     function shop() {
       screen(
@@ -1683,7 +1695,7 @@ main[data-view] .setting button[aria-pressed="true"] {
     function earn(n) {
       baseGold += n * (gifts?.has(GIFT.GREED) ? 1.3 : 1) * (deals.has(DEAL.GREED) ? 3 : 1);
       const total = Math.floor(
-        (baseGold * moons[moon].gold * (10 + save.perks[6])) / 10,
+        (baseGold * moons[moon].gold * (10 + save.perks[PERK.GOLD])) / 10,
       );
       save.gold += total - earned;
       earned = total;
@@ -2459,7 +2471,7 @@ function attackFactor() {
   return (
     (1 +
       0.15 * L[SKILL.POWER] +
-      save.perks[0] * 0.05 +
+      save.perks[PERK.POWER] * 0.05 +
       gearStats[0] / 100 +
       [0, 0.05, 0.1, 0.15, 0.2, 0.3][rank]) *
     (soul.stats.damage || 1) * (soul.rage ? 1.6 : 1) *
@@ -2470,7 +2482,7 @@ function attackFactor() {
 function speedFactor() {
   return (
     soulSpeed() * (deals.has(DEAL.DEMON) ? 2 : 1) *
-    (1 + 0.12 * L[SKILL.HASTE] + save.perks[2] * 0.03 + gearStats[2] / 100)
+    (1 + 0.12 * L[SKILL.HASTE] + save.perks[PERK.HASTE] * 0.03 + gearStats[2] / 100)
   );
 }
 function growth(x) {
@@ -5731,7 +5743,7 @@ function trophyPage(origin = "title") {
       applyTraining();
       floorIndex = 0;
       nextBoss = 1;
-      let max = [125, 105, 175][id] + save.perks[1] * 10 + gearStats[1];
+      let max = [125, 105, 175][id] + save.perks[PERK.MAX_HP] * 10 + gearStats[1];
       if (runKind === RUN.ONE_HP) max = 1;
       p = { x: 0, y: 0, hp: max, max, vx: 0, vy: 0, step: 0, pace: 0 };
       face = 1;
@@ -6262,7 +6274,7 @@ function trophyPage(origin = "title") {
       if (source?.elite) n = Math.round(n * 1.5);
       if (source?.elite === 1) source.hp = Math.min(source.max, source.hp + n);
       if (soul.stats.armor || soul.rage) n = Math.round(n * (soul.stats.armor || 1) * (soul.rage ? 1.5 : 1));
-      p.hp -= Math.max(1, n - L[SKILL.ARMOR] - save.perks[4]);
+      p.hp -= Math.max(1, n - L[SKILL.ARMOR] - save.perks[PERK.ARMOR]);
       inv = 0.55;
       cue("kick", 0.72, 0.8, 0, "hurt");
       cue("steel", 0.22, 0.72, 0.025, "armor");
@@ -6272,7 +6284,7 @@ function trophyPage(origin = "title") {
         "#ff7265",
         48,
         null,
-        "−" + Math.max(1, n - L[SKILL.ARMOR] - save.perks[4]),
+        "−" + Math.max(1, n - L[SKILL.ARMOR] - save.perks[PERK.ARMOR]),
       );
     }
     function attack(i, e) {
@@ -6413,7 +6425,7 @@ function trophyPage(origin = "title") {
             (keys.KeyW || keys.ArrowUp || 0);
       let speed =
         ([151, 172, 133][id] * (soul.stats.move || 1) *
-          (1 + L[SKILL.MOVE] * 0.1 + save.perks[3] * 0.03 + gearStats[3] / 100) *
+          (1 + L[SKILL.MOVE] * 0.1 + save.perks[PERK.MOVE] * 0.03 + gearStats[3] / 100) *
           (war ? .85 : 1) * dt) /
         Math.max(stick ? 22 : 1, Math.hypot(u, v));
       // Smooth acceleration and braking independently of the refresh rate.
@@ -6625,7 +6637,7 @@ function trophyPage(origin = "title") {
           15 +
           (gifts.has(GIFT.RESONANCE) ? 5 : 0) +
           L[SKILL.AWAKENING] * 2 +
-          save.perks[7] +
+          save.perks[PERK.AWAKENING] +
           gearStats[7];
         if (unique.has(RELIC.NIGHT_CLOAK)) heal(p.max * 0.15);
         spectacle(id, wake[id]);
@@ -6750,7 +6762,7 @@ function trophyPage(origin = "title") {
             (gifts.has(GIFT.GREED) ? 1.3 : 1) *
             (deals.has(DEAL.UNDYING) ? 0.7 : 1) *
             (1 +
-              0.05 * save.perks[5] +
+              0.05 * save.perks[PERK.XP] +
               gearStats[4] / 100 +
               [0, 0.05, 0.15, 0.2, 0.25, 0.4][rank]);
           a.n = 0;
@@ -6769,7 +6781,7 @@ function trophyPage(origin = "title") {
         p.hp = p.max / 2;
         inv = 2;
         announce("不死の契約　復活");
-      } else if (p.hp <= 0 && save.perks[8] && !revived) {
+      } else if (p.hp <= 0 && save.perks[PERK.REVIVE] && !revived) {
         revived = true;
         p.hp = p.max / 2;
         inv = 2;
