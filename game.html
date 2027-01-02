@@ -3274,7 +3274,7 @@
         }
         if (!visible(x, y, b ? 88 : 34)) continue;
         if (e.role) drawRole(e);
-        if(e.rider)g.drawImage(troopTile(4,2),x-22,y-24,44,54);
+        if(e.rider)g.drawImage(troopTile(TROOP.CAVALRY, HERO.MORGLAN),x-22,y-24,44,54);
         const beat = Math.sin(t * (k === MOB.BAT ? 19 : 9) + e.max);
         const recoil = Math.max(0, ((e.flash || 0) - t) / 0.14);
         const lunge = Math.sin(

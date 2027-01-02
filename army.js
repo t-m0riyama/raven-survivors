@@ -1,3 +1,11 @@
+// Numbers of divisions (k of a squad).
+const TROOP = {
+  SHIELD: 0,
+  SWORD: 1,
+  BOW: 2,
+  MAGE: 3,
+  CAVALRY: 4,
+};
 const divisions = [
   {
     name: "盾兵",
@@ -74,7 +82,7 @@ function addTroops(k, n) {
   if (n > 0 && war.units.length < 20) {
     war.reserve += n;
     if (war.reserve >= 6) {
-      k = [1, 2, 0, 4, 3][war.cycle++ % 5];
+      k = [TROOP.SWORD, TROOP.BOW, TROOP.SHIELD, TROOP.CAVALRY, TROOP.MAGE][war.cycle++ % 5];
       n = 6;
       war.reserve -= 6;
       fresh();
@@ -155,11 +163,11 @@ function formation(n) {
 }
 function formationSlot(q, i) {
   const a = war.heading,
-    front = q.k < 2 || q.k === 4,
+    front = q.k < TROOP.BOW || q.k === TROOP.CAVALRY,
     side = i % 2 ? 1 : -1;
   let x, y;
   if (war.formation === 0) {
-    const radius = q.k === 0 ? 130 : front ? 95 : 52;
+    const radius = q.k === TROOP.SHIELD ? 130 : front ? 95 : 52;
     const dir = i * 2.39996;
     x = radius * Math.cos(dir);
     y = radius * Math.sin(dir);
@@ -182,11 +190,11 @@ function planSquads() {
     const slot = formationSlot(q, i);
     q.goal = slot;
     q.target = null;
-    const ranged = q.k === 2 || q.k === 3;
+    const ranged = q.k === TROOP.BOW || q.k === TROOP.MAGE;
     q.range =
       divisions[q.k].range *
       (ranged && war.formation === 2 ? 1.3 : 1) *
-      (q.k === 2 && war.perks.has(1) ? 1.2 : 1);
+      (q.k === TROOP.BOW && war.perks.has(1) ? 1.2 : 1);
     let best = Infinity;
     for (const e of nearby(q, ranged ? q.range : 175)) {
       const score =
@@ -247,7 +255,7 @@ function engageSquad(e, dt) {
 function interceptBolt(b) {
   for (const q of war.units)
     if (q.count && dist(b, q) < 19) {
-      if (q.k !== 0 || war.formation !== 0) wound(q, 12);
+      if (q.k !== TROOP.SHIELD || war.formation !== 0) wound(q, 12);
       return true;
     }
   return false;
@@ -281,7 +289,7 @@ function strikeSquad(q, e, charge = false) {
     ((unit.damage * q.count) / 6) *
     (war.formation === 1 ? 1.25 : 1) *
     (war.perks.has(3) ? 1.15 : 1) *
-    (id === HERO.WOLF && k === 4 ? 1.3 : 1) *
+    (id === HERO.WOLF && k === TROOP.CAVALRY ? 1.3 : 1) *
     (id === HERO.MORGLAN && t < war.until ? 1.4 : 1) *
     (ascended ? 1.4 : awake ? 1.2 : 1) *
     (soul.rage ? 1.3 : 1) *
@@ -290,13 +298,13 @@ function strikeSquad(q, e, charge = false) {
   q.swing = t;
   const fire = soul.form === FORM.FLAME_LORD && Math.random() < 0.1;
   if (fx.length < 70)
-    effect(q, fire ? "#ff701f" : k === 3 ? "#b498ff" : "#97e4ff", 0, e);
+    effect(q, fire ? "#ff701f" : k === TROOP.MAGE ? "#b498ff" : "#97e4ff", 0, e);
   troopHit(e, power);
   const radius = fire
     ? 52
-    : k === 3
+    : k === TROOP.MAGE
       ? 74 * (war.perks.has(4) ? 1.25 : 1)
-      : k === 1
+      : k === TROOP.SWORD
         ? 48
         : 0;
   if (radius) {
@@ -323,7 +331,7 @@ function armyTick(dt) {
     if (!q.count || !q.goal) continue;
     if (dist(q) > 390) Object.assign(q, point(p, 100, war.heading + Math.PI));
     const speed =
-      (q.k === 4 ? 310 : 260) *
+      (q.k === TROOP.CAVALRY ? 310 : 260) *
       (id === HERO.WOLF ? 1.25 : 1) *
       [0.85, 1, 1.15][war.formation];
     Object.assign(
@@ -337,7 +345,7 @@ function armyTick(dt) {
     warLimit(q);
     if (war.counter && dist(q) < 170)
       for (const e of nearby(q, 95).slice(0, 4)) strikeSquad(q, e);
-    if (war.charge && (id === HERO.RAVEN ? q.k < 2 || q.k === 4 : q.k === 4)) {
+    if (war.charge && (id === HERO.RAVEN ? q.k < TROOP.BOW || q.k === TROOP.CAVALRY : q.k === TROOP.CAVALRY)) {
       const a = q.target ? angle(q, q.target) : war.heading;
       const start = { x: q.x, y: q.y };
       Object.assign(q, point(q, 145, a));
@@ -361,7 +369,7 @@ function armyTick(dt) {
       (soul.form === FORM.THUNDER_BEAST ? 1.15 : soul.form === FORM.THUNDER_PRISON ? 1.2 : 1);
     if (q.wait <= 0 && q.target?.hp > 0 && dist(q.target, q) <= q.range) {
       q.wait = divisions[q.k].delay;
-      strikeSquad(q, q.target, q.k === 4);
+      strikeSquad(q, q.target, q.k === TROOP.CAVALRY);
     }
   }
   war.counter = war.charge = false;

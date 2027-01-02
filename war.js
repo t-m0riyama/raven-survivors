@@ -67,8 +67,8 @@ function resetWar() {
     charge: false,
     glory: 0,
   };
-  addTroops(0, 6);
-  addTroops(1, 6);
+  addTroops(TROOP.SHIELD, 6);
+  addTroops(TROOP.SWORD, 6);
   announce(banners[id] + "　北へ進軍");
 }
 function warGoal() {
@@ -263,8 +263,8 @@ menu.addEventListener("click", (ev) => {
   } else
     addTroops(
       [
-        [0, 2, 4],
-        [1, 3],
+        [TROOP.SHIELD, TROOP.BOW, TROOP.CAVALRY],
+        [TROOP.SWORD, TROOP.MAGE],
       ][i][n],
       12,
     );

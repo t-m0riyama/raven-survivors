@@ -182,7 +182,7 @@ function troopTile(k, leader) {
       ctx.fillStyle = col;
       ctx.fillRect(x, y, w, h);
     };
-    if (k === 4) {
+    if (k === TROOP.CAVALRY) {
       path(
         cloth,
         [-14, 1],
@@ -204,13 +204,13 @@ function troopTile(k, leader) {
     rect(-4, -11, 8, 3, "#0b1021");
     rect(-2, -10, 1, 1, gold);
     rect(2, -10, 1, 1, gold);
-    if (k === 3) path(cloth, [-7, -11], [0, -23], [6, -11]);
+    if (k === TROOP.MAGE) path(cloth, [-7, -11], [0, -23], [6, -11]);
     else rect(-1, -19, 2, 6, gold);
-    if (k === 0) {
+    if (k === TROOP.SHIELD) {
       path(gold, [-10, -5], [0, -7], [2, 2], [-4, 8], [-10, 3]);
       rect(-7, -3, 5, 6, cloth);
     }
-    if (k === 2) {
+    if (k === TROOP.BOW) {
       ctx.strokeStyle = gold;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -218,7 +218,7 @@ function troopTile(k, leader) {
       ctx.stroke();
     } else {
       rect(8, -16, 2, 17, gold);
-      if (k === 3) path("#ba86ff", [5, -17], [9, -23], [13, -17], [9, -13]);
+      if (k === TROOP.MAGE) path("#ba86ff", [5, -17], [9, -23], [13, -17], [9, -13]);
       else path(steel, [7, -6], [8, -19], [10, -23], [11, -6]);
     }
   });
