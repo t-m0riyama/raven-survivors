@@ -2097,7 +2097,7 @@
         if (unique.has(RELIC.NIGHT_CLOAK)) heal(p.max * 0.15);
         spectacle(id, wake[id]);
       }
-      for (let i = 0; i < 7; i++)
+      for (let i = 0; i < SKILL.POWER; i++)
         if (L[i] && (cd[i] -= dt) <= 0) {
           let delay = i
             ? [0, 0.8, 0.18, 1, 1.25, 1.8, 2][i]
@@ -2798,7 +2798,7 @@
           w - 176,
         );
         hudText(
-          L.slice(0, 7)
+          L.slice(0, SKILL.POWER)
             .map((l, i) => (l ? (items[i] || weaponName()) + " " + l : ""))
             .filter(Boolean)
             .join("　"),

@@ -26,7 +26,7 @@ page = re.sub(r"/\*([A-Z]+)\*/", source, (root / "game.html").read_text())
 for name in used:
     if used.count(name) > 1:
         raise SystemExit(f"game.html embeds {name} twice")
-unused = {p.name for p in root.glob("*.js")} - set(used)
+unused = {*STYLES.values(), *(p.name for p in root.glob("*.js"))} - set(used)
 if unused:
     raise SystemExit(f"No placeholder in game.html for {', '.join(sorted(unused))}")
 

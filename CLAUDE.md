@@ -14,7 +14,7 @@ uv run --no-project --with playwright python test.py        # ゲーム本体の
 uv run --no-project --with playwright python test_ui.py     # 画面配置・操作・設定のテスト(項目ごとに並列、約10秒)
 uv run --no-project --with playwright python balance.py     # 対ボス討伐時間の比較。--souls で変身形態別
 uv run --no-project --with playwright python war_balance.py # 冥界大戦の自動進軍。--veteran / --protected / --log / --stress
-python3 lint.py                                             # 結合後のスクリプトの未定義名などを検査(Node.js が必要)
+python3 lint.py                                             # 結合後のスクリプトの未定義名、番号の名前などを検査(Node.js が必要)
 uv run --no-project --with playwright python replay/run.py 旧.html # 旧版と同じ戦闘・描画・音・画面になるかを比較(約90秒)
 python3 ios_check/run.py                                    # iOS シミュレータの Safari を実際のタッチで操作して検証(約2〜3分)
 python3 benchmark.py index.html                             # 起動済み iOS シミュレータで FPS 測定。--ult / --grand / --pair
@@ -59,9 +59,9 @@ with sync_playwright() as pw:
 `build.py` が `game.html` 内の `/*UI*/` や `/*COMBAT*/` などのプレースホルダを、`ui.css` と各 `.js` の中身に置き換える。import / export はなく、全ファイルが1つの `<script>` のスコープを共有する。
 
 - トップレベルの名前が他ファイルと重複すると、構文エラーでゲーム全体が動かなくなる。
-- 評価順は `build.py` の列挙順ではなく、**`game.html` のプレースホルダの並び順**で決まる。たとえば `records.js` はトップレベルで `save.challenges`(`runs.js`)と `save.scores`(`moon.js`)を読むため、最後にある。
+- 評価順は、**`game.html` のプレースホルダの並び順**で決まる。たとえば `records.js` はトップレベルで `save.challenges`(`runs.js`)と `save.scores`(`moon.js`)を読むため、最後にある。
 - `dist`、`point`、`angle`、`hit` 用の `grid` など、プレースホルダより後ろの `const` / `let` は、モジュールのトップレベルでは使えない(関数の中なら使える)。
-- モジュールを追加するときは、`game.html` のプレースホルダと `build.py` の両方に登録する。出撃ごとの状態は `resetXxx()` にまとめ、`start()` から呼ぶ。
+- モジュールを追加するときは、`game.html` にプレースホルダを置く(`/*TOWN*/` なら `town.js`)。出撃ごとの状態は `resetXxx()` にまとめ、`start()` から呼ぶ。
 - `assets/*.webp` と `*.mp3` は自動で埋め込まれ、拡張子を除いたファイル名がキーになる(`I.souls`、`cue("steel")`)。`battle.mp3` だけは BGM として別に扱う。
 
 ## 実行時の構造
@@ -74,6 +74,7 @@ with sync_playwright() as pw:
 - 主なグローバル変数: `p`(主人公の状態)、`t`(経過秒)、`foes`(敵)、`L`(強化レベル。0 が固有武器)、`id`(主人公 0〜2)、`moon`(難易度 0〜2)、`runKind`(戦場 0〜6、`WAR = 6`)、`war`(冥界大戦以外では `null`)。
 - `runKind` と `war` による分岐は `game.html` と多くのモジュールに散っている。戦場のルールを変えるときは、全体を検索して漏れを防ぐ。
 - ボス番号は 1 ウォルフ、2 モルグラン、3 ガルド、4 ヴェスパー。魂の基本形態の番号も同じだが、主人公の `id`(1 ウォルフ、2 モルグラン)とは別の体系。
+- 戦場や加護などの番号は、名称の配列の隣にある定数で書く(`RUN`、`GIFT`、`DEAL`、`RELIC`、`SKILL`、`PERK`、`STAT`、`ELEMENT`)。値が同じでも別の体系の定数を使わない。`lint.py` が綴りと、`lint_names.mjs` に登録した置き場所(`gifts.has()` には `GIFT` など)を検査する。
 - 攻撃の対象は、`update()` ごとに作り直す空間インデックス `grid` から `nearby()` で探す。冥界大戦の建物は `grid` にだけ入れ、`foes` には入れない(撃破数、経験値、魂を発生させないため)。
 
 ## セーブデータの互換性
