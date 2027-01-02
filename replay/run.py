@@ -37,6 +37,8 @@ CASES = {
     "no upgrades": dict(hero=1, kind=0, moon=0, seconds=120, kills=100, weak=True),
     "reduced motion": dict(hero=0, kind=0, moon=1, seconds=100, kills=100, reduced=True, soul=3, uneven=True),
     "slow phone": dict(hero=2, kind=0, moon=0, seconds=100, kills=100, touch=True, soul=4, frames=True),
+    "large text": dict(hero=0, kind=0, moon=1, seconds=100, kills=100, large=True, size=(320, 568)),
+    "large text, wide": dict(hero=1, kind=2, moon=2, kills=1, large=True, size=(844, 310)),
     "thunder fusion": dict(hero=1, kind=0, moon=0, seconds=100, kills=100, fusion=[1, 3]),
     "eclipse fusion": dict(hero=0, kind=0, moon=0, seconds=100, kills=100, fusion=[2, 4]),
     "every second life": dict(hero=2, kind=0, moon=0, kills=100, all=True, dying=True),
