@@ -95,7 +95,7 @@ function aid(dt) {
   a.dir = target.x >= a.x ? 1 : -1;
   a.strike = t;
   const power =
-    (15 + 4 * L[0]) * (1 + 0.1 * village.build[2]) * (ascended ? 1.5 : 1);
+    (15 + 4 * L[SKILL.WEAPON]) * (1 + 0.1 * village.build[2]) * (ascended ? 1.5 : 1);
   if (n === 0) {
     const dir = angle(a, target);
     effect(a, colors[n], 0, point(a, 310, dir));

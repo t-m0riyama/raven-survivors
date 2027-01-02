@@ -286,7 +286,7 @@ function soulPower(n, base) {
       ? soul.slots.reduce((s, k) => s + (soul.upgrades[k] || 0), 0)
       : soul.upgrades[n] || 0;
   return (
-    (base + 4 * L[0]) * (1 + 0.2 * level) * (ascended ? 2 : awake ? 1.5 : 1)
+    (base + 4 * L[SKILL.WEAPON]) * (1 + 0.2 * level) * (ascended ? 2 : awake ? 1.5 : 1)
   );
 }
 function soulSpeed() {

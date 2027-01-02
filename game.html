@@ -639,6 +639,24 @@
       I[key] = new Image();
       I[key].src = url;
     }
+    // Numbers of items, desc and L. WEAPON is the hero's own; POWER and later are passive.
+    const SKILL = {
+      WEAPON: 0,
+      FEATHER: 1,
+      MOON_RING: 2,
+      WATER_BLADE: 3,
+      THUNDER: 4,
+      HELLFIRE: 5,
+      PLAGUE: 6,
+      POWER: 7,
+      HASTE: 8,
+      MOVE: 9,
+      MAX_HP: 10,
+      ARMOR: 11,
+      PICKUP: 12,
+      HEAT: 13,
+      AWAKENING: 14,
+    };
     const names = ["レイブン", "アイン・ウォルフ", "モルグラン"],
       art = ["h", "a", "m"],
       wake = ["黒翼覚醒", "魔角覚醒", "王冠崩壊"],
@@ -954,7 +972,7 @@
       } else silence();
     };
     const evolutions = ["月蝕刀・水鏡", "雷皇剣・蒼牙", "冥王の獄炎"],
-      required = [7, 8, 10];
+      required = [SKILL.POWER, SKILL.HASTE, SKILL.MAX_HP];
     const tiers = ["銅", "銀", "金", "伝説"],
       hues = ["#ed995f", "#cfe5ff", "#ffcf49", "#ed95ff"];
     const ranks = ["", "GOOD", "GREAT", "EXCELLENT", "RAMPAGE", "LEGENDARY"];
@@ -1128,7 +1146,7 @@
     let ascended, awakeKills, ascents, awakeDuration;
     function awakenKill() {
       if (!awake) {
-        heat = Math.min(100, heat + 4 * (1 + 0.2 * L[13] + gearStats[5] / 100));
+        heat = Math.min(100, heat + 4 * (1 + 0.2 * L[SKILL.HEAT] + gearStats[5] / 100));
         return;
       }
       if (ascended || ++awakeKills < ascendGoal) return;
@@ -1184,7 +1202,7 @@
       shake = 0;
       banner = null;
       L = Array(15).fill(0);
-      L[0] = lv = 1;
+      L[SKILL.WEAPON] = lv = 1;
       cd = Array(7).fill(0);
       swings =
         stage =
@@ -1328,9 +1346,9 @@
       cue("thunder", 0.37, 0.65, 0.12);
     }
     const weapons = [
-      [1, 2, 3],
-      [2, 4],
-      [5, 6],
+      [SKILL.FEATHER, SKILL.MOON_RING, SKILL.WATER_BLADE],
+      [SKILL.MOON_RING, SKILL.THUNDER],
+      [SKILL.HELLFIRE, SKILL.PLAGUE],
     ];
     function weaponName() {
       return evolved ? evolutions[id] : skills[id];
@@ -1338,21 +1356,21 @@
     function choices() {
       return L.map((_, i) => i).filter(
         (i) =>
-          !(runKind === RUN.ONE_HP && i === 10) &&
-          !(runKind === RUN.NO_AWAKENING && i >= 13) &&
-          (!i || i > 6 || weapons[id].includes(i)) &&
+          !(runKind === RUN.ONE_HP && i === SKILL.MAX_HP) &&
+          !(runKind === RUN.NO_AWAKENING && i >= SKILL.HEAT) &&
+          (!i || i > SKILL.PLAGUE || weapons[id].includes(i)) &&
           L[i] < (i ? 5 : 8),
       );
     }
     // Passive skills add a fixed amount per level: show the total before and after.
     const gains = {
-      7: ["全攻撃 +", 15, "%"],
-      8: ["攻撃頻度 +", 12, "%"],
-      9: ["移動速度 +", 10, "%"],
-      11: ["被ダメージ −", 1, ""],
-      12: ["回収距離 +", 25, ""],
-      13: ["蓄積速度 +", 20, "%"],
-      14: ["覚醒 +", 2, "秒"],
+      [SKILL.POWER]: ["全攻撃 +", 15, "%"],
+      [SKILL.HASTE]: ["攻撃頻度 +", 12, "%"],
+      [SKILL.MOVE]: ["移動速度 +", 10, "%"],
+      [SKILL.ARMOR]: ["被ダメージ −", 1, ""],
+      [SKILL.PICKUP]: ["回収距離 +", 25, ""],
+      [SKILL.HEAT]: ["蓄積速度 +", 20, "%"],
+      [SKILL.AWAKENING]: ["覚醒 +", 2, "秒"],
     };
     function gainText(i) {
       if (!gains[i]) return "";
@@ -1365,7 +1383,7 @@
     function upgradeTag(i) {
       if (i < 0) return "";
       const evolving =
-        !evolved && (i ? i === required[id] && L[i] < 2 : L[0] < 6);
+        !evolved && (i ? i === required[id] && L[i] < 2 : L[SKILL.WEAPON] < 6);
       return (
         (L[i] ? "" : '<i class="tag">NEW</i>') +
         (evolving ? '<i class="tag evolve">進化</i>' : "")
@@ -1391,7 +1409,7 @@
             " への進化<br>" +
             skills[id] +
             " " +
-            L[0] +
+            L[SKILL.WEAPON] +
             "/6　" +
             items[req] +
             " " +
@@ -1403,14 +1421,14 @@
           j === 0 &&
           lv % 3 === 0 &&
           !evolved &&
-          pool.includes(L[0] < 6 ? 0 : req);
+          pool.includes(L[SKILL.WEAPON] < 6 ? SKILL.WEAPON : req);
         const i = force
-          ? L[0] < 6
-            ? 0
+          ? L[SKILL.WEAPON] < 6
+            ? SKILL.WEAPON
             : req
           : (pool[Math.floor(Math.random() * pool.length)] ?? -1);
         if (i >= 0) pool.splice(pool.indexOf(i), 1);
-        html += `<button class="card" onclick="choose(${i})">✦　${i < 0 ? (noHeal() ? "金貨＋5" : "回復") : (items[i] || weaponName()) + "　Lv." + (L[i] + 1)}${upgradeTag(i)}<small>${i < 0 && noHeal() ? "戦闘報酬" : i === 10 ? (noHeal() ? "最大HP +" : "最大HPと現在HP +") + hpGain() : gainText(i) || desc[i] || "HP +40"}</small></button>`;
+        html += `<button class="card" onclick="choose(${i})">✦　${i < 0 ? (noHeal() ? "金貨＋5" : "回復") : (items[i] || weaponName()) + "　Lv." + (L[i] + 1)}${upgradeTag(i)}<small>${i < 0 && noHeal() ? "戦闘報酬" : i === SKILL.MAX_HP ? (noHeal() ? "最大HP +" : "最大HPと現在HP +") + hpGain() : gainText(i) || desc[i] || "HP +40"}</small></button>`;
       }
       html += "</div>";
       screen("up", html);
@@ -1431,7 +1449,7 @@
         return "回復";
       }
       L[i]++;
-      if (i === 10) {
+      if (i === SKILL.MAX_HP) {
         const gain = hpGain();
         soul.baseHP += 25;
         p.max += gain;
@@ -1440,7 +1458,7 @@
       return (items[i] || weaponName()) + " Lv." + L[i];
     }
     function evolve() {
-      if (evolved || L[0] < 6 || L[required[id]] < 2) return false;
+      if (evolved || L[SKILL.WEAPON] < 6 || L[required[id]] < 2) return false;
       evolved = true;
       rewardNote("武器進化　" + weaponName(), true);
       burst(p, colors[id], 35);
@@ -1699,7 +1717,7 @@
       if (source?.elite) n = Math.round(n * 1.5);
       if (source?.elite === 1) source.hp = Math.min(source.max, source.hp + n);
       if (soul.stats.armor || soul.rage) n = Math.round(n * (soul.stats.armor || 1) * (soul.rage ? 1.5 : 1));
-      p.hp -= Math.max(1, n - L[11] - save.perks[4]);
+      p.hp -= Math.max(1, n - L[SKILL.ARMOR] - save.perks[4]);
       inv = 0.55;
       cue("kick", 0.72, 0.8, 0, "hurt");
       cue("steel", 0.22, 0.72, 0.025, "armor");
@@ -1709,7 +1727,7 @@
         "#ff7265",
         48,
         null,
-        "−" + Math.max(1, n - L[11] - save.perks[4]),
+        "−" + Math.max(1, n - L[SKILL.ARMOR] - save.perks[4]),
       );
     }
     function attack(i, e) {
@@ -1719,17 +1737,17 @@
         r = 108 + l * 7,
         reach = soul.form === 2 ? 1.15 : 1,
         on = awake > 0;
-      if (i === 2) {
+      if (i === SKILL.MOON_RING) {
         for (let j = 0; j < 3; j++)
           area(point(p, 68, t * 3 + j * 2.094), 21, l * 3 + 3, "#f6d696");
         return;
       }
       if (!e) return false;
-      if (i === 1) {
+      if (i === SKILL.FEATHER) {
         for (let v of nearby(p, 330).slice(0, l + 1))
           feathers.push({ ...p, target: v, life: 1.5 });
       }
-      if (i === 3 || (!i && id === 0 && (on || evolved))) {
+      if (i === SKILL.WATER_BLADE || (!i && id === 0 && (on || evolved))) {
         for (const direction of !i && ascended
           ? [a, a - 0.48, a + 0.48]
           : [a]) {
@@ -1745,9 +1763,9 @@
             }
         }
       }
-      if (i === 4) chain(e, n, l + 1);
-      if (i === 5) zone(e, 54 + l * 6);
-      if (i === 6) zone(e, 60 + l * 6, false, true);
+      if (i === SKILL.THUNDER) chain(e, n, l + 1);
+      if (i === SKILL.HELLFIRE) zone(e, 54 + l * 6);
+      if (i === SKILL.PLAGUE) zone(e, 60 + l * 6, false, true);
       if (i) return;
       if (
         dist(e) > (id === 2 ? 300 : r + (on ? 60 : 0)) * reach &&
@@ -1850,7 +1868,7 @@
             (keys.KeyW || keys.ArrowUp || 0);
       let speed =
         ([151, 172, 133][id] * (soul.stats.move || 1) *
-          (1 + L[9] * 0.1 + save.perks[3] * 0.03 + gearStats[3] / 100) *
+          (1 + L[SKILL.MOVE] * 0.1 + save.perks[3] * 0.03 + gearStats[3] / 100) *
           (war ? .85 : 1) * dt) /
         Math.max(stick ? 22 : 1, Math.hypot(u, v));
       // Smooth acceleration and braking independently of the refresh rate.
@@ -2061,7 +2079,7 @@
         awakeDuration = awake =
           15 +
           (gifts.has(GIFT.RESONANCE) ? 5 : 0) +
-          L[14] * 2 +
+          L[SKILL.AWAKENING] * 2 +
           save.perks[7] +
           gearStats[7];
         if (unique.has(RELIC.NIGHT_CLOAK)) heal(p.max * 0.15);
@@ -2094,7 +2112,7 @@
           } else
             for (let e of nearby(z, z.r)) {
               element(e, z.green ? 3 : 2);
-              hit(e, 6 + (z.green ? L[6] : L[5]) * 2);
+              hit(e, 6 + (z.green ? L[SKILL.PLAGUE] : L[SKILL.HELLFIRE]) * 2);
               if (z.green) e.poison = 3;
             }
         }
@@ -2178,7 +2196,7 @@
       foes = foes.filter((e) => e.hp > 0);
       for (let a of drops) {
         let d = dist(a);
-        if (d < 85 + 25 * L[12] + gearStats[6] || drops.length > 280)
+        if (d < 85 + 25 * L[SKILL.PICKUP] + gearStats[6] || drops.length > 280)
           a.pull = true;
         if (a.pull) Object.assign(a, point(a, dt * 460, angle(a, p)));
         if (d < 18) {
@@ -3355,7 +3373,7 @@
       } else drawBlade();
       g.restore();
       g.restore();
-      if (L[2])
+      if (L[SKILL.MOON_RING])
         for (let j = 0; j < 3; j++) {
           let a = point(p, 68, t * 3 + j * 2.094);
           text("☽", a.x, a.y, 22);

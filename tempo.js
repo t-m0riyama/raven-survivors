@@ -178,7 +178,7 @@ function combatReport() {
 function attackFactor() {
   return (
     (1 +
-      0.15 * L[7] +
+      0.15 * L[SKILL.POWER] +
       save.perks[0] * 0.05 +
       gearStats[0] / 100 +
       [0, 0.05, 0.1, 0.15, 0.2, 0.3][rank]) *
@@ -190,7 +190,7 @@ function attackFactor() {
 function speedFactor() {
   return (
     soulSpeed() * (deals.has(DEAL.DEMON) ? 2 : 1) *
-    (1 + 0.12 * L[8] + save.perks[2] * 0.03 + gearStats[2] / 100)
+    (1 + 0.12 * L[SKILL.HASTE] + save.perks[2] * 0.03 + gearStats[2] / 100)
   );
 }
 function growth(x) {
