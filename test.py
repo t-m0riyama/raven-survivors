@@ -820,6 +820,28 @@ with sync_playwright() as pw:
     }''')
     page.reload()
     assert page.evaluate('journal.shortFloors.score.best===4242&&combineRecords(1,-1,-1).runs===0&&save.challenges[1].best===0')
+    # Chain blasts also kill enemies that resolveDeaths() has already passed.
+    for victim in ["boss", "minion", "undying"]:
+        for first in [True, False]:
+            result=page.evaluate('''([victim,first])=>{
+              const random=Math.random
+              save.sound=false;id=0;moon=0;runKind=RUN.CORRIDOR;start()
+              inv=99;gifts.add(GIFT.CHAIN_BLAST);t=80;stage=1
+              spawn=nextElite=nextWave=roundAt=1e9;nextSite=nextRite=9;altar=site=null;foes=[];cd.fill(99)
+              const add={boss:()=>enemy(BOSS.MORGLAN),minion:()=>enemy(),undying:()=>elite(ELITE.UNDYING)}[victim]
+              if(first)add();enemy();const bomb=foes.at(-1);if(!first)add()
+              const target=foes.find(e=>e!==bomb)
+              Object.assign(target,{x:p.x+200,y:p.y,hp:1,timer:9,rage:true,finalPhase:true})
+              Object.assign(bomb,{x:p.x+230,y:p.y,hp:0})
+              const before=kills,dropsBefore=drops.length
+              Math.random=()=>.01
+              try{update(1/60)}finally{Math.random=random}
+              const result=[kills-before,sortie.boss,drops.length-dropsBefore,foes.includes(target)]
+              for(let i=0;i<300&&mode==="run";i++){inv=99;update(1/60)}
+              return [...result,mode]
+            }''',[victim,first])
+            expected={"boss":[2,1,2,False,"absorb"],"minion":[2,0,2,False,"run"],"undying":[1,0,1,True,"run"]}[victim]
+            assert result==expected,(victim,first,result)
     page.evaluate("save.sound=true;persist();title()")
     sound=page.locator("#sound")
     assert sound.inner_text()=="音ON" and sound.get_attribute("aria-pressed")=="true"
