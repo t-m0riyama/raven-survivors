@@ -1,5 +1,4 @@
 // The fight: enemies, attacks, damage and update(), which advances it by one step.
-const ranks = ["", "GOOD", "GREAT", "EXCELLENT", "RAMPAGE", "LEGENDARY"];
 // Numbers of eliteNames; 0 or undefined is an ordinary enemy.
 const ELITE = {
   BLOOD_MOON: 1,

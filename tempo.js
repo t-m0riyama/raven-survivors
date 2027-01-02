@@ -139,12 +139,6 @@ function drawRewards() {
   });
   g.restore();
 }
-function enemyBar(e, x, y, w, h, color) {
-  const q = e.hp / e.max;
-  e.shadowHP = Math.max(q, (e.shadowHP ?? 1) - 0.012);
-  bar(x, y, w, h, e.shadowHP, "#e4b36e");
-  box(x, y, w * Math.max(0, q), h, color);
-}
 function giftNames() {
   return Array.from(gifts, (x) => blessings[x]).join("・") || "なし";
 }

@@ -3,7 +3,7 @@
 const samples = {},
   voices = new Set(),
   recent = new Map();
-let bus, effectsGain; // audio itself is declared beside save
+let bus, effectsGain; // audio itself is declared beside save in game.html
 function unlockSound() {
   if (!save.sound || !window.AudioContext) return;
   if (!audio) {
