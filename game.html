@@ -2786,13 +2786,37 @@
     }
     // The HUD has its own scale so that a short landscape screen does not shrink
     // its text. Origin and size exclude the safe area (notch, home indicator).
+    // crowded: large text is on and the screen is small, so the text needs more room.
     function drawHUD() {
-      const col = colors[id],
-        { w, h, compact, wide } = hud,
-        mid = w / 2;
+      const { w, h } = hud,
+        mid = w / 2,
+        crowded = hudScale() > 1.28;
       g.save();
       g.setTransform(U * hud.d, 0, 0, U * hud.d, hud.x * U * hud.d, hud.y * U * hud.d);
       box(-hud.x, -hud.y, innerWidth / U, 75 + hud.y, "#080712be");
+      drawVitals(crowded);
+      drawSoulHUD();
+      drawRewards();
+      drawGuide();
+      minimap();
+      drawPurse(crowded);
+      if (id === HERO.MORGLAN) drawSovereignHUD();
+      if (ally) drawAllyCharge();
+      if (combo >= 2) drawCombo();
+      if (war) drawWarHUD();
+      else drawBottomRows();
+      const y = drawBossBars();
+      if (performance.now() < resumeAt)
+        hudText("再開", mid, h / 2 - 62, 20, "#fff4d8", 200);
+      if (cut > 0 && banner) drawBanner(y);
+      else if (notice > 0) drawNotice(y);
+      g.restore();
+    }
+    // Health, heat or awakening, time, level and experience, along the top.
+    function drawVitals(crowded) {
+      const col = colors[id],
+        { w, wide } = hud,
+        mid = w / 2;
       bar(12, 12, 122, 15, p.hp / p.max, id === HERO.MORGLAN && p.hp <= p.max / 4 ? "#ff2338" : "#ad2942");
       hudText(Math.ceil(p.hp) + " / " + p.max, 73, 24, 12, "white", 118);
       bar(
@@ -2817,7 +2841,6 @@
       hudText(clock(t), mid, 28, 23, "#fff4d8", center);
       // The biggest text leaves no room for a third row: on a narrow screen the
       // awakening progress then stands in for the level.
-      const crowded = hudScale() > 1.28;
       if (!awake || wide || !crowded)
         hudText("Lv." + lv + "　撃破 " + kills, mid, 51, 13, "#eed198", wide ? 180 : center);
       if (awake) {
@@ -2832,103 +2855,110 @@
         );
       }
       bar(0, 68, w, 5, xp / (5 + lv * 2), "#52cce8");
-      drawSoulHUD();
-      drawRewards();
-      drawGuide();
-      minimap();
+    }
+    // Difficulty, gold and bargains, below the map.
+    function drawPurse(crowded) {
+      const { w } = hud;
       const row = (i) => 179 + i * (crowded ? 19 : 16);
       if (moon) hudText("☾ " + moons[moon].name, w - 50, row(0), 12, moons[moon].ink, 92);
       hudText("◆ " + save.gold, w - 50, row(1), 13, "#ffd36e", 92);
       [...deals].forEach((i, j) =>
         hudText(pactLabel(i), w - 52, row(2 + j), 12, bargains[i][3], 96),
       );
-      if (id === HERO.MORGLAN) drawSovereignHUD();
-      if (ally) {
-        const ready = ally.charge === linkGoal;
-        box(6, 225, 108, 32, "#090c18c9");
-        hudText(
-          ready
-            ? "連携準備完了"
-            : supports[ally.n] + " " + ally.charge + "/" + linkGoal,
-          60,
-          241,
-          12,
-          ready ? "#ffe692" : colors[ally.n],
-          102,
-        );
-        bar(
-          12,
-          248,
-          96,
-          4,
-          ally.charge / linkGoal,
-          ready ? "#ffe692" : colors[ally.n],
-        );
-      }
-      if (combo >= 2) {
-        const tint = [
-          "white",
-          "#9effd5",
-          "#68dfff",
-          "#ffe477",
-          "#ff9859",
-          "#ff7fe4",
-        ][rank];
-        box(6, 168, 108, 52, "#100d1ab5");
-        hudText(
-          combo + " HIT",
-          60,
-          188,
-          17 + Math.max(0, 0.25 - (t - lastKill)) * 20,
-          tint,
-          102,
-        );
-        hudText(ranks[rank] || "COMBO", 60, 206, 12, tint, 102);
-        bar(12, 212, 96, 3, 1 - (t - lastKill) / 3, tint);
-      }
-      if (war) drawWarHUD();
-      else {
-        hudText(climate[sky], w - 41, h - 44, 12, "#ffe6c3", 74);
-        hudText(
-          t < dashReady ? "回避 " + (dashReady - t).toFixed(1) : "回避 ◆",
-          46,
-          h - 44,
-          12,
-          t < dashReady ? "#ccc" : "#94f9ff",
-          76,
-        );
-        hudText(
-          "◆ " +
-            (runKind === RUN.CORRIDOR
-              ? "第" +
-                (floorIndex + 1) +
-                "層 " +
-                floorNames[floorIndex % 10] +
-                (stage ? " ボス戦" : " " + Math.ceil(75 - t + roundAt) + "秒")
-              : t < 90
-                ? "滝の遺跡"
-                : t < 210
-                  ? "月蝕の橋"
-                  : "火山の王座") +
-            " ◆",
-          mid,
-          h - 44,
-          13,
-          "#efd4a2",
-          w - 176,
-        );
-        hudText(
-          L.slice(0, SKILL.POWER)
-            .map((l, i) => (l ? (items[i] || weaponName()) + " " + l : ""))
-            .filter(Boolean)
-            .join("　"),
-          mid,
-          h - 21,
-          14,
-          "white",
-          w - 16,
-        );
-      }
+    }
+    function drawAllyCharge() {
+      const ready = ally.charge === linkGoal;
+      box(6, 225, 108, 32, "#090c18c9");
+      hudText(
+        ready
+          ? "連携準備完了"
+          : supports[ally.n] + " " + ally.charge + "/" + linkGoal,
+        60,
+        241,
+        12,
+        ready ? "#ffe692" : colors[ally.n],
+        102,
+      );
+      bar(
+        12,
+        248,
+        96,
+        4,
+        ally.charge / linkGoal,
+        ready ? "#ffe692" : colors[ally.n],
+      );
+    }
+    function drawCombo() {
+      const tint = [
+        "white",
+        "#9effd5",
+        "#68dfff",
+        "#ffe477",
+        "#ff9859",
+        "#ff7fe4",
+      ][rank];
+      box(6, 168, 108, 52, "#100d1ab5");
+      hudText(
+        combo + " HIT",
+        60,
+        188,
+        17 + Math.max(0, 0.25 - (t - lastKill)) * 20,
+        tint,
+        102,
+      );
+      hudText(ranks[rank] || "COMBO", 60, 206, 12, tint, 102);
+      bar(12, 212, 96, 3, 1 - (t - lastKill) / 3, tint);
+    }
+    // Weather, dodge, place and weapons, along the bottom.
+    function drawBottomRows() {
+      const { w, h } = hud,
+        mid = w / 2;
+      hudText(climate[sky], w - 41, h - 44, 12, "#ffe6c3", 74);
+      hudText(
+        t < dashReady ? "回避 " + (dashReady - t).toFixed(1) : "回避 ◆",
+        46,
+        h - 44,
+        12,
+        t < dashReady ? "#ccc" : "#94f9ff",
+        76,
+      );
+      hudText(
+        "◆ " +
+          (runKind === RUN.CORRIDOR
+            ? "第" +
+              (floorIndex + 1) +
+              "層 " +
+              floorNames[floorIndex % 10] +
+              (stage ? " ボス戦" : " " + Math.ceil(75 - t + roundAt) + "秒")
+            : t < 90
+              ? "滝の遺跡"
+              : t < 210
+                ? "月蝕の橋"
+                : "火山の王座") +
+          " ◆",
+        mid,
+        h - 44,
+        13,
+        "#efd4a2",
+        w - 176,
+      );
+      hudText(
+        L.slice(0, SKILL.POWER)
+          .map((l, i) => (l ? (items[i] || weaponName()) + " " + l : ""))
+          .filter(Boolean)
+          .join("　"),
+        mid,
+        h - 21,
+        14,
+        "white",
+        w - 16,
+      );
+    }
+    // Returns the height where the banner or the notice goes, below the bars.
+    // enemyBar also shrinks the trailing bar: call it once per frame.
+    function drawBossBars() {
+      const { w, compact, wide } = hud,
+        mid = w / 2;
       // Bosses share one row when there is room, so the hero stays uncovered.
       const targets = foes.filter((e) => e.b),
         columns = wide ? Math.max(1, targets.length) : 1,
@@ -2961,18 +2991,17 @@
         if (!wide) y += 30;
       });
       if (wide && targets.length) y += compact ? 14 : 30;
-      if (performance.now() < resumeAt)
-        hudText("再開", mid, h / 2 - 62, 20, "#fff4d8", 200);
-      if (cut > 0 && banner) drawBanner(y);
-      else if (notice > 0) {
-        const tall = compact ? 32 : 42,
-          size = compact ? 18 : 22,
-          width = compact ? Math.min(w - 200, 480) : w - 96,
-          x = compact ? mid - width / 2 : 0;
-        box(x, y + 3, width, tall, "#100b16dd");
-        hudText(msg, x + width / 2, y + (compact ? 25 : 31), size, "#ffe2a7", width - 12);
-      }
-      g.restore();
+      return y;
+    }
+    function drawNotice(y) {
+      const { w, compact } = hud,
+        mid = w / 2;
+      const tall = compact ? 32 : 42,
+        size = compact ? 18 : 22,
+        width = compact ? Math.min(w - 200, 480) : w - 96,
+        x = compact ? mid - width / 2 : 0;
+      box(x, y + 3, width, tall, "#100b16dd");
+      hudText(msg, x + width / 2, y + (compact ? 25 : 31), size, "#ffe2a7", width - 12);
     }
     // Anchor each finisher to the position where its damage was applied.
     function finisher() {
@@ -3184,56 +3213,24 @@
         }
       g.restore();
     }
+    // Canvas settings such as lineWidth carry over from one step to the next: keep the order.
     function draw() {
-      let home = [
-          "title",
-          "select",
-          "shop",
-          "gear",
-          "partners",
-          "moons",
-          "hub",
-        ].includes(mode),
-        bg = home
-          ? "bg"
-          : war ? ["quarry","bg","throne"][war.fort.i] : runKind === RUN.CORRIDOR
-            ? [
-                "quarry",
-                "bg",
-                "throne",
-                "bg",
-                "throne",
-                "quarry",
-                "bg",
-                "throne",
-                "quarry",
-                "throne",
-              ][floorIndex % 10]
-            : t < 90
-              ? "quarry"
-              : t < 210
-                ? "bg"
-                : "throne";
-      landscape(bg, home);
+      const home = [
+        "title",
+        "select",
+        "shop",
+        "gear",
+        "partners",
+        "moons",
+        "hub",
+      ].includes(mode);
+      landscape(stageImage(home), home);
       if (home) {
-        if (mode === "title") {
-          const time = reduced ? 0 : performance.now() / 1000;
-          const radius = Math.min(W * 0.26, H * 0.16);
-          glow(W / 2, H * 0.42, radius * 1.67, "#ff3815dc");
-          ring(
-            W / 2,
-            H * 0.42,
-            radius,
-            moon === 2 ? "#991ede" : moon === 1 ? "#ff3641" : "#b62222",
-          );
-          ring(W / 2, H * 0.42, radius * 0.95, "#300e19");
-          seal(W / 2, H * 0.42, radius * 1.1, "#ffbe7977", time * 0.09);
-          weather(time, "throne");
-          sprite("h", W / 2, H * 0.53, H * 0.45);
-        }
+        if (mode === "title") drawTitle();
         return;
       }
 
+      // The battlefield, from the ground up.
       g.save();
       if (!reduced && sky) weather(t, sky === 3 ? "throne" : "bg");
       const jitter = shakeOn() ? shake * 17 : 0;
@@ -3243,6 +3240,82 @@
       );
       drawField();
       if(war)drawWarField();
+      drawHalo();
+      drawGroundMarks();
+      if (cut > 0 && banner?.finish && !reduced) {
+        finisher();
+        drawLink();
+      }
+      drawZones();
+      for (let f of feathers) text("➶", f.x, f.y, 22, "#cea4ff");
+      for (let a of drops) {
+        if (visible(a.x, a.y)) g.drawImage(gem, a.x - 10, a.y - 11, 20, 22);
+      }
+      drawSite();
+      drawAltar();
+      drawChests();
+      drawBolts();
+      g.lineWidth = 1;
+      for (let e of foes) drawFoe(e);
+      drawEliteLabels();
+      if (id === HERO.MORGLAN) drawJudgment();
+      if(war)drawTroops();
+      drawSoulAura();
+      drawOmens();
+      trail();
+      drawPartner();
+      drawHero();
+      if (L[SKILL.MOON_RING])
+        for (let j = 0; j < 3; j++) {
+          let a = point(p, 68, t * 3 + j * 2.094);
+          text("☽", a.x, a.y, 22);
+        }
+      drawSparks();
+      drawEffects();
+      g.restore();
+
+      // The screen itself.
+      if (inv > 0.32) drawHurtEdge();
+      drawRageEdge();
+      drawHUD();
+      if (stick) drawStick();
+    }
+    // The picture behind everything, as a key of I.
+    function stageImage(home) {
+      if (home) return "bg";
+      if (war) return ["quarry","bg","throne"][war.fort.i];
+      if (runKind === RUN.CORRIDOR)
+        return [
+          "quarry",
+          "bg",
+          "throne",
+          "bg",
+          "throne",
+          "quarry",
+          "bg",
+          "throne",
+          "quarry",
+          "throne",
+        ][floorIndex % 10];
+      return t < 90 ? "quarry" : t < 210 ? "bg" : "throne";
+    }
+    function drawTitle() {
+      const time = reduced ? 0 : performance.now() / 1000;
+      const radius = Math.min(W * 0.26, H * 0.16);
+      glow(W / 2, H * 0.42, radius * 1.67, "#ff3815dc");
+      ring(
+        W / 2,
+        H * 0.42,
+        radius,
+        moon === 2 ? "#991ede" : moon === 1 ? "#ff3641" : "#b62222",
+      );
+      ring(W / 2, H * 0.42, radius * 0.95, "#300e19");
+      seal(W / 2, H * 0.42, radius * 1.1, "#ffbe7977", time * 0.09);
+      weather(time, "throne");
+      sprite("h", W / 2, H * 0.53, H * 0.45);
+    }
+    // Seals and light around the hero, on the ground.
+    function drawHalo() {
       if (ascended) {
         const phase = reduced ? 0 : t;
         seal(p.x, p.y, 65, "#edc477ad", -phase * 0.9);
@@ -3259,6 +3332,8 @@
         const radius = 35 + (1 - cut) * (banner.finish ? 390 : 170);
         seal(p.x, p.y, radius, colors[id] + (cut > 0.5 ? "79" : "39"), cut);
       }
+    }
+    function drawGroundMarks() {
       for (let i = -Math.ceil(W / 144); i <= Math.ceil(W / 144); i++)
         for (let j = -Math.ceil(H / 144); j <= Math.ceil(H / 144); j++)
           box(
@@ -3268,10 +3343,8 @@
             3,
             "#e4cc9955",
           );
-      if (cut > 0 && banner?.finish && !reduced) {
-        finisher();
-        drawLink();
-      }
+    }
+    function drawZones() {
       for (let z of zones) {
         let col = z.bad ? "#ff2544" : z.green ? "#96e336" : "#ff9b2f";
         ring(z.x, z.y, z.r, col + "44");
@@ -3293,12 +3366,8 @@
             );
           }
       }
-      for (let f of feathers) text("➶", f.x, f.y, 22, "#cea4ff");
-      for (let a of drops) {
-        if (visible(a.x, a.y)) g.drawImage(gem, a.x - 10, a.y - 11, 20, 22);
-      }
-      drawSite();
-      drawAltar();
+    }
+    function drawChests() {
       for (const a of chests) {
         if (!visible(a.x, a.y, 100)) continue;
         const col = hues[a.tier],
@@ -3313,6 +3382,8 @@
         box(x - 13, y, 26, 9, "#6b362a");
         box(x - 3, y - 4, 6, 9, col);
       }
+    }
+    function drawBolts() {
       for (const q of bolts) {
         const tail = point(q, -19, q.dir);
         g.strokeStyle = "#b347ff";
@@ -3324,116 +3395,123 @@
         ring(q.x, q.y, 7, "#a344ff");
         ring(q.x, q.y, 4, "#ffeaff");
       }
-      g.lineWidth = 1;
-      for (let e of foes) {
-        let { x, y, k, b } = e;
-        if (!b && e.warn > 0) warning(e);
-        else if (e.warn > 0) {
-          if (b === BOSS.MORGLAN && !e.broken)
-            for (let j = 0; j < (e.rage ? 8 : 4); j++) {
-              let q = point(e, 130, (j * Math.PI) / (e.rage ? 4 : 2));
-              ring(q.x, q.y, 42, "#ff6754", false);
-            }
-          if (b === BOSS.WOLF) {
-            g.save();
-            g.translate(x, y);
-            g.rotate(e.dir);
-            box(0, -20, 270, 40, "#ff294875");
-            g.restore();
-          } else {
-            ring(
-              e.target.x,
-              e.target.y,
-              b === BOSS.GALD
-                ? e.broken
-                  ? 70
-                  : 105
-                : b === BOSS.VESPER
-                  ? 58
-                  : b && e.rage
-                    ? 84
-                    : 48,
-              "#ff254475",
-            );
-            text("!", e.target.x, e.target.y, 26);
+    }
+    function drawFoe(e) {
+      const { x, y, k, b } = e;
+      if (!b && e.warn > 0) warning(e);
+      else if (e.warn > 0) bossWarning(e);
+      if (!visible(x, y, b ? 88 : 34)) return;
+      if (e.role) drawRole(e);
+      if(e.rider)g.drawImage(troopTile(TROOP.CAVALRY, HERO.MORGLAN),x-22,y-24,44,54);
+      const beat = Math.sin(t * (k === MOB.BAT ? 19 : 9) + e.max);
+      const recoil = Math.max(0, ((e.flash || 0) - t) / 0.14);
+      const lunge = Math.sin(
+        Math.PI * Math.min(1, (t - (e.strike ?? -1)) / 0.25),
+      );
+      const dir = Math.sign(p.x - x);
+      g.save();
+      g.translate(
+        x + dir * (lunge * 10 - recoil * 6),
+        y + beat * (k === MOB.BAT ? 5 : 2),
+      );
+      if (e.role === ROLE.ASSASSIN && e.spell - t < 1.3 && e.spell > t)
+        g.globalAlpha = 0.2;
+      g.rotate(0.09 * beat + dir * 0.27 * lunge);
+      g.translate(-x, -y);
+      if (e.poison > 0) ring(x, y, 17, "#9cee4377");
+      if (b) drawBossBody(e);
+      else drawMobBody(e, dir);
+      if (recoil) {
+        g.globalAlpha = recoil * 0.75;
+        ring(x, y, b ? 30 : 13, "#fff5db");
+        if (b || e.elite || fx.length < 55)
+          for (let j = 0; j < 6; j++) {
+            const q = point(e, 12 + 22 * (1 - recoil), j * 1.047 + t);
+            ring(q.x, q.y, 2, "#ffca71");
           }
-        }
-        if (!visible(x, y, b ? 88 : 34)) continue;
-        if (e.role) drawRole(e);
-        if(e.rider)g.drawImage(troopTile(TROOP.CAVALRY, HERO.MORGLAN),x-22,y-24,44,54);
-        const beat = Math.sin(t * (k === MOB.BAT ? 19 : 9) + e.max);
-        const recoil = Math.max(0, ((e.flash || 0) - t) / 0.14);
-        const lunge = Math.sin(
-          Math.PI * Math.min(1, (t - (e.strike ?? -1)) / 0.25),
-        );
-        const dir = Math.sign(p.x - x);
-        g.save();
-        g.translate(
-          x + dir * (lunge * 10 - recoil * 6),
-          y + beat * (k === MOB.BAT ? 5 : 2),
-        );
-        if (e.role === ROLE.ASSASSIN && e.spell - t < 1.3 && e.spell > t)
-          g.globalAlpha = 0.2;
-        g.rotate(0.09 * beat + dir * 0.27 * lunge);
-        g.translate(-x, -y);
-        if (e.poison > 0) ring(x, y, 17, "#9cee4377");
-        if (b) {
-          g.save();
-          g.translate(x, y + 23);
-          g.scale(1, 0.4);
-          seal(0, 0, 52, e.rage ? "#ffb749" : "#fc536a", t * 0.85);
-          g.restore();
-          ring(x, y, 37, e.rage ? "#ff41098a" : "#fe124250");
-          sprite(b === BOSS.GALD && e.rage ? "lava" : bossArt[b], x, y - 10, 94);
-          if (e.rage)
-            // colors are for heroes: later bosses have none.
-            text(b === BOSS.WOLF ? "ϟ" : "♨", x, y - 54, 28, colors[b] || "#ffaa64");
-        } else {
-          const tile = e.rider ? null : mobTile(k),
-            size = [49, 46, 60, 52][k];
-          g.translate(x, y);
-          g.scale(dir > 0 ? -1 : 1, 1);
-          if (e.elite) {
-            const c = [
-              "",
-              "#ff4141",
-              "#77e38a",
-              "#c699ff",
-              "#ffcf40",
-              "#ff672b",
-            ][e.elite];
-            ring(0, 0, 32, c + "55");
-            ring(0, 0, 32, c, false);
-          }
-          const sz =
-            size * (e.small ? 0.66 : e.elite === ELITE.OVERLORD ? 1.8 : e.elite ? 1.35 : 1);
-          if (tile) g.drawImage(tile, -sz / 2, -sz * 0.59, sz, sz);
-          if (e.warn > 0) ring(0, -size * 0.57, 3, "#ff916d");
-          g.scale(dir > 0 ? -1 : 1, 1);
-          g.translate(-x, -y);
-        }
-        if (recoil) {
-          g.globalAlpha = recoil * 0.75;
-          ring(x, y, b ? 30 : 13, "#fff5db");
-          if (b || e.elite || fx.length < 55)
-            for (let j = 0; j < 6; j++) {
-              const q = point(e, 12 + 22 * (1 - recoil), j * 1.047 + t);
-              ring(q.x, q.y, 2, "#ffca71");
-            }
-        }
-        g.restore();
       }
+      g.restore();
+    }
+    function bossWarning(e) {
+      const { x, y, b } = e;
+      if (b === BOSS.MORGLAN && !e.broken)
+        for (let j = 0; j < (e.rage ? 8 : 4); j++) {
+          let q = point(e, 130, (j * Math.PI) / (e.rage ? 4 : 2));
+          ring(q.x, q.y, 42, "#ff6754", false);
+        }
+      if (b === BOSS.WOLF) {
+        g.save();
+        g.translate(x, y);
+        g.rotate(e.dir);
+        box(0, -20, 270, 40, "#ff294875");
+        g.restore();
+      } else {
+        ring(
+          e.target.x,
+          e.target.y,
+          b === BOSS.GALD
+            ? e.broken
+              ? 70
+              : 105
+            : b === BOSS.VESPER
+              ? 58
+              : b && e.rage
+                ? 84
+                : 48,
+          "#ff254475",
+        );
+        text("!", e.target.x, e.target.y, 26);
+      }
+    }
+    function drawBossBody(e) {
+      const { x, y, b } = e;
+      g.save();
+      g.translate(x, y + 23);
+      g.scale(1, 0.4);
+      seal(0, 0, 52, e.rage ? "#ffb749" : "#fc536a", t * 0.85);
+      g.restore();
+      ring(x, y, 37, e.rage ? "#ff41098a" : "#fe124250");
+      sprite(b === BOSS.GALD && e.rage ? "lava" : bossArt[b], x, y - 10, 94);
+      if (e.rage)
+        // colors are for heroes: later bosses have none.
+        text(b === BOSS.WOLF ? "ϟ" : "♨", x, y - 54, 28, colors[b] || "#ffaa64");
+    }
+    // dir is the side the hero is on: -1, 0 or 1.
+    function drawMobBody(e, dir) {
+      const { x, y, k } = e;
+      const tile = e.rider ? null : mobTile(k),
+        size = [49, 46, 60, 52][k];
+      g.translate(x, y);
+      g.scale(dir > 0 ? -1 : 1, 1);
+      if (e.elite) {
+        const c = [
+          "",
+          "#ff4141",
+          "#77e38a",
+          "#c699ff",
+          "#ffcf40",
+          "#ff672b",
+        ][e.elite];
+        ring(0, 0, 32, c + "55");
+        ring(0, 0, 32, c, false);
+      }
+      const sz =
+        size * (e.small ? 0.66 : e.elite === ELITE.OVERLORD ? 1.8 : e.elite ? 1.35 : 1);
+      if (tile) g.drawImage(tile, -sz / 2, -sz * 0.59, sz, sz);
+      if (e.warn > 0) ring(0, -size * 0.57, 3, "#ff916d");
+      g.scale(dir > 0 ? -1 : 1, 1);
+      g.translate(-x, -y);
+    }
+    // Name and health above every enemy, so that a crowd cannot hide them.
+    // enemyBar also shrinks the trailing bar: call it once per frame.
+    function drawEliteLabels() {
       for (const e of foes)
         if (e.elite && visible(e.x, e.y, 70)) {
           text(eliteNames[e.elite], e.x, e.y - 55, 12, "#ffdf99");
           enemyBar(e, e.x - 25, e.y - 50, 50, 4, "#ff5983");
         }
-      if (id === HERO.MORGLAN) drawJudgment();
-      if(war)drawTroops();
-      drawSoulAura();
-      drawOmens();
-      trail();
-      drawPartner();
+    }
+    function drawHero() {
       const progress = Math.min(1, (t - (p.strike ?? -1)) / 0.24);
       const slash = Math.sin(progress * Math.PI);
       const stride = Math.sin(p.step) * p.pace;
@@ -3458,30 +3536,36 @@
       ring(p.x, p.y, 22, awake ? col : "#92deff", false);
       if (awake) {
         if (id === HERO.WOLF) sprite("pact", p.x, p.y - 42, 50);
-        if (id === HERO.RAVEN)
-          for (let s of [-1, 1])
-            for (let j = 0; j < 6; j++) {
-              g.save();
-              g.translate(p.x, p.y);
-              g.rotate(
-                s * (0.64 + j * 0.17 + Math.sin(t * 5 + j * 0.23) * 0.12),
-              );
-              const length = 75 - j * 5;
-              g.beginPath();
-              g.moveTo(0, 0);
-              g.quadraticCurveTo(-s * 16, -length * 0.62, s * 4, -length);
-              g.quadraticCurveTo(s * 8, -length * 0.48, 0, 0);
-              g.fillStyle = "#050b19";
-              g.fill();
-              g.strokeStyle = "#68e6ff9f";
-              g.stroke();
-              g.restore();
-            }
+        if (id === HERO.RAVEN) drawWings();
       }
       g.globalAlpha = inv > 0 ? 0.6 : 1;
       drawWalker(stride);
       drawSoulArmor(stride);
       g.globalAlpha = 1;
+      drawWeapon(progress, slash, stride);
+      g.restore();
+    }
+    function drawWings() {
+      for (let s of [-1, 1])
+        for (let j = 0; j < 6; j++) {
+          g.save();
+          g.translate(p.x, p.y);
+          g.rotate(
+            s * (0.64 + j * 0.17 + Math.sin(t * 5 + j * 0.23) * 0.12),
+          );
+          const length = 75 - j * 5;
+          g.beginPath();
+          g.moveTo(0, 0);
+          g.quadraticCurveTo(-s * 16, -length * 0.62, s * 4, -length);
+          g.quadraticCurveTo(s * 8, -length * 0.48, 0, 0);
+          g.fillStyle = "#050b19";
+          g.fill();
+          g.strokeStyle = "#68e6ff9f";
+          g.stroke();
+          g.restore();
+        }
+    }
+    function drawWeapon(progress, slash, stride) {
       g.save();
       g.translate(
         p.x + face * ([15, 11, 16][id] - stride),
@@ -3505,12 +3589,8 @@
           );
       } else drawBlade();
       g.restore();
-      g.restore();
-      if (L[SKILL.MOON_RING])
-        for (let j = 0; j < 3; j++) {
-          let a = point(p, 68, t * 3 + j * 2.094);
-          text("☽", a.x, a.y, 22);
-        }
+    }
+    function drawSparks() {
       g.save();
       g.globalCompositeOperation = "lighter";
       g.lineWidth = 1.8;
@@ -3523,6 +3603,8 @@
         g.stroke();
       }
       g.restore();
+    }
+    function drawEffects() {
       // Limit overlapping feedback during area attacks, keeping warnings intact.
       let labelsLeft = 32;
       for (let f of fx) {
@@ -3544,73 +3626,73 @@
             f.txt >= 300 ? 20 : 14,
             f.txt >= 300 ? "#ffe169" : f.col,
           );
-        else if (f.b) {
-          let a = angle(f, f.b);
-          g.beginPath();
-          if (f.arc) {
-            const sweep = 1 - f.life / 0.28;
-            const end = a - f.arc + 2 * f.arc * Math.min(1, 0.28 + sweep * 2.2);
-            const start = a - f.arc + f.arc * sweep * 0.8;
-            const radius = f.r * (0.84 + 0.21 * sweep);
-            g.arc(f.x, f.y, radius, start, end);
-            g.save();
-            g.lineWidth = 12;
-            g.globalAlpha *= 0.28;
-            g.stroke();
-            g.restore();
-            const tip = point(f, radius, end);
-            glow(tip.x, tip.y, 23, f.col + "dd");
-            g.strokeStyle = "#fffbf2";
-          } else {
-            g.moveTo(f.x, f.y);
-            if (f.col === colors[HERO.WOLF])
-              for (let j = 1; j < 6; j++)
-                g.lineTo(
-                  f.x + ((f.b.x - f.x) * j) / 6 + Math.sin(j * 4) * 10,
-                  f.y + ((f.b.y - f.y) * j) / 6,
-                );
-            g.lineTo(f.b.x, f.b.y);
-          }
-          if (f.col === colors[HERO.WOLF]) {
-            g.strokeStyle = "#095fff77";
-            g.lineWidth = 7;
-            g.stroke();
-            g.strokeStyle = "#82cfff";
-            g.lineWidth = 2;
-          }
-          g.stroke();
-          if (f.col === colors[HERO.RAVEN])
-            for (let j = 0; j < 12; j++) {
-              let q = point(f, f.r + j * 2, a + Math.sin(j) * f.arc);
-              ring(q.x, q.y, 2, f.col);
-            }
-        } else ring(f.x, f.y, f.r * (1 - f.life * 2), f.col, false);
+        else if (f.b) drawStroke(f);
+        else ring(f.x, f.y, f.r * (1 - f.life * 2), f.col, false);
       }
-      g.restore();
-      if (inv > 0.32) {
-        const shade = g.createRadialGradient(
-          W / 2,
-          H / 2,
-          32,
-          W / 2,
-          H / 2,
-          Math.hypot(W, H) / 2,
-        );
-        shade.addColorStop(0, "transparent");
-        shade.addColorStop(1, "rgba(234,16,25," + (inv - 0.32) * 3 + ")");
-        box(0, 0, W, H, shade);
+    }
+    // A slash (arc), a bolt of lightning or a line from f to f.b.
+    function drawStroke(f) {
+      let a = angle(f, f.b);
+      g.beginPath();
+      if (f.arc) {
+        const sweep = 1 - f.life / 0.28;
+        const end = a - f.arc + 2 * f.arc * Math.min(1, 0.28 + sweep * 2.2);
+        const start = a - f.arc + f.arc * sweep * 0.8;
+        const radius = f.r * (0.84 + 0.21 * sweep);
+        g.arc(f.x, f.y, radius, start, end);
+        g.save();
+        g.lineWidth = 12;
+        g.globalAlpha *= 0.28;
+        g.stroke();
+        g.restore();
+        const tip = point(f, radius, end);
+        glow(tip.x, tip.y, 23, f.col + "dd");
+        g.strokeStyle = "#fffbf2";
+      } else {
+        g.moveTo(f.x, f.y);
+        if (f.col === colors[HERO.WOLF])
+          for (let j = 1; j < 6; j++)
+            g.lineTo(
+              f.x + ((f.b.x - f.x) * j) / 6 + Math.sin(j * 4) * 10,
+              f.y + ((f.b.y - f.y) * j) / 6,
+            );
+        g.lineTo(f.b.x, f.b.y);
       }
-      drawRageEdge();
-      drawHUD();
-      if (stick) {
-        ring(stick.x, stick.y, 43, "#ffffff66", false);
-        let a = point(
-          stick,
-          Math.min(40, Math.hypot(stick.u, stick.v)),
-          Math.atan2(stick.v, stick.u),
-        );
-        ring(a.x, a.y, 17, "#ffffff77");
+      if (f.col === colors[HERO.WOLF]) {
+        g.strokeStyle = "#095fff77";
+        g.lineWidth = 7;
+        g.stroke();
+        g.strokeStyle = "#82cfff";
+        g.lineWidth = 2;
       }
+      g.stroke();
+      if (f.col === colors[HERO.RAVEN])
+        for (let j = 0; j < 12; j++) {
+          let q = point(f, f.r + j * 2, a + Math.sin(j) * f.arc);
+          ring(q.x, q.y, 2, f.col);
+        }
+    }
+    function drawHurtEdge() {
+      const shade = g.createRadialGradient(
+        W / 2,
+        H / 2,
+        32,
+        W / 2,
+        H / 2,
+        Math.hypot(W, H) / 2,
+      );
+      shade.addColorStop(0, "transparent");
+      shade.addColorStop(1, "rgba(234,16,25," + (inv - 0.32) * 3 + ")");
+      box(0, 0, W, H, shade);
+    }
+    function drawStick() {
+      ring(stick.x, stick.y, 43, "#ffffff66", false);
+      let a = point(
+        stick,
+        Math.min(40, Math.hypot(stick.u, stick.v)),
+        Math.atan2(stick.v, stick.u),
+      );
+      ring(a.x, a.y, 17, "#ffffff77");
     }
     title();
     let last = performance.now();

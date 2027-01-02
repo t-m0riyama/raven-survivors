@@ -130,7 +130,7 @@
     save.scores[1].wins = 1;
     save.open.fill(true);
     save.gold = 5000;
-    Object.assign(save.settings, { bgm: 1, sfx: 3 }); // not the defaults
+    Object.assign(save.settings, { bgm: 1, sfx: 3, large: !!o.large }); // not the defaults
     applyVolume();
     if (o.soul) {
       soulBook.known = [1, 2, 3, 4];
