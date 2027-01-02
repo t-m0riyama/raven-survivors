@@ -21,6 +21,27 @@ const floorNames = [
   "終末の戦場",
   "冥王の玉座",
 ];
+// Numbers of blessings. MIGHT and later can be taken again and fill up a short offer.
+const GIFT = {
+  BERSERKER: 0,
+  SHADOW_CLONE: 1,
+  EXECUTIONER: 2,
+  GIANT_SLAYER: 3,
+  CRUSHER: 4,
+  CHAIN_BLAST: 5,
+  VAMPIRISM: 6,
+  IRON_WALL: 7,
+  UNYIELDING: 8,
+  TIME_CONTROL: 9,
+  SWIFT_SHADOW: 10,
+  RESONANCE: 11,
+  ULTIMATE: 12,
+  ALLY_BOOST: 13,
+  GREED: 14,
+  MIGHT: 15,
+  VITALITY: 16,
+  HASTE: 17,
+};
 const blessings = [
   "狂戦士の魂",
   "影分身",
@@ -163,7 +184,7 @@ function attackFactor() {
       [0, 0.05, 0.1, 0.15, 0.2, 0.3][rank]) *
     (soul.stats.damage || 1) * (soul.rage ? 1.6 : 1) *
     (deals.has(0) ? 1.8 : 1) *
-    (gifts.has(0) ? 1 + 0.6 * (1 - Math.max(0, p.hp) / p.max) : 1)
+    (gifts.has(GIFT.BERSERKER) ? 1 + 0.6 * (1 - Math.max(0, p.hp) / p.max) : 1)
   );
 }
 function speedFactor() {
@@ -240,10 +261,10 @@ function corridor() {
 }
 function chooseBlessing() {
   const pool = blessings
-    .slice(0, 15)
+    .slice(0, GIFT.MIGHT)
     .map((_, i) => i)
-    .filter((i) => !gifts.has(i) && (i !== 13 || ally));
-  for (let i = 15; pool.length < 3; i++) pool.push(i);
+    .filter((i) => !gifts.has(i) && (i !== GIFT.ALLY_BOOST || ally));
+  for (let i = GIFT.MIGHT; pool.length < 3; i++) pool.push(i);
   const cards = [];
   while (cards.length < 3)
     cards.push(...pool.splice(Math.floor(Math.random() * pool.length), 1));
@@ -272,16 +293,16 @@ menu.addEventListener("click", (ev) => {
   if (!b || mode !== "blessing" || !menu.contains(b)) return;
   const i = +b.dataset.gift;
   gifts.add(i);
-  if (i === 7) guardAt = t;
-  if (i === 8) extraLife = true;
-  if (i === 15) gearStats[0] += 15;
-  if (i === 16) {
+  if (i === GIFT.IRON_WALL) guardAt = t;
+  if (i === GIFT.UNYIELDING) extraLife = true;
+  if (i === GIFT.MIGHT) gearStats[0] += 15;
+  if (i === GIFT.VITALITY) {
     const before = p.max;
     soul.baseHP += Math.ceil(soul.baseHP * .1);
     p.max = soulMax(soul.baseHP);
     heal(p.max - before);
   }
-  if (i === 17) gearStats[2] += 10;
+  if (i === GIFT.HASTE) gearStats[2] += 10;
   rewardNote(blessings[i], true);
   rejoin();
 });

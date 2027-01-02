@@ -91,7 +91,7 @@ function aid(dt) {
     }
   }
   if (!target) return;
-  a.wait = (awake ? 1.2 : 1.8) * (gifts.has(13) ? 0.65 : 1);
+  a.wait = (awake ? 1.2 : 1.8) * (gifts.has(GIFT.ALLY_BOOST) ? 0.65 : 1);
   a.dir = target.x >= a.x ? 1 : -1;
   a.strike = t;
   const power =

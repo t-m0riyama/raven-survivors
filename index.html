@@ -1663,7 +1663,7 @@ main[data-view] .setting button[aria-pressed="true"] {
       shop();
     }
     function earn(n) {
-      baseGold += n * (gifts?.has(14) ? 1.3 : 1) * (deals.has(3) ? 3 : 1);
+      baseGold += n * (gifts?.has(GIFT.GREED) ? 1.3 : 1) * (deals.has(3) ? 3 : 1);
       const total = Math.floor(
         (baseGold * moons[moon].gold * (10 + save.perks[6])) / 10,
       );
@@ -1686,7 +1686,7 @@ function dash(x, y) {
   dashAngle = x || y ? Math.atan2(y, x) : face > 0 ? 0 : Math.PI;
   if(war && id===1)war.charge=true;
   dashUntil = t + 0.18;
-  dashReady = t + soulDashTime(gifts.has(10) ? 1.44 : 2.4);
+  dashReady = t + soulDashTime(gifts.has(GIFT.SWIFT_SHADOW) ? 1.44 : 2.4);
   soul.lastDash = dashUntil;
   perfect = false;
   cue("tide", 0.42, 1.35);
@@ -1697,10 +1697,10 @@ function dodge() {
     perfect = true;
     if(war){war.morale+=5;if(id===0)war.counter=true}
     sortie.evade++;
-    if (gifts.has(9))
+    if (gifts.has(GIFT.TIME_CONTROL))
       for (const e of foes) if (!e.b && !e.elite) e.stun = t + 2;
     slowUntil = t + 0.19;
-    dashReady = t + soulDashTime(gifts.has(10) ? 0.45 : 0.75);
+    dashReady = t + soulDashTime(gifts.has(GIFT.SWIFT_SHADOW) ? 0.45 : 0.75);
     if (!soul.rage) soul.corruption = Math.max(0, soul.corruption - 10);
     soul.perfect = true;
     effect(p, "#fce8ab", 60, null, "見切り");
@@ -1945,7 +1945,7 @@ function breakPart(e, n) {
   if (e.broken) return;
   // Break by attacking a boss during a telegraphed move.
   if (e.warn > 0 || e.dash > 0) e.fracture = (e.fracture || 0) + n;
-  if (e.fracture >= e.max * (gifts.has(4) ? 0.07 : 0.14)) {
+  if (e.fracture >= e.max * (gifts.has(GIFT.CRUSHER) ? 0.07 : 0.14)) {
     e.broken = true;
     e.exposed = t + 3;
     burst(e, "#ffd674", 26);
@@ -2283,6 +2283,27 @@ const floorNames = [
   "終末の戦場",
   "冥王の玉座",
 ];
+// Numbers of blessings. MIGHT and later can be taken again and fill up a short offer.
+const GIFT = {
+  BERSERKER: 0,
+  SHADOW_CLONE: 1,
+  EXECUTIONER: 2,
+  GIANT_SLAYER: 3,
+  CRUSHER: 4,
+  CHAIN_BLAST: 5,
+  VAMPIRISM: 6,
+  IRON_WALL: 7,
+  UNYIELDING: 8,
+  TIME_CONTROL: 9,
+  SWIFT_SHADOW: 10,
+  RESONANCE: 11,
+  ULTIMATE: 12,
+  ALLY_BOOST: 13,
+  GREED: 14,
+  MIGHT: 15,
+  VITALITY: 16,
+  HASTE: 17,
+};
 const blessings = [
   "狂戦士の魂",
   "影分身",
@@ -2425,7 +2446,7 @@ function attackFactor() {
       [0, 0.05, 0.1, 0.15, 0.2, 0.3][rank]) *
     (soul.stats.damage || 1) * (soul.rage ? 1.6 : 1) *
     (deals.has(0) ? 1.8 : 1) *
-    (gifts.has(0) ? 1 + 0.6 * (1 - Math.max(0, p.hp) / p.max) : 1)
+    (gifts.has(GIFT.BERSERKER) ? 1 + 0.6 * (1 - Math.max(0, p.hp) / p.max) : 1)
   );
 }
 function speedFactor() {
@@ -2502,10 +2523,10 @@ function corridor() {
 }
 function chooseBlessing() {
   const pool = blessings
-    .slice(0, 15)
+    .slice(0, GIFT.MIGHT)
     .map((_, i) => i)
-    .filter((i) => !gifts.has(i) && (i !== 13 || ally));
-  for (let i = 15; pool.length < 3; i++) pool.push(i);
+    .filter((i) => !gifts.has(i) && (i !== GIFT.ALLY_BOOST || ally));
+  for (let i = GIFT.MIGHT; pool.length < 3; i++) pool.push(i);
   const cards = [];
   while (cards.length < 3)
     cards.push(...pool.splice(Math.floor(Math.random() * pool.length), 1));
@@ -2534,16 +2555,16 @@ menu.addEventListener("click", (ev) => {
   if (!b || mode !== "blessing" || !menu.contains(b)) return;
   const i = +b.dataset.gift;
   gifts.add(i);
-  if (i === 7) guardAt = t;
-  if (i === 8) extraLife = true;
-  if (i === 15) gearStats[0] += 15;
-  if (i === 16) {
+  if (i === GIFT.IRON_WALL) guardAt = t;
+  if (i === GIFT.UNYIELDING) extraLife = true;
+  if (i === GIFT.MIGHT) gearStats[0] += 15;
+  if (i === GIFT.VITALITY) {
     const before = p.max;
     soul.baseHP += Math.ceil(soul.baseHP * .1);
     p.max = soulMax(soul.baseHP);
     heal(p.max - before);
   }
-  if (i === 17) gearStats[2] += 10;
+  if (i === GIFT.HASTE) gearStats[2] += 10;
   rewardNote(blessings[i], true);
   rejoin();
 });
@@ -4514,7 +4535,7 @@ function aid(dt) {
     }
   }
   if (!target) return;
-  a.wait = (awake ? 1.2 : 1.8) * (gifts.has(13) ? 0.65 : 1);
+  a.wait = (awake ? 1.2 : 1.8) * (gifts.has(GIFT.ALLY_BOOST) ? 0.65 : 1);
   a.dir = target.x >= a.x ? 1 : -1;
   a.strike = t;
   const power =
@@ -6146,13 +6167,13 @@ function trophyPage(origin = "title") {
       if(e.building)return siegeHit(e,n,false);
       n *= attackFactor();
       if (e.b) n *= [1, 0.74, 0.9][id];
-      if (gifts.has(3) && (e.b || e.elite)) n *= 1.4;
+      if (gifts.has(GIFT.GIANT_SLAYER) && (e.b || e.elite)) n *= 1.4;
       if (e.exposed > t) n *= 1.5;
       if (unique.has(4) && (e.b || e.elite)) n *= 1.25;
       if (e.role === 3 && Math.cos(angle(e, p) - e.guard) > 0.3) n *= 0.38;
       if (e.b) breakPart(e, n);
       sortie.damage = Math.max(sortie.damage, Math.ceil(n));
-      if (gifts.has(2) && !e.b && !e.elite && e.hp - n <= 0.15 * e.max)
+      if (gifts.has(GIFT.EXECUTIONER) && !e.b && !e.elite && e.hp - n <= 0.15 * e.max)
         n = Math.max(n, e.hp);
       totalDamage += Math.min(e.hp, n);
       e.hp -= n;
@@ -6264,7 +6285,7 @@ function trophyPage(origin = "title") {
       face = Math.cos(a) > 0 ? 1 : -1;
       swings++;
       soulStrike(e);
-      if (gifts.has(1)) {
+      if (gifts.has(GIFT.SHADOW_CLONE)) {
         hit(e, n * 0.3);
         effect(p, "#bfbfff", 0, e);
       }
@@ -6545,7 +6566,7 @@ function trophyPage(origin = "title") {
         if ((awake -= dt) <= 0) {
           awake = 0;
           spectacle(id, ascended ? grandArts[id] : ult[id], false, true);
-          const boost = (ascended ? 1.75 : 1) * (gifts.has(12) ? 1.75 : 1);
+          const boost = (ascended ? 1.75 : 1) * (gifts.has(GIFT.ULTIMATE) ? 1.75 : 1);
           const finisher = [97, 290, ascended ? 580 : 435][id];
           for (let j = 0; j < (id === 0 ? 3 : 1); j++)
             area(
@@ -6567,7 +6588,7 @@ function trophyPage(origin = "title") {
         sortie.wake++;
         awakeDuration = awake =
           15 +
-          (gifts.has(11) ? 5 : 0) +
+          (gifts.has(GIFT.RESONANCE) ? 5 : 0) +
           L[14] * 2 +
           save.perks[7] +
           gearStats[7];
@@ -6635,9 +6656,9 @@ function trophyPage(origin = "title") {
           burst(e, e.poison > 0 ? "#baff64" : "#ffb050", e.b ? 42 : 5);
           effect(e, "#ffa949", 19);
           kills++;
-          if (gifts.has(6) && kills % 20 === 0) heal(0.03 * p.max);
+          if (gifts.has(GIFT.VAMPIRISM) && kills % 20 === 0) heal(0.03 * p.max);
           if (
-            gifts.has(5) &&
+            gifts.has(GIFT.CHAIN_BLAST) &&
             !e.b &&
             !e.elite &&
             !e.blast &&
@@ -6691,7 +6712,7 @@ function trophyPage(origin = "title") {
         if (d < 18) {
           xp +=
             a.n *
-            (gifts.has(14) ? 1.3 : 1) *
+            (gifts.has(GIFT.GREED) ? 1.3 : 1) *
             (deals.has(2) ? 0.7 : 1) *
             (1 +
               0.05 * save.perks[5] +
@@ -7304,7 +7325,7 @@ function trophyPage(origin = "title") {
               : " " +
                 Math.floor(
                   (((e.fracture || 0) / e.max) * 100) /
-                    (gifts.has(4) ? 0.07 : 0.14),
+                    (gifts.has(GIFT.CRUSHER) ? 0.07 : 0.14),
                 ) +
                 "%"),
           x,

@@ -9,7 +9,7 @@ function breakPart(e, n) {
   if (e.broken) return;
   // Break by attacking a boss during a telegraphed move.
   if (e.warn > 0 || e.dash > 0) e.fracture = (e.fracture || 0) + n;
-  if (e.fracture >= e.max * (gifts.has(4) ? 0.07 : 0.14)) {
+  if (e.fracture >= e.max * (gifts.has(GIFT.CRUSHER) ? 0.07 : 0.14)) {
     e.broken = true;
     e.exposed = t + 3;
     burst(e, "#ffd674", 26);

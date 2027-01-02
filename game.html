@@ -1060,7 +1060,7 @@
       shop();
     }
     function earn(n) {
-      baseGold += n * (gifts?.has(14) ? 1.3 : 1) * (deals.has(3) ? 3 : 1);
+      baseGold += n * (gifts?.has(GIFT.GREED) ? 1.3 : 1) * (deals.has(3) ? 3 : 1);
       const total = Math.floor(
         (baseGold * moons[moon].gold * (10 + save.perks[6])) / 10,
       );
@@ -1639,13 +1639,13 @@
       if(e.building)return siegeHit(e,n,false);
       n *= attackFactor();
       if (e.b) n *= [1, 0.74, 0.9][id];
-      if (gifts.has(3) && (e.b || e.elite)) n *= 1.4;
+      if (gifts.has(GIFT.GIANT_SLAYER) && (e.b || e.elite)) n *= 1.4;
       if (e.exposed > t) n *= 1.5;
       if (unique.has(4) && (e.b || e.elite)) n *= 1.25;
       if (e.role === 3 && Math.cos(angle(e, p) - e.guard) > 0.3) n *= 0.38;
       if (e.b) breakPart(e, n);
       sortie.damage = Math.max(sortie.damage, Math.ceil(n));
-      if (gifts.has(2) && !e.b && !e.elite && e.hp - n <= 0.15 * e.max)
+      if (gifts.has(GIFT.EXECUTIONER) && !e.b && !e.elite && e.hp - n <= 0.15 * e.max)
         n = Math.max(n, e.hp);
       totalDamage += Math.min(e.hp, n);
       e.hp -= n;
@@ -1757,7 +1757,7 @@
       face = Math.cos(a) > 0 ? 1 : -1;
       swings++;
       soulStrike(e);
-      if (gifts.has(1)) {
+      if (gifts.has(GIFT.SHADOW_CLONE)) {
         hit(e, n * 0.3);
         effect(p, "#bfbfff", 0, e);
       }
@@ -2038,7 +2038,7 @@
         if ((awake -= dt) <= 0) {
           awake = 0;
           spectacle(id, ascended ? grandArts[id] : ult[id], false, true);
-          const boost = (ascended ? 1.75 : 1) * (gifts.has(12) ? 1.75 : 1);
+          const boost = (ascended ? 1.75 : 1) * (gifts.has(GIFT.ULTIMATE) ? 1.75 : 1);
           const finisher = [97, 290, ascended ? 580 : 435][id];
           for (let j = 0; j < (id === 0 ? 3 : 1); j++)
             area(
@@ -2060,7 +2060,7 @@
         sortie.wake++;
         awakeDuration = awake =
           15 +
-          (gifts.has(11) ? 5 : 0) +
+          (gifts.has(GIFT.RESONANCE) ? 5 : 0) +
           L[14] * 2 +
           save.perks[7] +
           gearStats[7];
@@ -2128,9 +2128,9 @@
           burst(e, e.poison > 0 ? "#baff64" : "#ffb050", e.b ? 42 : 5);
           effect(e, "#ffa949", 19);
           kills++;
-          if (gifts.has(6) && kills % 20 === 0) heal(0.03 * p.max);
+          if (gifts.has(GIFT.VAMPIRISM) && kills % 20 === 0) heal(0.03 * p.max);
           if (
-            gifts.has(5) &&
+            gifts.has(GIFT.CHAIN_BLAST) &&
             !e.b &&
             !e.elite &&
             !e.blast &&
@@ -2184,7 +2184,7 @@
         if (d < 18) {
           xp +=
             a.n *
-            (gifts.has(14) ? 1.3 : 1) *
+            (gifts.has(GIFT.GREED) ? 1.3 : 1) *
             (deals.has(2) ? 0.7 : 1) *
             (1 +
               0.05 * save.perks[5] +
@@ -2797,7 +2797,7 @@
               : " " +
                 Math.floor(
                   (((e.fracture || 0) / e.max) * 100) /
-                    (gifts.has(4) ? 0.07 : 0.14),
+                    (gifts.has(GIFT.CRUSHER) ? 0.07 : 0.14),
                 ) +
                 "%"),
           x,

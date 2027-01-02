@@ -13,7 +13,7 @@ function dash(x, y) {
   dashAngle = x || y ? Math.atan2(y, x) : face > 0 ? 0 : Math.PI;
   if(war && id===1)war.charge=true;
   dashUntil = t + 0.18;
-  dashReady = t + soulDashTime(gifts.has(10) ? 1.44 : 2.4);
+  dashReady = t + soulDashTime(gifts.has(GIFT.SWIFT_SHADOW) ? 1.44 : 2.4);
   soul.lastDash = dashUntil;
   perfect = false;
   cue("tide", 0.42, 1.35);
@@ -24,10 +24,10 @@ function dodge() {
     perfect = true;
     if(war){war.morale+=5;if(id===0)war.counter=true}
     sortie.evade++;
-    if (gifts.has(9))
+    if (gifts.has(GIFT.TIME_CONTROL))
       for (const e of foes) if (!e.b && !e.elite) e.stun = t + 2;
     slowUntil = t + 0.19;
-    dashReady = t + soulDashTime(gifts.has(10) ? 0.45 : 0.75);
+    dashReady = t + soulDashTime(gifts.has(GIFT.SWIFT_SHADOW) ? 0.45 : 0.75);
     if (!soul.rage) soul.corruption = Math.max(0, soul.corruption - 10);
     soul.perfect = true;
     effect(p, "#fce8ab", 60, null, "見切り");
