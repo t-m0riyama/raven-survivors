@@ -1,5 +1,6 @@
 save.village ??= { wood: 0, build: [0, 0, 0], book: {}, seen: {} };
 const village = save.village;
+// Numbers of the bestiary, kept in saves: four MOBs, then ROLEs from 4, then BOSSes from 9.
 const species = (e) => (e.b ? 8 + e.b : e.role ? 3 + e.role : e.k);
 function logKill(e) {
   const k = species(e);
@@ -25,11 +26,11 @@ function town(i = -1) {
       "ウォルフの青雷が古い門を開く。「次は背中を預けるぞ、レイブン」",
     ],
     [
-      village.book[11],
+      village.book[8 + BOSS.GALD],
       "砕けたガルドの拳から小さな鍵が落ちた。刻印は村の鍛冶屋と同じだった。",
     ],
     [
-      village.book[12],
+      village.book[8 + BOSS.VESPER],
       "ヴェスパーの翼が灰になると、夜空に封じられた村の灯が戻った。",
     ],
     [

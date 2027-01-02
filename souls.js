@@ -165,7 +165,7 @@ function soulGallery() {
 }
 function collectSoul(e) {
   learnSoul(e.b);
-  if (runKind === RUN.CORRIDOR || e.b !== 2) soul.pending.push({ n: e.b, x: e.x, y: e.y });
+  if (runKind === RUN.CORRIDOR || e.b !== BOSS.MORGLAN) soul.pending.push({ n: e.b, x: e.x, y: e.y });
 }
 function soulChoices(n) {
   const slots = soul.slots;

@@ -211,11 +211,23 @@ function corridor() {
   const step = roundStep++;
   if (step === 5) {
     stage = 1;
-    for (const b of [[1], [4], [3], [2], [1], [3], [4], [2], [3, 1], [2]][k]) {
+    const guards = [
+      [BOSS.WOLF],
+      [BOSS.VESPER],
+      [BOSS.GALD],
+      [BOSS.MORGLAN],
+      [BOSS.WOLF],
+      [BOSS.GALD],
+      [BOSS.VESPER],
+      [BOSS.MORGLAN],
+      [BOSS.GALD, BOSS.WOLF],
+      [BOSS.MORGLAN],
+    ];
+    for (const b of guards[k]) {
       enemy(b);
       const e = foes.at(-1);
       if (k >= 4) e.champion = true;
-      if (k === 8 && b === 1)
+      if (k === 8 && b === BOSS.WOLF)
         Object.assign(e, point(p, 180, angle(p, foes.at(-2)) + Math.PI));
     }
     return;

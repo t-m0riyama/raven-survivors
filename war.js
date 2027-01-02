@@ -19,7 +19,7 @@ const reinforcements = [
 ];
 let war = null;
 function warBossName(b) {
-  return war && id === HERO.MORGLAN && b === 2 ? "月蝕の影・モルグラン" : bosses[b];
+  return war && id === HERO.MORGLAN && b === BOSS.MORGLAN ? "月蝕の影・モルグラン" : bosses[b];
 }
 function makeFort(i) {
   const y = -fortDistance * (i + 1);
@@ -207,7 +207,7 @@ function releaseGuard() {
   f.guard = true;
   // Reserve a place for the guard even if a splitting elite filled the last slot.
   if (foes.length >= 120) foes.pop();
-  enemy([3, 4, 2][f.i]);
+  enemy([BOSS.GALD, BOSS.VESPER, BOSS.MORGLAN][f.i]);
   const e = foes.at(-1);
   Object.assign(e, { x: 0, y: f.y - 65 });
   e.hp = e.max = Math.round([14500, 31000, 73000][f.i] * moons[moon].hp);

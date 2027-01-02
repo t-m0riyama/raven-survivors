@@ -1977,12 +1977,20 @@ function drawRole(e) {
     );
 }
 
-    const bosses = ["", "アイン・ウォルフ", "モルグラン", "ガルド", "ヴェスパー"];
+    // Numbers of bosses, kept in saves and shared with the basic forms (FORM). The first two
+// become playable and have the same number as a HERO.
+const BOSS = {
+  WOLF: 1,
+  MORGLAN: 2,
+  GALD: 3,
+  VESPER: 4,
+};
+const bosses = ["", "アイン・ウォルフ", "モルグラン", "ガルド", "ヴェスパー"];
 const bossArt = ["", "a", "m", "golem", "vampire"];
 const phases = ["", "魔角覚醒", "王冠崩壊", "溶岩化", "吸血女王"];
 const parts = ["", "魔角", "王冠", "岩の拳", "翼"];
 function middleBoss() {
-  return !save.open[HERO.WOLF] ? 1 : [1, 3, 4][Math.floor(Math.random() * 3)];
+  return !save.open[HERO.WOLF] ? BOSS.WOLF : [BOSS.WOLF, BOSS.GALD, BOSS.VESPER][Math.floor(Math.random() * 3)];
 }
 function breakPart(e, n) {
   if (e.broken) return;
@@ -1996,7 +2004,7 @@ function breakPart(e, n) {
   }
 }
 function bossCast(e) {
-  if (e.b === 3) {
+  if (e.b === BOSS.GALD) {
     const r = e.broken ? 70 : 105;
     if (dist(e.target) < r) hurt(23, e);
     effect(e.target, "#ff9b5c", r);
@@ -2288,7 +2296,7 @@ function advanceStages() {
   if (runKind === RUN.CORRIDOR) return corridor();
   if (runKind === RUN.BOSS_RUSH) {
     if (stage < 4 && t >= nextBoss && !foes.some((e) => e.b)) {
-      enemy([3, 1, 4, 2][stage++]);
+      enemy([BOSS.GALD, BOSS.WOLF, BOSS.VESPER, BOSS.MORGLAN][stage++]);
       nextBoss = Infinity;
     }
     return;
@@ -2298,7 +2306,7 @@ function advanceStages() {
     stage++;
   }
   if (stage === 1 && t >= 300 + floorIndex * 300) {
-    enemy(2);
+    enemy(BOSS.MORGLAN);
     stage++;
   }
 }
@@ -2516,11 +2524,23 @@ function corridor() {
   const step = roundStep++;
   if (step === 5) {
     stage = 1;
-    for (const b of [[1], [4], [3], [2], [1], [3], [4], [2], [3, 1], [2]][k]) {
+    const guards = [
+      [BOSS.WOLF],
+      [BOSS.VESPER],
+      [BOSS.GALD],
+      [BOSS.MORGLAN],
+      [BOSS.WOLF],
+      [BOSS.GALD],
+      [BOSS.VESPER],
+      [BOSS.MORGLAN],
+      [BOSS.GALD, BOSS.WOLF],
+      [BOSS.MORGLAN],
+    ];
+    for (const b of guards[k]) {
       enemy(b);
       const e = foes.at(-1);
       if (k >= 4) e.champion = true;
-      if (k === 8 && b === 1)
+      if (k === 8 && b === BOSS.WOLF)
         Object.assign(e, point(p, 180, angle(p, foes.at(-2)) + Math.PI));
     }
     return;
@@ -2753,7 +2773,7 @@ const reinforcements = [
 ];
 let war = null;
 function warBossName(b) {
-  return war && id === HERO.MORGLAN && b === 2 ? "月蝕の影・モルグラン" : bosses[b];
+  return war && id === HERO.MORGLAN && b === BOSS.MORGLAN ? "月蝕の影・モルグラン" : bosses[b];
 }
 function makeFort(i) {
   const y = -fortDistance * (i + 1);
@@ -2941,7 +2961,7 @@ function releaseGuard() {
   f.guard = true;
   // Reserve a place for the guard even if a splitting elite filled the last slot.
   if (foes.length >= 120) foes.pop();
-  enemy([3, 4, 2][f.i]);
+  enemy([BOSS.GALD, BOSS.VESPER, BOSS.MORGLAN][f.i]);
   const e = foes.at(-1);
   Object.assign(e, { x: 0, y: f.y - 65 });
   e.hp = e.max = Math.round([14500, 31000, 73000][f.i] * moons[moon].hp);
@@ -3684,6 +3704,7 @@ function drawWarHUD() {
 
     save.village ??= { wood: 0, build: [0, 0, 0], book: {}, seen: {} };
 const village = save.village;
+// Numbers of the bestiary, kept in saves: four MOBs, then ROLEs from 4, then BOSSes from 9.
 const species = (e) => (e.b ? 8 + e.b : e.role ? 3 + e.role : e.k);
 function logKill(e) {
   const k = species(e);
@@ -3709,11 +3730,11 @@ function town(i = -1) {
       "ウォルフの青雷が古い門を開く。「次は背中を預けるぞ、レイブン」",
     ],
     [
-      village.book[11],
+      village.book[8 + BOSS.GALD],
       "砕けたガルドの拳から小さな鍵が落ちた。刻印は村の鍛冶屋と同じだった。",
     ],
     [
-      village.book[12],
+      village.book[8 + BOSS.VESPER],
       "ヴェスパーの翼が灰になると、夜空に封じられた村の灯が戻った。",
     ],
     [
@@ -4871,7 +4892,7 @@ function soulGallery() {
 }
 function collectSoul(e) {
   learnSoul(e.b);
-  if (runKind === RUN.CORRIDOR || e.b !== 2) soul.pending.push({ n: e.b, x: e.x, y: e.y });
+  if (runKind === RUN.CORRIDOR || e.b !== BOSS.MORGLAN) soul.pending.push({ n: e.b, x: e.x, y: e.y });
 }
 function soulChoices(n) {
   const slots = soul.slots;
@@ -6130,7 +6151,7 @@ function trophyPage(origin = "title") {
             max: e.max / 18,
           });
         }
-      if (e.elite || (!war && runKind !== RUN.CORRIDOR && e.b && e.b !== 2))
+      if (e.elite || (!war && runKind !== RUN.CORRIDOR && e.b && e.b !== BOSS.MORGLAN))
         chests.push({
           x: e.x,
           y: e.y,
@@ -6537,16 +6558,16 @@ function trophyPage(origin = "title") {
             else {
               e.strike = t;
               cue(
-                e.b === 1 ? "tide" : "thunder",
+                e.b === BOSS.WOLF ? "tide" : "thunder",
                 e.b ? 0.4 : 0.15,
-                e.b === 1 ? 1.25 : 0.94,
+                e.b === BOSS.WOLF ? 1.25 : 0.94,
                 0,
                 "enemy",
                 0.42,
               );
-              if (e.b !== 1) effect(e, "#ff5938", 0, e.target);
-              if (e.b >= 3) bossCast(e);
-              else if (e.b === 1) {
+              if (e.b !== BOSS.WOLF) effect(e, "#ff5938", 0, e.target);
+              if (e.b >= BOSS.GALD) bossCast(e);
+              else if (e.b === BOSS.WOLF) {
                 e.dash = e.broken ? 0.24 : 0.47;
                 for (let j = -1; j <= 1; j++) {
                   let tip = point(e, 92, e.dir + j * 0.45);
@@ -6583,8 +6604,8 @@ function trophyPage(origin = "title") {
         } else if (e.b && (e.timer -= dt) <= 0 && d < 310) {
           if (e.finalPhase || e.champion) markStrike(1.3, 60, 15, true);
           e.warn = 0.92;
-          if (e.b === 1 && moon === 2) e.repeat = true;
-          if (e.b === 2 && moon) {
+          if (e.b === BOSS.WOLF && moon === 2) e.repeat = true;
+          if (e.b === BOSS.MORGLAN && moon) {
             markStrike(0.72, 58, 16);
             markStrike(1.49, 64, 18);
           }
@@ -6757,7 +6778,8 @@ function trophyPage(origin = "title") {
                 (t - e.born).toFixed(1) +
                 "秒",
             );
-            if (e.b <= 2) save.open[e.b] = true;
+            // These two bosses have the same number as the hero they unlock.
+            if (e.b <= BOSS.MORGLAN) save.open[e.b] = true;
             persist();
             announce(warBossName(e.b) + "　撃破");
             if (runKind === RUN.BOSS_RUSH) {
@@ -6767,7 +6789,7 @@ function trophyPage(origin = "title") {
             if (war)war.defeated=true;
             else if (runKind === RUN.CORRIDOR) {
               pendingChoice = true;
-            } else if (e.b === 2) {
+            } else if (e.b === BOSS.MORGLAN) {
               loot(3, true);
               return end(true);
             }
@@ -6915,6 +6937,7 @@ function trophyPage(origin = "title") {
         });
       }
     }
+    // For a hostile banner, hero is the number of a boss.
     function spectacle(hero, label, hostile = false, finish = false) {
       banner = {
         hero,
@@ -7778,12 +7801,12 @@ function trophyPage(origin = "title") {
         let { x, y, k, b } = e;
         if (!b && e.warn > 0) warning(e);
         else if (e.warn > 0) {
-          if (b === 2 && !e.broken)
+          if (b === BOSS.MORGLAN && !e.broken)
             for (let j = 0; j < (e.rage ? 8 : 4); j++) {
               let q = point(e, 130, (j * Math.PI) / (e.rage ? 4 : 2));
               ring(q.x, q.y, 42, "#ff6754", false);
             }
-          if (b === 1) {
+          if (b === BOSS.WOLF) {
             g.save();
             g.translate(x, y);
             g.rotate(e.dir);
@@ -7793,11 +7816,11 @@ function trophyPage(origin = "title") {
             ring(
               e.target.x,
               e.target.y,
-              b === 3
+              b === BOSS.GALD
                 ? e.broken
                   ? 70
                   : 105
-                : b === 4
+                : b === BOSS.VESPER
                   ? 58
                   : b && e.rage
                     ? 84
@@ -7833,9 +7856,10 @@ function trophyPage(origin = "title") {
           seal(0, 0, 52, e.rage ? "#ffb749" : "#fc536a", t * 0.85);
           g.restore();
           ring(x, y, 37, e.rage ? "#ff41098a" : "#fe124250");
-          sprite(b === 3 && e.rage ? "lava" : bossArt[b], x, y - 10, 94);
+          sprite(b === BOSS.GALD && e.rage ? "lava" : bossArt[b], x, y - 10, 94);
           if (e.rage)
-            text(b === 1 ? "ϟ" : "♨", x, y - 54, 28, colors[b] || "#ffaa64");
+            // colors are for heroes: later bosses have none.
+            text(b === BOSS.WOLF ? "ϟ" : "♨", x, y - 54, 28, colors[b] || "#ffaa64");
         } else {
           const tile = e.rider ? null : mobTile(k),
             size = [49, 46, 60, 52][k];

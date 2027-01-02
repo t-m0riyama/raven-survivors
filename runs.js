@@ -52,7 +52,7 @@ function advanceStages() {
   if (runKind === RUN.CORRIDOR) return corridor();
   if (runKind === RUN.BOSS_RUSH) {
     if (stage < 4 && t >= nextBoss && !foes.some((e) => e.b)) {
-      enemy([3, 1, 4, 2][stage++]);
+      enemy([BOSS.GALD, BOSS.WOLF, BOSS.VESPER, BOSS.MORGLAN][stage++]);
       nextBoss = Infinity;
     }
     return;
@@ -62,7 +62,7 @@ function advanceStages() {
     stage++;
   }
   if (stage === 1 && t >= 300 + floorIndex * 300) {
-    enemy(2);
+    enemy(BOSS.MORGLAN);
     stage++;
   }
 }
