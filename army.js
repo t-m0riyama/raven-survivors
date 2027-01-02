@@ -44,7 +44,7 @@ function troopCount() {
   return war.units.reduce((n, q) => n + q.count, 0);
 }
 function soldierHP(k) {
-  return divisions[k].hp * (id === 0 ? 1.2 : 1) * (war.perks.has(0) ? 1.15 : 1);
+  return divisions[k].hp * (id === HERO.RAVEN ? 1.2 : 1) * (war.perks.has(0) ? 1.15 : 1);
 }
 function replenish(q, n) {
   const gained = Math.min(n, 6 - q.count);
@@ -99,7 +99,7 @@ function healTroops(ratio) {
 function wound(q, damage) {
   const defense =
     war.formation === 0
-      ? id === 0
+      ? id === HERO.RAVEN
         ? 0.55
         : 0.65
       : war.formation === 1
@@ -125,7 +125,7 @@ function warKill(e) {
     war.stock + (e.b ? 50 : e.elite ? 10 : e.role === 5 ? 20 : e.role ? 3 : 1),
   );
   war.morale += 0.5 + (e.role === 5 ? 15 : 0);
-  if (id === 2 && kills % 10 === 0) {
+  if (id === HERO.MORGLAN && kills % 10 === 0) {
     if (troopCount() < war.units.length * 6) reviveTroops(1);
     else war.stock = Math.min(120, war.stock + 1);
   }
@@ -135,11 +135,11 @@ function warKill(e) {
   }
 }
 function issueOrder() {
-  if (war.morale < 100 || t < war.until || (!troopCount() && id !== 2)) return;
+  if (war.morale < 100 || t < war.until || (!troopCount() && id !== HERO.MORGLAN)) return;
   war.morale = 0;
   war.orders++;
   war.until = t + 8;
-  if (id === 2) reviveTroops(24);
+  if (id === HERO.MORGLAN) reviveTroops(24);
   else war.charge = true;
   war.glory = t + 1.6;
   cue("steel", 0.45, 0.8, 0.2, "rally");
@@ -281,8 +281,8 @@ function strikeSquad(q, e, charge = false) {
     ((unit.damage * q.count) / 6) *
     (war.formation === 1 ? 1.25 : 1) *
     (war.perks.has(3) ? 1.15 : 1) *
-    (id === 1 && k === 4 ? 1.3 : 1) *
-    (id === 2 && t < war.until ? 1.4 : 1) *
+    (id === HERO.WOLF && k === 4 ? 1.3 : 1) *
+    (id === HERO.MORGLAN && t < war.until ? 1.4 : 1) *
     (ascended ? 1.4 : awake ? 1.2 : 1) *
     (soul.rage ? 1.3 : 1) *
     (charge && war.perks.has(2) ? 1.3 : 1) *
@@ -324,7 +324,7 @@ function armyTick(dt) {
     if (dist(q) > 390) Object.assign(q, point(p, 100, war.heading + Math.PI));
     const speed =
       (q.k === 4 ? 310 : 260) *
-      (id === 1 ? 1.25 : 1) *
+      (id === HERO.WOLF ? 1.25 : 1) *
       [0.85, 1, 1.15][war.formation];
     Object.assign(
       q,
@@ -337,7 +337,7 @@ function armyTick(dt) {
     warLimit(q);
     if (war.counter && dist(q) < 170)
       for (const e of nearby(q, 95).slice(0, 4)) strikeSquad(q, e);
-    if (war.charge && (id === 0 ? q.k < 2 || q.k === 4 : q.k === 4)) {
+    if (war.charge && (id === HERO.RAVEN ? q.k < 2 || q.k === 4 : q.k === 4)) {
       const a = q.target ? angle(q, q.target) : war.heading;
       const start = { x: q.x, y: q.y };
       Object.assign(q, point(q, 145, a));
@@ -346,7 +346,7 @@ function armyTick(dt) {
       for (const e of nearby(start, 170)) {
         if (Math.cos(angle(start, e) - a) > 0.7) strikeSquad(q, e, true);
       }
-      if (id === 1 && war.glory > t) {
+      if (id === HERO.WOLF && war.glory > t) {
         let prev = q;
         for (const e of nearby(q, 180).slice(0, 6)) {
           effect(prev, "#63ddff", 0, e);
@@ -357,7 +357,7 @@ function armyTick(dt) {
     }
     q.wait -=
       dt *
-      (id === 0 && t < war.until ? 1.5 : 1) *
+      (id === HERO.RAVEN && t < war.until ? 1.5 : 1) *
       (soul.form === 1 ? 1.15 : soul.form === 5 ? 1.2 : 1);
     if (q.wait <= 0 && q.target?.hp > 0 && dist(q.target, q) <= q.range) {
       q.wait = divisions[q.k].delay;

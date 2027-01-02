@@ -8,7 +8,7 @@ const links = ["", "双極月蝕"];
 const linkGoal = 5;
 let ally = null;
 function canPair(n, leader = id) {
-  return ((leader === 0 && n === 1) || (leader === 1 && n === 0)) &&
+  return ((leader === HERO.RAVEN && n === HERO.WOLF) || (leader === HERO.WOLF && n === HERO.RAVEN)) &&
     !!save.open[leader] && !!save.open[n];
 }
 // Migrate preferences only. Historical records still refer to all three heroes.
@@ -21,7 +21,7 @@ function hasPartnerChoice() {
 }
 function partnerButton() {
   if (!save.open[id]) return "";
-  if (id === 2) return `<small class="sovereign">♛ 孤高の冥王　単独出撃専用<br>冥王の裁き　魔炎が自動で降り注ぐ<br>冥王の代償　毎秒HP−1（残り1で停止）</small>`;
+  if (id === HERO.MORGLAN) return `<small class="sovereign">♛ 孤高の冥王　単独出撃専用<br>冥王の裁き　魔炎が自動で降り注ぐ<br>冥王の代償　毎秒HP−1（残り1で停止）</small>`;
   const n = save.partners[id];
   return hasPartnerChoice()
     ? `<button class="pair" onclick="choosePartner()">相棒　${canPair(n) ? names[n] : "単独出撃"}　›</button>`
@@ -96,7 +96,7 @@ function aid(dt) {
   a.strike = t;
   const power =
     (15 + 4 * L[SKILL.WEAPON]) * (1 + 0.1 * village.build[2]) * (ascended ? 1.5 : 1);
-  if (n === 0) {
+  if (n === HERO.RAVEN) {
     const dir = angle(a, target);
     effect(a, colors[n], 0, point(a, 310, dir));
     for (const e of nearby(a, 310)) {
@@ -125,7 +125,7 @@ function linkedFinish(boost) {
   msg = banner.label;
   // Preserve the leader's normal finisher, including its elemental effects.
   const radius = ascended ? 530 : 450;
-  const bonus = (id === 0 ? 291 : 290) * boost * (ascended ? 1 : 0.5);
+  const bonus = (id === HERO.RAVEN ? 291 : 290) * boost * (ascended ? 1 : 0.5);
   area(p, radius, bonus, colors[a.n]);
   burst(a, colors[a.n], 36);
   cue(["tide", "thunder"][a.n], 0.47, 0.92, 0.24, "link");
@@ -158,7 +158,7 @@ function drawPartner() {
     ));
     g.save();
     g.translate(a.dir * swing * 8, -8 + (reduced ? 0 : Math.sin(t * 6) * 2));
-    g.scale(n === 0 ? a.dir : -a.dir, 1);
+    g.scale(n === HERO.RAVEN ? a.dir : -a.dir, 1);
     g.drawImage(tile, -tile.width / 4, -24, tile.width / 2, 48);
     g.restore();
   }
@@ -176,7 +176,7 @@ function drawLink() {
   for (let j = 0; j < 6; j++) {
     g.rotate(Math.PI / 3);
     g.beginPath();
-    if (n === 0) g.arc(0, 0, r, cut, cut + 0.92);
+    if (n === HERO.RAVEN) g.arc(0, 0, r, cut, cut + 0.92);
     else {
       g.moveTo(0, 0);
       for (let k = 1; k <= 10; k++)

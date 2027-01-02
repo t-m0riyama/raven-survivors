@@ -657,6 +657,12 @@
       HEAT: 13,
       AWAKENING: 14,
     };
+    // Numbers of names, art and colors (id holds one), kept in saves. Bosses have their own: BOSS.
+    const HERO = {
+      RAVEN: 0,
+      WOLF: 1,
+      MORGLAN: 2,
+    };
     const names = ["レイブン", "アイン・ウォルフ", "モルグラン"],
       art = ["h", "a", "m"],
       wake = ["黒翼覚醒", "魔角覚醒", "王冠崩壊"],
@@ -800,10 +806,10 @@
       recent.clear();
     }
     function weaponSound() {
-      if (id === 0) {
+      if (id === HERO.RAVEN) {
         cue("tide", 0.34, awake ? 1.02 : 1.65);
         cue("steel", 0.115, 1.14, 0.055);
-      } else if (id === 1) {
+      } else if (id === HERO.WOLF) {
         cue("steel", 0.16, 1.54);
         cue("tide", 0.15, 2.15);
         if (awake) cue("thunder", 0.23, 1.36, 0.035, "bolt", 0.65);
@@ -816,7 +822,7 @@
       H,
       S,
       mode,
-      id = 0,
+      id = HERO.RAVEN,
       p,
       t,
       foes,
@@ -1133,7 +1139,7 @@
       origin = "title";
       war = null;
       persist();
-      id = 0;
+      id = HERO.RAVEN;
       screen(
         "title",
         `<nav class="topnav" aria-label="メニュー">
@@ -1228,7 +1234,7 @@
         cut =
         notice =
           0;
-      if (id === 2) resetJudgment();
+      if (id === HERO.MORGLAN) resetJudgment();
       resetSouls();
       summon();
       resetWar();
@@ -1348,7 +1354,7 @@
       persist();
       screen(
         "end",
-        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${war?warReport():""}${soulSummary()}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${id === 2 ? "<br>冥王の裁き　" + judgment.casts + "回" : partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">同じ戦場に再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ戻る</button>`,
+        `<h2>${moons[moon].name}　${win ? "月蝕を越えて" : "力尽きた…"}</h2>${resultNotes}${war?warReport():""}${soulSummary()}${combatReport()}${unlocked ? '<b style="color:#dfa6ff">最高難易度「冥月」解放</b>' : ""}<small>${names[id]}　Lv.${lv}　${clock(t)}　撃破 ${kills}<br>金貨 +${earned}　宝箱 ${opened}　最大コンボ ${peak}（${runKind ? modes[runKind] + " 最多撃破 " + save.challenges[runKind].best : "難易度別最高 " + save.scores[moon].record}）${deals.size ? "<br>" + pactSummary() : ""}<br>真覚醒 ${ascents} 回　${weaponName()}${finalLoot}${id === HERO.MORGLAN ? "<br>冥王の裁き　" + judgment.casts + "回" : partnerStatus()}<br>使用可能　${names.filter((_, i) => save.open[i]).join("・")}</small>${found.length ? `<button onclick="armory(itemSlot(found.at(-1)),found.at(-1).uid)">装備確認（${found.length}点）<br>${itemTitle(found.at(-1))}</button>` : ""}<button class="gold" onclick="start()">同じ戦場に再挑戦</button><button data-level onclick="moonMenu()">難易度変更</button><button data-nav="select">キャラクター選択</button><button data-nav="home">タイトルへ戻る</button>`,
       );
       if (menu.querySelector(".award")) {
         cue("tide", 0.55, 1.4, 0.3);
@@ -1759,12 +1765,12 @@
         for (let v of nearby(p, 330).slice(0, l + 1))
           feathers.push({ ...p, target: v, life: 1.5 });
       }
-      if (i === SKILL.WATER_BLADE || (!i && id === 0 && (on || evolved))) {
+      if (i === SKILL.WATER_BLADE || (!i && id === HERO.RAVEN && (on || evolved))) {
         for (const direction of !i && ascended
           ? [a, a - 0.48, a + 0.48]
           : [a]) {
           let end = point(p, 350 * reach, direction);
-          effect(p, colors[0], 0, end);
+          effect(p, colors[HERO.RAVEN], 0, end);
           for (let v of nearby(p, 350 * reach))
             if (
               Math.cos(angle(p, v) - direction) > 0 &&
@@ -1780,8 +1786,8 @@
       if (i === SKILL.PLAGUE) zone(e, 60 + l * 6, false, true);
       if (i) return;
       if (
-        dist(e) > (id === 2 ? 300 : r + (on ? 60 : 0)) * reach &&
-        !((on || evolved) && id === 0)
+        dist(e) > (id === HERO.MORGLAN ? 300 : r + (on ? 60 : 0)) * reach &&
+        !((on || evolved) && id === HERO.RAVEN)
       )
         return false;
       face = Math.cos(a) > 0 ? 1 : -1;
@@ -1796,12 +1802,12 @@
       p.strike = t;
       p.aim = a;
       burst(
-        id === 2 ? e : point(p, 29, a),
-        on ? colors[id] : id === 2 ? "#ff701a" : "#ffedc2",
+        id === HERO.MORGLAN ? e : point(p, 29, a),
+        on ? colors[id] : id === HERO.MORGLAN ? "#ff701a" : "#ffedc2",
         on ? 16 : 8,
       );
       weaponSound();
-      if (id === 2) {
+      if (id === HERO.MORGLAN) {
         effect(p, "#ff6824", 0, e);
         area(
           e,
@@ -1820,8 +1826,8 @@
           }
       } else {
         let radius = (r + (on ? 60 : 0)) * reach,
-          width = id === 0 ? 1.55 : 0.36,
-          multi = id === 0 ? 2 : swings % 3 === 0 ? 3 : 1;
+          width = id === HERO.RAVEN ? 1.55 : 0.36,
+          multi = id === HERO.RAVEN ? 2 : swings % 3 === 0 ? 3 : 1;
         for (let j = 0; j < multi; j++)
           effect(
             p,
@@ -1833,10 +1839,10 @@
           );
         for (let v of nearby(p, radius))
           if (Math.cos(angle(p, v) - a) > Math.cos(width))
-            hit(v, n * multi * (id === 0 ? 0.68 : 0.75));
-        if (id === 1 && (on || evolved))
+            hit(v, n * multi * (id === HERO.RAVEN ? 0.68 : 0.75));
+        if (id === HERO.WOLF && (on || evolved))
           chain(e, n, ascended ? 10 : on ? 6 : 5);
-        if (!id && p.hp < p.max * 0.3) {
+        if (id === HERO.RAVEN && p.hp < p.max * 0.3) {
           heal(5);
           effect(p, "#9cff84", 24, null, "吸命斬");
         }
@@ -1846,7 +1852,7 @@
       t += dt;
       tickCorruption(dt);
       guideTick();
-      if (id === 2) drainSovereign();
+      if (id === HERO.MORGLAN) drainSovereign();
       if (!war && runKind !== RUN.BOSS_RUSH) {
         tickPacts();
         siteTick(dt);
@@ -1981,7 +1987,7 @@
                 e.dash = e.broken ? 0.24 : 0.47;
                 for (let j = -1; j <= 1; j++) {
                   let tip = point(e, 92, e.dir + j * 0.45);
-                  effect(e, rage ? colors[1] : "#ffffff", 92, tip, "", 0.35);
+                  effect(e, rage ? colors[HERO.WOLF] : "#ffffff", 92, tip, "", 0.35);
                 }
                 if (d < 92 && Math.cos(a - e.dir) > 0.65) hurt(18);
                 if (rage && !e.broken) zone(e.target, 55, true);
@@ -2062,7 +2068,7 @@
       }
       if(war){closest=indexBuildings(closest,min);armyTick(dt)}
       tickSoulAttacks(dt);
-      if (id === 2) tickJudgment(dt);
+      if (id === HERO.MORGLAN) tickJudgment(dt);
       else aid(dt);
       if (awake > 0) {
         if ((awake -= dt) <= 0) {
@@ -2070,16 +2076,16 @@
           spectacle(id, ascended ? grandArts[id] : ult[id], false, true);
           const boost = (ascended ? 1.75 : 1) * (gifts.has(GIFT.ULTIMATE) ? 1.75 : 1);
           const finisher = [97, 290, ascended ? 580 : 435][id];
-          for (let j = 0; j < (id === 0 ? 3 : 1); j++)
+          for (let j = 0; j < (id === HERO.RAVEN ? 3 : 1); j++)
             area(
               p,
               (ascended ? 530 : 450) - j * 55,
               finisher * boost,
               colors[id],
-              id === 2,
+              id === HERO.MORGLAN,
             );
-          if (id === 2) zone(p, ascended ? 480 : 370, false, true);
-          if (id === 1 && closest) chain(closest, 120 * boost, 18);
+          if (id === HERO.MORGLAN) zone(p, ascended ? 480 : 370, false, true);
+          if (id === HERO.WOLF && closest) chain(closest, 120 * boost, 18);
           linkedFinish(boost);
           ascended = false;
           awakeKills = 0;
@@ -2361,7 +2367,7 @@
       shake = finish ? 0.26 : 0.16;
       burst(p, tint, 38);
       cue("thunder", 0.54, finish ? 0.72 : 1, 0, "drama");
-      cue(hero === 0 ? "tide" : "steel", 0.42, 0.74, 0.09, "drama2");
+      cue(hero === HERO.RAVEN ? "tide" : "steel", 0.42, 0.74, 0.09, "drama2");
       announce((hostile ? warBossName(hero) + "　" : "") + label);
     }
     function glow(x, y, r, color) {
@@ -2673,7 +2679,7 @@
       g.save();
       g.setTransform(U * hud.d, 0, 0, U * hud.d, hud.x * U * hud.d, hud.y * U * hud.d);
       box(-hud.x, -hud.y, innerWidth / U, 75 + hud.y, "#080712be");
-      bar(12, 12, 122, 15, p.hp / p.max, id === 2 && p.hp <= p.max / 4 ? "#ff2338" : "#ad2942");
+      bar(12, 12, 122, 15, p.hp / p.max, id === HERO.MORGLAN && p.hp <= p.max / 4 ? "#ff2338" : "#ad2942");
       hudText(Math.ceil(p.hp) + " / " + p.max, 73, 24, 12, "white", 118);
       bar(
         12,
@@ -2722,7 +2728,7 @@
       [...deals].forEach((i, j) =>
         hudText(pactLabel(i), w - 52, row(2 + j), 12, bargains[i][3], 96),
       );
-      if (id === 2) drawSovereignHUD();
+      if (id === HERO.MORGLAN) drawSovereignHUD();
       if (ally) {
         const ready = ally.charge === linkGoal;
         box(6, 225, 108, 32, "#090c18c9");
@@ -2813,7 +2819,7 @@
       const targets = foes.filter((e) => e.b),
         columns = wide ? Math.max(1, targets.length) : 1,
         span = wide ? Math.min(300, (w - 280) / columns - 16) : w - 112;
-      let y = id === 2 && !wide ? 112 : 94;
+      let y = id === HERO.MORGLAN && !wide ? 112 : 94;
       targets.forEach((e, i) => {
         const x = wide
           ? mid + (i - (columns - 1) / 2) * (span + 16)
@@ -2865,12 +2871,12 @@
         seal(0, 0, 48 + age * 220, "#ffcc677a", -age * 1.8);
       }
       g.globalCompositeOperation = "lighter";
-      for (let j = 0; j < (hero === 0 ? 3 : 9); j++) {
-        const u = (age - j * (hero === 0 ? 0.18 : 0.055)) / 0.55;
+      for (let j = 0; j < (hero === HERO.RAVEN ? 3 : 9); j++) {
+        const u = (age - j * (hero === HERO.RAVEN ? 0.18 : 0.055)) / 0.55;
         if (u <= 0 || u >= 1) continue;
         g.save();
         g.globalAlpha = Math.sin(u * Math.PI) * 0.86;
-        if (hero === 0) {
+        if (hero === HERO.RAVEN) {
           const r = 45 + u * 265;
           g.rotate(j * 2.094 + u * 0.93);
           g.beginPath();
@@ -2897,7 +2903,7 @@
           const dx = Math.sin(j * 2.4) * (75 + j * 16),
             dy = Math.cos(j * 2.4) * (70 + j * 17);
           g.translate(dx, dy);
-          if (hero === 1) {
+          if (hero === HERO.WOLF) {
             g.beginPath();
             g.moveTo(0, 0);
             for (let h = 1; h < 20; h++)
@@ -2942,18 +2948,18 @@
         180,
         (ctx) => ctx.drawImage(source, 0, 0, ctx.canvas.width, 180),
       ));
-      const h = id === 2 ? 76 : 72,
+      const h = id === HERO.MORGLAN ? 76 : 72,
         w = (h * img.width) / img.height;
       g.save();
       g.translate(p.x, p.y + 23);
-      g.scale(id === 0 ? face : -face, 1);
-      if (id === 2) {
+      g.scale(id === HERO.RAVEN ? face : -face, 1);
+      if (id === HERO.MORGLAN) {
         g.translate(-stride * 2, Math.sin(t * 3) * 2);
         g.rotate(0.04 * stride);
         g.drawImage(img, -w / 2, -h, w, h);
       } else {
         // Separate left and right boot pivots below the coat.
-        const split = id === 0 ? 0.78 : 0.84;
+        const split = id === HERO.RAVEN ? 0.78 : 0.84;
         const sh = img.height * split,
           leg = h * (1 - split);
         for (const side of [-1, 1]) {
@@ -2979,7 +2985,7 @@
       g.restore();
     }
     function drawBlade() {
-      const rapier = id === 1,
+      const rapier = id === HERO.WOLF,
         katana = !rapier && awake > 0;
       const length = rapier ? 56 : katana ? 53 : 45;
       const steel = g.createLinearGradient(-3, 0, 3, 0);
@@ -3307,7 +3313,7 @@
           text(eliteNames[e.elite], e.x, e.y - 55, 12, "#ffdf99");
           enemyBar(e, e.x - 25, e.y - 50, 50, 4, "#ff5983");
         }
-      if (id === 2) drawJudgment();
+      if (id === HERO.MORGLAN) drawJudgment();
       if(war)drawTroops();
       drawSoulAura();
       drawOmens();
@@ -3323,7 +3329,7 @@
       g.restore();
       g.save();
       g.translate(
-        p.x + slash * face * (id === 1 ? 13 : 5),
+        p.x + slash * face * (id === HERO.WOLF ? 13 : 5),
         p.y - Math.abs(stride) * 3.4 + Math.sin(t * 2.8) * (1 - p.pace),
       );
       g.rotate(
@@ -3336,8 +3342,8 @@
       let col = colors[id];
       ring(p.x, p.y, 22, awake ? col : "#92deff", false);
       if (awake) {
-        if (id === 1) sprite("pact", p.x, p.y - 42, 50);
-        if (!id)
+        if (id === HERO.WOLF) sprite("pact", p.x, p.y - 42, 50);
+        if (id === HERO.RAVEN)
           for (let s of [-1, 1])
             for (let j = 0; j < 6; j++) {
               g.save();
@@ -3368,11 +3374,11 @@
       );
       g.rotate(
         progress < 1
-          ? p.aim + Math.PI / 2 + (id === 0 ? face * (progress - 0.5) * 3 : 0)
+          ? p.aim + Math.PI / 2 + (id === HERO.RAVEN ? face * (progress - 0.5) * 3 : 0)
           : face * (0.87 - stride * 0.18),
       );
-      if (id !== 2) g.translate(0, -6 - (id === 1 ? slash * 6 : 0));
-      if (id === 2) {
+      if (id !== HERO.MORGLAN) g.translate(0, -6 - (id === HERO.WOLF ? slash * 6 : 0));
+      if (id === HERO.MORGLAN) {
         glow(0, -10, 24, "#ff6000de");
         ring(0, -10, 6, "#ffcf6e");
         for (let i = 0; i < 6; i++)
@@ -3442,7 +3448,7 @@
             g.strokeStyle = "#fffbf2";
           } else {
             g.moveTo(f.x, f.y);
-            if (f.col === colors[1])
+            if (f.col === colors[HERO.WOLF])
               for (let j = 1; j < 6; j++)
                 g.lineTo(
                   f.x + ((f.b.x - f.x) * j) / 6 + Math.sin(j * 4) * 10,
@@ -3450,7 +3456,7 @@
                 );
             g.lineTo(f.b.x, f.b.y);
           }
-          if (f.col === colors[1]) {
+          if (f.col === colors[HERO.WOLF]) {
             g.strokeStyle = "#095fff77";
             g.lineWidth = 7;
             g.stroke();
@@ -3458,7 +3464,7 @@
             g.lineWidth = 2;
           }
           g.stroke();
-          if (f.col === colors[0])
+          if (f.col === colors[HERO.RAVEN])
             for (let j = 0; j < 12; j++) {
               let q = point(f, f.r + j * 2, a + Math.sin(j) * f.arc);
               ring(q.x, q.y, 2, f.col);

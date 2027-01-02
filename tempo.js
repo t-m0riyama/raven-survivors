@@ -321,7 +321,7 @@ function nextFloor() {
   zones = [];
   omens = [];
   soul.bats = [];
-  if (id === 2) judgment.flames = [];
+  if (id === HERO.MORGLAN) judgment.flames = [];
   feathers = [];
   graceUntil = t + 1.5;
   for (const d of drops) d.pull = true;

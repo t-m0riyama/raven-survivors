@@ -271,7 +271,7 @@ function commonTrophies() {
       record: "累計 " + kills.toLocaleString("ja-JP") + "体" },
     { name: "百連撃", goal: "100コンボ達成", won: save.record >= 100,
       record: "最高 " + save.record + "コンボ" },
-    { name: "王殺し", goal: "モルグランを倒す", won: save.open[2] },
+    { name: "王殺し", goal: "モルグランを倒す", won: save.open[HERO.MORGLAN] },
     { name: "試練突破", goal: "呪いを1種類クリア",
       won: save.challenges.slice(RUN.NO_HEAL, RUN.WAR).some((x) => x.wins) },
   ];

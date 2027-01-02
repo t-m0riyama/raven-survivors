@@ -135,9 +135,9 @@ function details(a) {
 function relicStrike(e, n) {
   // A weapon has the number of its hero, so id serves as both here.
   if (!unique.has(id) || swings % [10, 5, 6][id]) return;
-  if (id === 0) area(p, 235, n * 2, colors[0]);
-  if (id === 1) chain(e, n * 1.4, 8);
-  if (id === 2) area(e, 185, n * 2, "#fe721a", true);
+  if (id === HERO.RAVEN) area(p, 235, n * 2, colors[HERO.RAVEN]);
+  if (id === HERO.WOLF) chain(e, n * 1.4, 8);
+  if (id === HERO.MORGLAN) area(e, 185, n * 2, "#fe721a", true);
   effect(p, colors[id], 25, null, ["大波", "蒼雷", "疫炎爆発"][id]);
 }
 
@@ -193,7 +193,7 @@ function armory(slot = 0, uid = 0, fromTown = false) {
 }
 function openWorkshop() {
   if (save.open.filter(Boolean).length === 1) {
-    id = 0;
+    id = HERO.RAVEN;
     armory(0, 0, true);
     return;
   }

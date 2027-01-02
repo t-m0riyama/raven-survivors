@@ -3,10 +3,10 @@ const series = ["蒼月", "雷帝", "疫王"];
 let setCount;
 function setAttack(target, n) {
   if (swings % 7) return;
-  if (setCount[0] === 3) area(p, 205, n * 1.5, colors[0]);
+  if (setCount[0] === 3) area(p, 205, n * 1.5, colors[HERO.RAVEN]);
   if (setCount[1] === 3) chain(target, n, 7);
   if (setCount[2] === 3) {
-    area(target, 130, n, colors[2], true);
+    area(target, 130, n, colors[HERO.MORGLAN], true);
     heal(4);
   }
 }

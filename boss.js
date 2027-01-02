@@ -3,7 +3,7 @@ const bossArt = ["", "a", "m", "golem", "vampire"];
 const phases = ["", "魔角覚醒", "王冠崩壊", "溶岩化", "吸血女王"];
 const parts = ["", "魔角", "王冠", "岩の拳", "翼"];
 function middleBoss() {
-  return !save.open[1] ? 1 : [1, 3, 4][Math.floor(Math.random() * 3)];
+  return !save.open[HERO.WOLF] ? 1 : [1, 3, 4][Math.floor(Math.random() * 3)];
 }
 function breakPart(e, n) {
   if (e.broken) return;

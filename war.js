@@ -19,7 +19,7 @@ const reinforcements = [
 ];
 let war = null;
 function warBossName(b) {
-  return war && id === 2 && b === 2 ? "月蝕の影・モルグラン" : bosses[b];
+  return war && id === HERO.MORGLAN && b === 2 ? "月蝕の影・モルグラン" : bosses[b];
 }
 function makeFort(i) {
   const y = -fortDistance * (i + 1);
@@ -226,7 +226,7 @@ function captureFort() {
   corpses = [];
   war.shots = [];
   for (const q of war.units) q.target = null;
-  if (id === 2) judgment.flames = [];
+  if (id === HERO.MORGLAN) judgment.flames = [];
   for (const d of drops) d.pull = true;
   for (const c of chests) Object.assign(c, { x: p.x, y: p.y });
   mapAt = -1;

@@ -27,7 +27,7 @@ function warBrief() {
   ];
   const roster = divisions.map((unit, k) => {
     const n = war.units.reduce((s, q) => s + (q.k === k ? q.count : 0), 0);
-    return (id === 2 ? unit.undead : unit.name) + " " + n;
+    return (id === HERO.MORGLAN ? unit.undead : unit.name) + " " + n;
   });
   return `<small>⚑ ${banners[id]}　${formations[war.formation]}<br>${roster.join(" ・ ")}<br>魂の加護　${effects[soul.form]}<br>円陣で守備、鋒矢で攻城、鶴翼で側面展開<br>士気100で「${orders[id]}」発動</small>${warReport()}`;
 }
@@ -168,7 +168,7 @@ function troopTile(k, leader) {
     ctx.translate(16, 25);
     const gold = standardColors[leader],
       cloth = ["#222334", "#145590", "#552478"][leader],
-      steel = leader === 2 ? "#d9c8bb" : "#bddfea";
+      steel = leader === HERO.MORGLAN ? "#d9c8bb" : "#bddfea";
     function path(color, ...points) {
       ctx.beginPath();
       for (const [x, y] of points) ctx.lineTo(x, y);
