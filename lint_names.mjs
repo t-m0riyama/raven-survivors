@@ -42,6 +42,8 @@ const VALUE = {
   form: "FORM",
   "war.formation": "FORMATION",
 };
+// Bosses 1 and 2 share the colours of the heroes with those numbers.
+const SHARED = new Set(["colors"]);
 const TABLES = new Set([...Object.values(INDEX), ...Object.values(CALL).map((c) => c[1]), ...Object.values(VALUE)]);
 
 export default {
@@ -51,7 +53,27 @@ export default {
     const names = {};
     const uses = [];
     const places = [];
-    const expect = (node, table) => table && places.push([node, table]);
+    const clues = new Map(); // variable -> [[node, table]], what its number stands for
+    const expect = (node, table, shared = false) => {
+      if (!table) return;
+      places.push([node, table]);
+      if (!shared) clue(node, table);
+    };
+
+    // k, n and i mean something else in every function, so no list can name their
+    // table. But one variable should rarely stand for numbers from two of them. Where
+    // it does on purpose, end the line with: // eslint-disable-line raven/names
+    function clue(node, table) {
+      if (!table || node.type !== "Identifier" || VALUE[node.name]) return;
+      let scope = code.getScope(node);
+      while (scope && !scope.set.has(node.name)) scope = scope.upper;
+      const variable = scope?.set.get(node.name);
+      if (!variable) return;
+      if (!clues.has(variable)) clues.set(variable, []);
+      clues.get(variable).push([node, table]);
+    }
+    const tableOf = (node) =>
+      node.type === "MemberExpression" && !node.computed && TABLES.has(node.object.name) ? node.object.name : VALUE[textOf(node)];
 
     function check(node, table) {
       if (node.type === "ConditionalExpression") {
@@ -69,10 +91,11 @@ export default {
       VariableDeclarator({ id, init }) {
         if (TABLES.has(id.name) && init?.type === "ObjectExpression")
           names[id.name] = new Set(init.properties.map((p) => p.key.name));
+        else if (init) clue(id, tableOf(init));
       },
       MemberExpression(node) {
         if (TABLES.has(node.object.name)) uses.push(node);
-        else if (node.computed) expect(node.property, INDEX[textOf(node.object)]);
+        else if (node.computed) expect(node.property, INDEX[textOf(node.object)], SHARED.has(textOf(node.object)));
       },
       CallExpression(node) {
         const [position, table] = CALL[textOf(node.callee)] ?? [];
@@ -82,6 +105,8 @@ export default {
         if (!/^[=!<>]/.test(operator) || /^(<<|>>)/.test(operator)) return;
         expect(right, VALUE[textOf(left)]);
         expect(left, VALUE[textOf(right)]);
+        clue(left, tableOf(right));
+        clue(right, tableOf(left));
       },
       AssignmentExpression({ left, right, operator }) {
         if (operator === "=") expect(right, VALUE[textOf(left)]);
@@ -93,6 +118,10 @@ export default {
           if (!node.computed && names[node.object.name] && !names[node.object.name].has(node.property.name))
             context.report({ node, message: `${textOf(node)} is not defined.` });
         for (const [node, table] of places) check(node, table);
+        for (const found of clues.values()) {
+          const other = found.find(([, table]) => table !== found[0][1]);
+          if (other) context.report({ node: other[0], message: `${other[0].name} stands for both ${found[0][1]} and ${other[1]}. If on purpose, add: // eslint-disable-line raven/names` });
+        }
       },
     };
   },
