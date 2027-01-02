@@ -56,18 +56,20 @@ with sync_playwright() as pw:
 
 ## モジュールの結合
 
-`build.py` が `game.html` 内の `/*UI*/` や `/*COMBAT*/` などのプレースホルダを、`ui.css` と各 `.js` の中身に置き換える。import / export はなく、全ファイルが1つの `<script>` のスコープを共有する。
+`build.py` が `game.html` 内の `/*UI*/` や `/*COMBAT*/` などのプレースホルダを、`.css` と各 `.js` の中身に置き換える。import / export はなく、全ファイルが1つの `<script>` のスコープを共有する。
 
 - トップレベルの名前が他ファイルと重複すると、構文エラーでゲーム全体が動かなくなる。
-- 評価順は、**`game.html` のプレースホルダの並び順**で決まる。たとえば `records.js` はトップレベルで `save.challenges`(`runs.js`)と `save.scores`(`moon.js`)を読むため、最後にある。
-- `dist`、`point`、`angle`、`hit` 用の `grid` など、プレースホルダより後ろの `const` / `let` は、モジュールのトップレベルでは使えない(関数の中なら使える)。
+- 評価順は、**`game.html` のプレースホルダの並び順**で決まる。たとえば `records.js` はトップレベルで `save.challenges`(`runs.js`)と `save.scores`(`moon.js`)を読むため、両方より後にある。
+- `dist`、`point`、`angle` のように、プレースホルダより後ろで宣言される `const` / `let` は、モジュールのトップレベルでは使えない(関数の中なら使える)。後から読み込む `battle.js` の `grid` や `ELITE` なども同じ。
 - モジュールを追加するときは、`game.html` にプレースホルダを置く(`/*TOWN*/` なら `town.js`)。出撃ごとの状態は `resetXxx()` にまとめ、`start()` から呼ぶ。
 - `assets/*.webp` と `*.mp3` は自動で埋め込まれ、拡張子を除いたファイル名がキーになる(`I.souls`、`cue("steel")`)。`battle.mp3` だけは BGM として別に扱う。
 
 ## 実行時の構造
 
 - `game.html` の `frame()` が `mode === "run"` の間だけ `update(dt)` を最大1/60秒刻みで呼び、`draw()` は毎フレーム呼ぶ。`update()` と `draw()` が中心で、各モジュールはそこから呼ばれるフックを持つ。
-- `update()` は処理の順番を並べた目次で、中身は `movePlayer()`、`updateFoes()`、`resolveDeaths()` などにある。後の処理は前の処理の結果を読むので、順番を変えない。`foes` と `zones` はループ中に増えるため、`forEach` や複製ではなく `for...of` で元の配列を回す。
+- `game.html` には、HTML、共有の状態、入力、画面遷移、`start()` と `end()`、描画、`frame()` がある。戦闘は `battle.js`、強化と宝箱は `upgrade.js`、音は `audio.js`、画面のスタイルは `base.css` と、その後に読み込む `ui.css`。
+- 共有の状態の宣言は `game.html`(`p`、`foes`、`zones`、`fx`、`chests` など)と `battle.js`(`bolts`、`feathers`、`grid`、`sparks`、`banner`、`ascended` など)に分かれている。
+- `update()`(`battle.js`)は処理の順番を並べた目次で、中身は `movePlayer()`、`updateFoes()`、`resolveDeaths()` などにある。後の処理は前の処理の結果を読むので、順番を変えない。`foes` と `zones` はループ中に増えるため、`forEach` や複製ではなく `for...of` で元の配列を回す。
 - `draw()` と `drawHUD()` も描画の順番を並べた目次。`lineWidth` などの Canvas の設定は次の処理へ引き継がれるので、順番や `save` / `restore` を変えると見た目が変わる。
 - 画面遷移は `screen(mode, html)` に集約されている。`run` 以外のモードにすれば戦闘は止まる。
 - `mode` は増やさない。`draw()` は未知の mode を戦闘中とみなし、出撃前は `p` がないため例外になって描画ループごと止まる。タイトル側の画面は `hub`、戦闘中の画面は `pause` を流用する。
