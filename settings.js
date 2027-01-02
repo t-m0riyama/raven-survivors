@@ -1,5 +1,5 @@
 // save.settings gets its defaults in game.html: the first resize() runs before
-// any module. Do not read `reduced` at the top level here, it is declared later.
+// this file. Do not read `reduced` at the top level here, it is declared later.
 const volumeNames = ["切", "小", "中", "大"];
 const volumeSteps = [0, 0.5, 1, 1.5];
 // iOS leaves the volume of an audio element to the device buttons, so offer only

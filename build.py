@@ -5,7 +5,7 @@ import re
 
 root = Path(__file__).parent
 assets = root / "assets"
-STYLES = {"UI": "ui.css"}  # every other placeholder /*NAME*/ is the script name.js
+STYLES = {"BASE": "base.css", "UI": "ui.css"}  # every other placeholder /*NAME*/ is the script name.js
 
 
 def embed(path, mime):
