@@ -253,7 +253,7 @@ function corridor() {
     );
     if (theme === 6)
       for (let j = 0; j < 4; j++) corpses.push(point(p, 135, j * 1.57));
-    if ([1, 4, 8].includes(theme)) elite(theme === 8 ? 5 : 1);
+    if ([1, 4, 8].includes(theme)) elite(theme === 8 ? ELITE.OVERLORD : ELITE.BLOOD_MOON);
     if ([3, 7].includes(theme))
       for (let i = 0; i < 6; i++)
         zone(point(p, 145, (i * Math.PI) / 3), 55, true, theme === 3);

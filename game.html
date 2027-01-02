@@ -982,6 +982,14 @@
     const tiers = ["銅", "銀", "金", "伝説"],
       hues = ["#ed995f", "#cfe5ff", "#ffcf49", "#ed95ff"];
     const ranks = ["", "GOOD", "GREAT", "EXCELLENT", "RAMPAGE", "LEGENDARY"];
+    // Numbers of eliteNames; 0 or undefined is an ordinary enemy.
+    const ELITE = {
+      BLOOD_MOON: 1,
+      SPLITTER: 2,
+      UNDYING: 3,
+      GOLDEN_WING: 4,
+      OVERLORD: 5,
+    };
     const eliteNames = [
       "",
       "血月種",
@@ -1537,13 +1545,13 @@
       enemy();
       const e = foes.at(-1);
       e.elite = type;
-      e.max *= type === 5 ? 12 : 6;
+      e.max *= type === ELITE.OVERLORD ? 12 : 6;
       e.hp = e.max;
-      if (type === 5) {
+      if (type === ELITE.OVERLORD) {
         e.k = 2;
         e.s = 35;
       }
-      if (type === 4) e.s = 109;
+      if (type === ELITE.GOLDEN_WING) e.s = 109;
       announce(eliteNames[type] + "　出現");
     }
     function tally(e) {
@@ -1557,7 +1565,7 @@
       }
       rank = next;
       if (!e.b && !e.elite && ++normalKills % 10 === 0) earn(1);
-      if (e.elite === 2)
+      if (e.elite === ELITE.SPLITTER)
         for (let j = 0; j < 3 && (!war || foes.length<120); j++) {
           enemy();
           Object.assign(foes.at(-1), point(e, 32, j * 2.094), {
@@ -1733,7 +1741,7 @@
       n = Math.round(n * moons[moon].power * 1.1 ** floorIndex);
       if (source?.commanded) n *= 1.3;
       if (source?.elite) n = Math.round(n * 1.5);
-      if (source?.elite === 1) source.hp = Math.min(source.max, source.hp + n);
+      if (source?.elite === ELITE.BLOOD_MOON) source.hp = Math.min(source.max, source.hp + n);
       if (soul.stats.armor || soul.rage) n = Math.round(n * (soul.stats.armor || 1) * (soul.rage ? 1.5 : 1));
       p.hp -= Math.max(1, n - L[SKILL.ARMOR] - save.perks[PERK.ARMOR]);
       inv = 0.55;
@@ -1861,7 +1869,17 @@
       if (!war && runKind !== RUN.CORRIDOR && runKind !== RUN.BOSS_RUSH && t >= nextElite && nextElite < 300) {
         if (nextElite !== 150) {
           const r = Math.random();
-          elite(r < 0.3 ? 1 : r < 0.55 ? 2 : r < 0.8 ? 3 : r < 0.95 ? 4 : 5);
+          elite(
+            r < 0.3
+              ? ELITE.BLOOD_MOON
+              : r < 0.55
+                ? ELITE.SPLITTER
+                : r < 0.8
+                  ? ELITE.UNDYING
+                  : r < 0.95
+                    ? ELITE.GOLDEN_WING
+                    : ELITE.OVERLORD,
+          );
         }
         nextElite += 30;
       }
@@ -1956,7 +1974,7 @@
           e.growth = difficulty();
         }
         if (e.stun > t || e.fuse || (war && engageSquad(e,dt))) {
-        } else if (e.elite === 4 && d < 175) {
+        } else if (e.elite === ELITE.GOLDEN_WING && d < 175) {
           Object.assign(e, point(e, -dt * e.s, a));
         } else if (e.dash > 0) {
           e.dash -= dt;
@@ -2149,7 +2167,7 @@
               }
           }
         }
-        if (e.hp <= 0 && e.elite === 3 && !e.returned) {
+        if (e.hp <= 0 && e.elite === ELITE.UNDYING && !e.returned) {
           e.armyKill = false;
           e.returned = true;
           e.hp = e.max / 2;
@@ -3294,7 +3312,7 @@
             ring(0, 0, 32, c, false);
           }
           const sz =
-            size * (e.small ? 0.66 : e.elite === 5 ? 1.8 : e.elite ? 1.35 : 1);
+            size * (e.small ? 0.66 : e.elite === ELITE.OVERLORD ? 1.8 : e.elite ? 1.35 : 1);
           if (tile) g.drawImage(tile, -sz / 2, -sz * 0.59, sz, sz);
           if (e.warn > 0) ring(0, -size * 0.57, 3, "#ff916d");
           g.scale(dir > 0 ? -1 : 1, 1);
