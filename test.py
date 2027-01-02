@@ -820,6 +820,46 @@ with sync_playwright() as pw:
     }''')
     page.reload()
     assert page.evaluate('journal.shortFloors.score.best===4242&&combineRecords(1,-1,-1).runs===0&&save.challenges[1].best===0')
+    # Chain blasts also kill enemies that resolveDeaths() has already passed.
+    for victim in ["boss", "minion", "undying"]:
+        for first in [True, False]:
+            result=page.evaluate('''([victim,first])=>{
+              const random=Math.random
+              save.sound=false;id=0;moon=0;runKind=RUN.CORRIDOR;start()
+              inv=99;gifts.add(GIFT.CHAIN_BLAST);t=80;stage=1
+              spawn=nextElite=nextWave=roundAt=1e9;nextSite=nextRite=9;altar=site=null;foes=[];cd.fill(99)
+              const add={boss:()=>enemy(BOSS.MORGLAN),minion:()=>enemy(),undying:()=>elite(ELITE.UNDYING)}[victim]
+              if(first)add();enemy();const bomb=foes.at(-1);if(!first)add()
+              const target=foes.find(e=>e!==bomb)
+              Object.assign(target,{x:p.x+200,y:p.y,hp:1,timer:9,rage:true,finalPhase:true})
+              Object.assign(bomb,{x:p.x+230,y:p.y,hp:0})
+              const before=kills,dropsBefore=drops.length
+              Math.random=()=>.01
+              try{update(1/60)}finally{Math.random=random}
+              const result=[kills-before,sortie.boss,drops.length-dropsBefore,foes.includes(target)]
+              for(let i=0;i<300&&mode==="run";i++){inv=99;update(1/60)}
+              return [...result,mode]
+            }''',[victim,first])
+            expected={"boss":[2,1,2,False,"absorb"],"minion":[2,0,2,False,"run"],"undying":[1,0,1,True,"run"]}[victim]
+            assert result==expected,(victim,first,result)
+    # The trailing health bar follows battle time, not the number of frames drawn.
+    trails=page.evaluate('''()=>{
+      const plain=bar
+      const trail=(draws)=>{
+        save.sound=false;id=0;moon=0;runKind=0;start();foes=[];enemy(BOSS.WOLF);elite(ELITE.UNDYING)
+        inv=99;spawn=nextElite=nextWave=1e9;cd.fill(99)
+        for(const e of foes)Object.assign(e,{x:p.x+150,y:p.y,hp:e.max*.1,timer:9,rage:true,finalPhase:true})
+        let widths
+        bar=(x,y,w,h,q,color)=>{if(color==="#e4b36e")widths.push(q);plain(x,y,w,h,q,color)}
+        const paint=()=>{for(let i=0;i<draws;i++){widths=[];draw()}return widths}
+        paint();for(let i=0;i<30;i++){update(1/60);paint()}
+        const moving=paint();pauseGame();for(let i=0;i<30;i++)paint()
+        return [moving,paint()]
+      }
+      try{return [trail(1),trail(5)]}finally{bar=plain}
+    }''')
+    assert trails[0]==trails[1] and trails[0][0]==trails[0][1],trails
+    assert len(trails[0][0])==2 and all(abs(q-.64)<.001 for q in trails[0][0]),trails
     page.evaluate("save.sound=true;persist();title()")
     sound=page.locator("#sound")
     assert sound.inner_text()=="音ON" and sound.get_attribute("aria-pressed")=="true"

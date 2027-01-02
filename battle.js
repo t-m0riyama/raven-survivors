@@ -391,6 +391,7 @@ function update(dt) {
   moveFeathers(dt, closest);
   tickZones(dt);
   if (resolveDeaths(dt)) return;
+  trailHealth(dt);
   collectDrops(dt);
   fx = fx.filter((a) => (a.life -= dt) > 0).slice(-180);
   const chest = chests.findIndex((a) => dist(a) < 47);
@@ -723,21 +724,30 @@ function tickZones(dt) {
 // Poison, revivals and rewards. Returns whether the last boss fell and ended the battle.
 // A splitting elite adds to foes here too, so keep for...of over foes itself.
 function resolveDeaths(dt) {
-  for (let e of foes) {
+  const settled = new Set();
+  for (const e of foes) {
     tickPoison(e, dt);
-    if (e.hp <= 0 && e.elite === ELITE.UNDYING && !e.returned) {
-      e.armyKill = false;
-      e.returned = true;
-      e.hp = e.max / 2;
-      effect(e, "#acff75", 40, null, "復活");
-    }
-    if (e.hp <= 0) {
-      rewardKill(e);
-      if (e.b && rewardBoss(e)) return true;
-    }
+    if (settleDeath(e, settled)) return true;
   }
+  // A chain blast can kill enemies that the loop above has already passed. Its
+  // victims never blast again, so one more pass finds them all.
+  for (const e of foes) if (settleDeath(e, settled)) return true;
   foes = foes.filter((e) => e.hp > 0);
   return false;
+}
+// Revives or rewards a dead enemy, once. Returns whether this ended the battle.
+function settleDeath(e, settled) {
+  if (e.hp > 0 || settled.has(e)) return false;
+  if (e.elite === ELITE.UNDYING && !e.returned) {
+    e.armyKill = false;
+    e.returned = true;
+    e.hp = e.max / 2;
+    effect(e, "#acff75", 40, null, "復活");
+    return false;
+  }
+  settled.add(e);
+  rewardKill(e);
+  return e.b ? rewardBoss(e) : false;
 }
 function tickPoison(e, dt) {
   if (e.poison > 0) {
@@ -811,6 +821,11 @@ function rewardBoss(e) {
     return true;
   }
   return false;
+}
+// The pale bar behind a health bar, which catches up after a blow.
+function trailHealth(dt) {
+  for (const e of foes)
+    if (e.b || e.elite) e.shadowHP = Math.max(e.hp / e.max, (e.shadowHP ?? 1) - dt * 0.72);
 }
 function collectDrops(dt) {
   for (let a of drops) {
